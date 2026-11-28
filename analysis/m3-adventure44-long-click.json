@@ -455,5 +455,26 @@
       "slot_134_first_target_clock": 2458
     },
     "scope": "Development probes. Remaining AI actions and random consumption diverge."
+  },
+  "original_idle_callback_replay": {
+    "verifier": "devtools/replay_m3_map44_idle.py",
+    "opening_snapshot": "sight-opening-44.json",
+    "clock": 31,
+    "draws": 600,
+    "state": "0x1b2103f9",
+    "first_callback_requests": [
+      [
+        143,
+        15
+      ],
+      [
+        249,
+        15
+      ]
+    ],
+    "first_callback_request_clock": 32,
+    "clock_34_idle_only_draws": 654,
+    "clock_34_live_observed_draws": 655,
+    "scope": "Original action 2 only. Subsequent actor states and effects are not executed by this bounded probe."
   }
 }
