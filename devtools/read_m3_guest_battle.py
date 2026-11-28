@@ -129,13 +129,15 @@ def track_member(read, ctrl, task, slot, role, until):
             position = list(struct.unpack("<ii",read(work+0x2ec,8)))
             cell = list(read(work+1255,2))
             hp, = struct.unpack("<h",read(record+0x16,2))
+            waypoint = struct.unpack("<8h",read(work+0x4d0,16))
             if struct.unpack("<i",read(clock_address,4))[0]==clock:
-                rows.append([clock,*cell,hp,*position])
+                rows.append([clock,*cell,hp,*position,*waypoint])
                 previous=clock
         if struct.unpack("<I",read(0x7A49F4,4))[0]!=task or time.monotonic()>deadline:
             raise ValueError("Original tracking interval interrupted")
         time.sleep(.002)
-    return {"slot":slot,"role":role,"columns":["clock","x","y","hp","fixed_x","fixed_y"],"rows":rows}
+    return {"slot":slot,"role":role,"columns":["clock","x","y","hp","fixed_x","fixed_y","goal_x","goal_y","segment_start_x","segment_start_y",
+            "segment_end_x","segment_end_y","next_pixel_x","next_pixel_y"],"rows":rows}
 
 
 def observe(pid, scene, game, include_commands=False, at_clock=None, timeout=60, sight=False, track=None):
