@@ -66,14 +66,19 @@ def main():
     center(student["cell"])
     view=state()
     point=next(r["screen"] for r in view["screen_positions"] if r["slot"]==args.slot)
-    if not (60<=point[0]<964 and 30<point[1]<600):
-        raise ValueError("Student outside map viewport after centering")
     if selected(view)!=[args.slot]:
-        focus()
-        user.SetCursorPos(*point)
-        time.sleep(.12)
-        if state()["cursor"]["target"]!=args.slot:raise ValueError("Original hover did not identify the requested student")
-        click(point)
+        on_map=60<=point[0]<964 and 30<point[1]<600
+        if on_map:
+            focus()
+            user.SetCursorPos(*point)
+            time.sleep(.12)
+            on_map=state()["cursor"]["target"]==args.slot
+        if on_map:
+            click(point)
+        elif 0<=args.slot<20:
+            click((26 if args.slot<10 else 998,56+58*(args.slot%10)))
+        else:
+            raise ValueError("Original student could not be selected in the viewport")
     chosen=state()
     if selected(chosen)!=[args.slot]:raise ValueError(f"Student selection differs: {selected(chosen)}")
     def actor_command(view):

@@ -200,3 +200,13 @@ battle-08-2-20-last-student.json，509 字节，SHA-256 为 238a9c50b0ff0cd85bcd
 result-08-2-20.png，495837 字节，SHA-256 为 a7cc813efd5670503935076d142fc3cc7ee4fefeb7108f473e19d2a5b2f7d978。
 
 school-08-3.sav，198356 字节，SHA-256 为 4bbeac16833a951ce8742174bbcea1f750cb478421811e13adc4ffca58549c8b。
+
+八月第 3 周原版冒险 21 实际部署 20 人。时钟 67414 实读工作槽 246 的塔归属己方；时钟 79872 已无在场学生。战果 NEVER MIND，击败敌人 17、评价分数 0、己方被击败 15 次。返校原档为 8/4、35 人在籍、学校积分 1077425（增加 157425）。对比 20 名出击学生，14 人等级变化，20 人属性变化。
+
+battle-08-3-21-first-tower.json，792 字节，SHA-256 为 d061a27671292b04968149c1f71eab04b1df74919e626d1b176bd47446b6c92e。
+
+battle-08-3-21-no-active-students.json，544 字节，SHA-256 为 3ee4643a5e006378e163c3d0b0682fe3b849dc0f0be381dae74215e61aa02fd6。
+
+result-08-3-21.png，494424 字节，SHA-256 为 d1499957b4e6af129456bf0bc5e15a232fcd23682117cd802a69eb4c51d4c357。
+
+school-08-4.sav，198356 字节，SHA-256 为 1c026c3c2f8fc3b12c0b0474f4776cf28cedb73a07f1b1bf52fb0323bea2ee38。
