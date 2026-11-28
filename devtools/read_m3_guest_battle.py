@@ -55,6 +55,19 @@ def command_state(units, work, read, records=None, scene=None):
     return rows
 
 
+def controller_order_heads(ctrl, read):
+    """48D5D0 transfers the UI queue into the queue consumed by 48CD90."""
+    heads = {}
+    for name, offset in (("ui", 0x2A80), ("dispatch", 0x1798)):
+        head, = struct.unpack("<I", read(ctrl + offset + 0x10, 4))
+        if head:
+            payload, = struct.unpack("<I", read(head + 8, 4))
+            packet = read(payload, 16)
+            if read(ctrl + offset + 0x10, 4) == struct.pack("<I", head):
+                heads[name] = packet.hex()
+    return heads
+
+
 def screen_positions(units, work, camera, hitboxes):
     """46FC20: world pixels minus viewport origin, including the 30-pixel top border."""
     positions = []
@@ -125,6 +138,7 @@ def observe(pid, scene, game, include_commands=False, at_clock=None, timeout=60)
             extra = {}
             if include_commands:
                 try:
+                    extra["controller_order_heads"] = controller_order_heads(ctrl,read)
                     extra["command_state"] = command_state(units,work,read,records,scene)
                     camera = struct.unpack("<hh",read(ctrl+0x2a30e,4))
                     boxes = read(0x615e5c,4*(1+max((work[u["slot"]*0x520+0x502] for u in units),default=0)))

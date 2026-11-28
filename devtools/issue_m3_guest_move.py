@@ -61,7 +61,7 @@ def main():
             deadline=time.monotonic()+duration
             while time.monotonic()<deadline:
                 current=state()
-                sample=[phase,current["elapsed"],observe_actor(current)["first_pending_command"]]
+                sample=[phase,current["elapsed"],observe_actor(current)["first_pending_command"],current["controller_order_heads"]]
                 if not samples or samples[-1]!=sample:
                     samples.append(sample)
         try:sample_for(.10,"held")
@@ -168,7 +168,11 @@ def main():
         receipt["selected_skill_slot"]=binding["selected_skill_slot"]
         receipt["requested_skill_observed"]=(receipt["after"]["skill"]==args.spell and receipt["before"]["skill"]!=args.spell)
     else:
-        packets=[value for _,_,value in during]+[packet]
+        packets=[value for _,_,value,_ in during]+[packet]
+        for _,_,_,heads in during:
+            packets.extend(value for stage,value in heads.items()
+                           if value!=hovered["controller_order_heads"].get(stage)
+                           and bytes.fromhex(value)[1]==args.slot)
         changed=[v for v in packets if v and v!=receipt["before"]["first_pending_command"]]
         for value in changed:
             data=bytes.fromhex(value)
