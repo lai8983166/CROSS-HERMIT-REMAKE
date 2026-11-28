@@ -221,5 +221,69 @@
     ],
     "minimum_computed_magical_damage": 1,
     "scope": "Static impact path only. Actual target acquisition and impact in the original require live observation."
+  },
+  "original_attacker_observation": {
+    "files": {
+      "original-turret-route-click-44.json": {
+        "bytes": 1572,
+        "sha256": "c83db2eb6e096b0ad524f560ed0947d527e97a96cb37ee52dbb66361bcf94fad"
+      },
+      "original-turret-route-44.json": {
+        "bytes": 274812,
+        "sha256": "0500dbbbb90651d898ce956beb1f94f0f59cce973017c81c3d1c7fdce661c20d"
+      },
+      "native-opening-44.json": {
+        "bytes": 24618,
+        "sha256": "4d963beef4f8cf6acc244a91049c5bbc2c685e828cf039efb7344d42ee74a331"
+      }
+    },
+    "clock_range": [
+      0,
+      3000
+    ],
+    "click_dispatch_clock": 344,
+    "samples": 2973,
+    "target_counts": {
+      "-1": 351,
+      "239": 2622
+    },
+    "first_acquired_clock": 99,
+    "target_at_opening": {
+      "slot": 239,
+      "role": 413,
+      "state": 1,
+      "side": 0,
+      "work_id": 1,
+      "action": 28,
+      "hp": 946,
+      "max_hp": 946,
+      "mp": 250,
+      "max_mp": 250,
+      "cell": [
+        73,
+        99
+      ]
+    },
+    "student_hp_changes": [
+      [
+        2675,
+        69,
+        110,
+        164
+      ],
+      [
+        2867,
+        70,
+        111,
+        56
+      ],
+      [
+        2887,
+        71,
+        109,
+        57
+      ]
+    ],
+    "scope": "Slot 152 only. All nonempty sampled targets were slot 239. Slot 0/role 28 was never its sampled target."
   }
 }
