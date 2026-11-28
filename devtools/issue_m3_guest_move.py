@@ -158,6 +158,8 @@ def main():
     after=state()
     receipt={"scene":args.scene,"date":after["date"],"departure_sha256":args.save_sha256,
              "actor_slot":args.slot,"role":args.role,"target_cell":destination,"target_slot":args.target_slot,"screen":point,
+             "camera_before_click":hovered["camera"],"world_before_click":world,
+             "ground_cell_before_click":[world[0]//32,world[1]//16],
              "pending_during_click":during,"cursor_before_order":cursor,"selected_at":chosen["elapsed"],"before_click":hovered["elapsed"],"after_click":after["elapsed"],
              "before":next(r for r in hovered["command_state"] if r["slot"]==args.slot),
              "after":next(r for r in after["command_state"] if r["slot"]==args.slot)}
