@@ -355,5 +355,45 @@
       "original_hp_after": 164
     },
     "scope": "Isolated experiment with local RNG and distance. Native effect release, mask eligibility and RNG consumption still require alignment."
+  },
+  "original_442_packets": {
+    "files": {
+      "original-rng-134.json": {
+        "bytes": 346142,
+        "sha256": "70624daf5c7d0d1f8a840e1a73e841197124f3dc174d86b60b955f16106bd21b"
+      },
+      "original-attacker134-route-44.json": {
+        "bytes": 275090,
+        "sha256": "afb59a36e3ccf8c20d225f75fddfaddc4ebef1c6620b95a576e8c79fdcbd8663"
+      },
+      "original-attacker134-route-click-44.json": {
+        "bytes": 1572,
+        "sha256": "48676440039cefd63a37cd95d65a5aa47c527459b323a5b424deb398e05a7fd8"
+      }
+    },
+    "sample_count": 2976,
+    "rng_opening": "0x87654321",
+    "rng_verified_draws": 1254,
+    "first_acquisition": 2499,
+    "packets": [
+      {
+        "packet_clock": 2628,
+        "payload": "2f008600ba01030200005eff",
+        "delay": 47,
+        "damage": 162,
+        "due_clock": 2675,
+        "observed_clock": 2675,
+        "observed_hp": 164
+      },
+      {
+        "packet_clock": 2828,
+        "payload": "27008600ba010302000094ff",
+        "delay": 39,
+        "damage": 108,
+        "due_clock": 2867,
+        "observed_clock": 2867,
+        "observed_hp": 56
+      }
+    ]
   }
 }
