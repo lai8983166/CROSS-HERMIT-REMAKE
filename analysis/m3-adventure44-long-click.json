@@ -332,5 +332,28 @@
       "hp": 164
     },
     "scope": "Isolated normal campaign entry. Target identity fixed, attack timing and damage still different."
+  },
+  "attack_442_dispatch": {
+    "row_sha256": "0f356cfd39180f9f9ddc432e4d7896e30599a8ac7e5a54d12f6daa0b0f92db05",
+    "row_va": "0x6caa18",
+    "dispatch_kind": 6,
+    "dispatch": "0x48adc0",
+    "eligibility": "0x46ae20",
+    "area_mask": "0x43c1d0",
+    "damage": "0x4824d0",
+    "impact_packet_delay": "10 + rng % 50",
+    "rng": "0x467e00",
+    "candidate_acquisition_clock": 2454,
+    "candidate_first_step_clock": 2536,
+    "candidate_release_clock": 2616,
+    "isolated_area_probe": {
+      "click_clock": 344,
+      "hp_before": 326,
+      "hp_after": 235,
+      "first_hp_change_clock": 2658,
+      "original_first_hp_change_clock": 2675,
+      "original_hp_after": 164
+    },
+    "scope": "Isolated experiment with local RNG and distance. Native effect release, mask eligibility and RNG consumption still require alignment."
   }
 }
