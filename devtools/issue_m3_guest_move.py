@@ -22,7 +22,7 @@ def main():
     parser.add_argument("--target-slot",type=int,help="right-click this specific active original unit")
     parser.add_argument("--spell",type=int,choices=(11,20,31),help="select and verify the equipped original skill before issuing the order")
     args=parser.parse_args()
-    dimensions={14:(128,192),15:(128,192),16:(128,192),17:(96,144),18:(64,96),20:(64,96),21:(128,192),22:(64,96),24:(96,144),44:(96,144)}
+    dimensions={14:(128,192),15:(128,192),16:(128,192),17:(96,144),18:(64,96),20:(64,96),21:(128,192),22:(64,96),24:(96,144),41:(128,192),44:(96,144)}
     width,height=dimensions[args.scene]
     if not (0<=args.x<width and 0<=args.y<height):
         raise ValueError("Requested destination outside original terrain")

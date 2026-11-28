@@ -61,7 +61,10 @@ def class_layout(school, party):
         desired[group].append(student)
     changes = []
     for group, (actual, teacher, target) in enumerate(zip(school["groups"], party["teacher_ids"], desired, strict=True)):
-        current = actual["student_slots"][:actual["student_count"]]
+        # A story departure can leave a hole before the last occupied seat.
+        current = list(actual["student_slots"])
+        while current and current[-1] == -1:
+            current.pop()
         if actual["teacher"]!=teacher or current!=target:
             changes.append({"class":group+1, "teacher_before":actual["teacher"], "teacher_after":teacher,
                             "students_before":current, "students_after":target})
