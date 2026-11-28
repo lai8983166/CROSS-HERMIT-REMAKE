@@ -239,3 +239,15 @@ school-08-4.sav，198356 字节，SHA-256 为 1c026c3c2f8fc3b12c0b0474f4776cf28c
 | school-10-4.sav | 1288677 | 76742f1a15f905b257919d0f13382c3e1971c837b5fb6fddffbba16d0207f04f |
 | school-10-5.sav | 1301651 | 32fcaedefd50255f75c3ed675ac1f5d7129dccdd8f55a6b8ee46627b375e6da3 |
 | school-11-1.sav | 1314625 | 7c893de948cb5bc66590abea8f2df36006f2b3278129f4482e8c39589a6c9f65 |
+
+十一月第 3 周冒险 41 出击前，2 号夏胧随剧情离队。原版结算计入 19 人，BAD LUCK，击败敌人 82，评价分数 82，己方被击败 7 次。第 4 周返校积分增加 231951，2 号重新在籍。第 5 周，4 号瑟希莉丝离队。十二月第 1 周冒险 31 带入 18 名学生，原版结算 BAD LUCK，击败敌人 0，评价分数 0，己方被击败 1 次，返校积分增加 205614。十二月第 3 周出击前，目标队员仍仅缺 4 号。
+
+| 原版学校档 | 在籍 | 学校积分 | SHA-256 |
+| --- | ---: | ---: | --- |
+| school-11-2.sav | 35 | 1328968 | 9df7d3b8aceefd9593bde41dabf432969f55d4862083c13bab7bab90c7059079 |
+| school-11-3.sav | 34 | 1341942 | c96b85ccfe417d2a1ac213833a963751ab6d75fc5a5befddce320202f6d20a24 |
+| school-11-4.sav | 35 | 1573893 | ad847f2a510fbb15f1496be6c04b6d4760cb4520994afcbbdb1db81b2721a702 |
+| school-11-5.sav | 34 | 1588225 | cfa842db30ab3d5edfe9e712cc39bb3e920d474043539adb8e2585cf7e0b34a6 |
+| school-12-1.sav | 34 | 1602518 | e3769cdba268534ebd3a2f887566f5b9a52d8844bc131d5869d78a8d023ce348 |
+| school-12-2.sav | 34 | 1808132 | c61e3fe19850a64e1a52718c691dd0610162fa3c82bfc6bd0e9cde7679191106 |
+| school-12-3.sav | 34 | 1823723 | 9de62e1610e6b14ccaaf89385945fe7c9af32decd4f130bfe118be87ddb4c8cc |

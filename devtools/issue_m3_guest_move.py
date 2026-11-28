@@ -22,7 +22,7 @@ def main():
     parser.add_argument("--target-slot",type=int,help="right-click this specific active original unit")
     parser.add_argument("--spell",type=int,choices=(11,20,31),help="select and verify the equipped original skill before issuing the order")
     args=parser.parse_args()
-    dimensions={14:(128,192),15:(128,192),16:(128,192),17:(96,144),18:(64,96),20:(64,96),21:(128,192),22:(64,96),24:(96,144),41:(128,192),44:(96,144)}
+    dimensions={14:(128,192),15:(128,192),16:(128,192),17:(96,144),18:(64,96),20:(64,96),21:(128,192),22:(64,96),24:(96,144),31:(96,96),32:(64,192),41:(128,192),44:(96,144)}
     width,height=dimensions[args.scene]
     if not (0<=args.x<width and 0<=args.y<height):
         raise ValueError("Requested destination outside original terrain")
@@ -59,7 +59,10 @@ def main():
     def selected(snapshot):
         return [r["slot"] for r in snapshot["command_state"] if r["selected"]]
     def center(cell):
-        click((797+int((cell[0]+.5)*170/width),616+int((cell[1]+.5)*128/height)))
+        left, top, span_x, span_y = before["minimap_rect"]
+        if not (span_x>0 and span_y>0 and 0<=left<left+span_x<=1024 and 0<=top<top+span_y<=768):
+            raise ValueError("Original minimap rectangle outside viewport")
+        click((left+int((cell[0]+.5)*span_x/width),top+int((cell[1]+.5)*span_y/height)))
         time.sleep(.35)
     before=state()
     student=next(r for r in before["units"] if r["slot"]==args.slot)

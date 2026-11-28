@@ -30,11 +30,12 @@ def parse_units(work, records, controller):
     return units
 
 
-def command_state(units, work, read, records=None):
+def command_state(units, work, read, records=None, scene=None):
     """46F170 selected flag and 48DD60's first pending 16-byte unit command."""
     rows = []
     for unit in units:
-        if unit["side"] != 0 or not 1 <= unit["role"] <= 45:
+        escort = scene == 31 and 235 <= unit["slot"] <= 237 and unit["role"] == 409 - unit["slot"]
+        if unit["side"] != 0 or not (1 <= unit["role"] <= 45 or escort):
             continue
         at = unit["slot"] * 0x520
         head, = struct.unpack_from("<I", work, at + 0x518)
@@ -124,13 +125,14 @@ def observe(pid, scene, game, include_commands=False, at_clock=None, timeout=60)
             extra = {}
             if include_commands:
                 try:
-                    extra["command_state"] = command_state(units,work,read,records)
+                    extra["command_state"] = command_state(units,work,read,records,scene)
                     camera = struct.unpack("<hh",read(ctrl+0x2a30e,4))
                     boxes = read(0x615e5c,4*(1+max((work[u["slot"]*0x520+0x502] for u in units),default=0)))
                     active,kind,x,y,target=struct.unpack("<BBhhh",read(ctrl+0x3098c,8))
                     extra["cursor"]={"active":active,"kind":kind,"cell":[x,y],"target":target,
                                      "world_pixels":list(struct.unpack("<hh",read(ctrl+0x2a34c,4)))}
                     extra["camera"] = list(camera)
+                    extra["minimap_rect"] = list(struct.unpack("<4i",read(0x7A2970,16)))
                     extra["screen_positions"] = screen_positions(units,work,camera,boxes)
                     if read(ctrl+0x2a30e,4)!=struct.pack("<hh",*camera):
                         continue
