@@ -1,0 +1,61 @@
+extends SceneTree
+## Locally replay the original 442 effect packet from the observed pre-impact RNG state.
+const Campaign := preload("res://sim/school_native_campaign.gd")
+const Inputs := preload("res://sim/school_attack_inputs.gd")
+
+class CombatRolls:
+	var state: int
+	func randi() -> int:
+		var value := (state >> 16) & 32767
+		state = (state*0x48d159e1+1) & 0xffffffff
+		return value
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size()!=3 or FileAccess.get_sha256(args[1])!=args[2]:
+		quit(2)
+		return
+	var capture: Dictionary=Campaign.Sortie.Limits._source_numbers(JSON.parse_string(FileAccess.get_file_as_string(args[1])))
+	var campaign := Campaign.new()
+	var battle := Campaign.Sortie.new()
+	if FileAccess.get_sha256(args[0])!=capture.exported_school_sha256 or not campaign.load_origin(args[0]) or not battle.open(campaign.departure()):
+		quit(2)
+		return
+	if capture.scene!=44 or capture.date!=[13,2] or capture.role!=28 or capture.slot!=0 or capture.columns.slice(21)!=["random_state","random_count","victim_effect_0","victim_effect_1","victim_effect_2"]:
+		quit(2)
+		return
+	var attacker:=battle.find_unit(1134)
+	var victim:=battle.find_unit(28)
+	var prior:Array=capture.rows[0]
+	var pending: Dictionary={}
+	var verified:=0
+	for row in capture.rows:
+		if row.slice(23)!=prior.slice(23) and row[23]!=0:
+			var owner:int=(row[23]>>16)&255
+			var receiver:int=row[23]>>24
+			if owner!=134 or receiver!=0 or (row[24]&65535)!=442 or attacker.combat.attack_id!=442 or not pending.is_empty():
+				quit(1)
+				return
+			attacker.cell=Vector2i(row[19],row[20])
+			victim.cell=Vector2i(row[1],row[2])
+			var rolls:=CombatRolls.new()
+			rolls.state=prior[21]
+			var damage:=Inputs.damage(battle._packet(attacker),battle._packet(victim),rolls,false)
+			var delay:=10+rolls.randi()%50
+			if damage!=65536-(row[25]>>16) or delay!=(row[23]&65535):
+				quit(1)
+				return
+			pending={"due":row[0]+delay,"before":row[3],"hp":row[3]-damage}
+			print("packet ",row[0]," first draw ",prior[22]+1," damage ",damage," delay ",delay)
+		if not pending.is_empty() and row[0]<pending.due and row[3]!=pending.before:
+			quit(1)
+			return
+		if not pending.is_empty() and row[0]>=pending.due:
+			if row[0]!=pending.due or row[3]!=pending.hp or prior[3]==row[3]:
+				quit(1)
+				return
+			verified+=1
+			pending.clear()
+		prior=row
+	print("verified impacts ",verified)
+	quit(0 if verified==2 and pending.is_empty() else 1)
