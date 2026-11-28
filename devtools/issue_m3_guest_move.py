@@ -46,16 +46,28 @@ def main():
         if (pid.value!=args.pid or not user.GetWindowRect(hwnd,ctypes.byref(rect))
                 or (rect.left,rect.top,rect.right,rect.bottom)!=(0,0,1024,768)):
             raise ValueError("Original game lost guest focus or viewport size changed")
-    def click(point,right=False):
+    def click(point,right=False,observe_actor=None):
         focus()
         if not (0<=point[0]<1024 and 0<=point[1]<768):raise ValueError("Point outside guest viewport")
         user.SetCursorPos(*point)
         time.sleep(.06)
         focus()
         user.mouse_event(8 if right else 2,0,0,0,0)
-        try:time.sleep(.10)
+        samples=[]
+        def sample_for(duration, phase):
+            if observe_actor is None:
+                time.sleep(duration)
+                return
+            deadline=time.monotonic()+duration
+            while time.monotonic()<deadline:
+                current=state()
+                sample=[phase,current["elapsed"],observe_actor(current)["first_pending_command"]]
+                if not samples or samples[-1]!=sample:
+                    samples.append(sample)
+        try:sample_for(.10,"held")
         finally:user.mouse_event(16 if right else 4,0,0,0,0)
-        time.sleep(.12)
+        sample_for(.12,"released")
+        return samples
     def selected(snapshot):
         return [r["slot"] for r in snapshot["command_state"] if r["selected"]]
     def center(cell):
@@ -142,11 +154,11 @@ def main():
             break
     else:raise ValueError(f"Original hover did not resolve requested destination {destination}")
     if selected(hovered)!=[args.slot]:raise ValueError("Student selection changed while locating the target")
-    click(point,True)
+    during=click(point,True,actor_command)
     after=state()
     receipt={"scene":args.scene,"date":after["date"],"departure_sha256":args.save_sha256,
              "actor_slot":args.slot,"role":args.role,"target_cell":destination,"target_slot":args.target_slot,"screen":point,
-             "cursor_before_order":cursor,"selected_at":chosen["elapsed"],"before_click":hovered["elapsed"],"after_click":after["elapsed"],
+             "pending_during_click":during,"cursor_before_order":cursor,"selected_at":chosen["elapsed"],"before_click":hovered["elapsed"],"after_click":after["elapsed"],
              "before":next(r for r in hovered["command_state"] if r["slot"]==args.slot),
              "after":next(r for r in after["command_state"] if r["slot"]==args.slot)}
     packet=receipt["after"]["first_pending_command"]
@@ -155,13 +167,17 @@ def main():
         receipt["requested_spell"]=args.spell
         receipt["selected_skill_slot"]=binding["selected_skill_slot"]
         receipt["requested_skill_observed"]=(receipt["after"]["skill"]==args.spell and receipt["before"]["skill"]!=args.spell)
-    elif packet and packet!=receipt["before"]["first_pending_command"]:
-        data=bytes.fromhex(packet)
-        if args.target_slot is None:
-            matches=data[0]==1 and data[1]==args.slot and list(data[3:5])==destination
-        else:
-            matches=data[0] in (2,3) and data[1]==args.slot and data[2]==args.target_slot
-        receipt["order_evidence"]="matching_pending_order" if matches else "different_pending_order"
+    else:
+        packets=[value for _,_,value in during]+[packet]
+        changed=[v for v in packets if v and v!=receipt["before"]["first_pending_command"]]
+        for value in changed:
+            data=bytes.fromhex(value)
+            if args.target_slot is None:
+                matches=data[0]==1 and data[1]==args.slot and list(data[3:5])==destination
+            else:
+                matches=data[0] in (2,3) and data[1]==args.slot and data[2]==args.target_slot
+            receipt["order_evidence"]="matching_pending_order" if matches else "different_pending_order"
+            if matches:break
     if args.target_slot is None:
         expected_goal=[destination[0]*32+16,destination[1]*16+8]
         receipt["requested_goal_observed"]=(receipt["after"]["goal_pixels"]==expected_goal
