@@ -168,3 +168,9 @@ godot --headless --path "$root/prototype" --log-file "$obs/objective.log" --scri
 | battle-07-3-09-terminal.json | 12066 | e6740e32becb2a922cadf7a594c4bc8530f6660170ee317f30cfaf6187443644 |
 | result-07-3-09.png | 489942 | 58bbf1f5fb8b34ec810997affa9cc60d5ed1a93c03243364cc8c59321953a272 |
 | school-07-4.sav | 198356 | 779825b261ebe4dfbc7d7a07f3ec02bcead64b7f6f224e9e352621477535e456 |
+
+七月第 4 周原版冒险 14 从 (122,55) 一带部署。原版时钟 18029 读到守门工作槽 234、231 的 HP 均为 0，状态均为 4。学生 10 实际进入撤离区 (8,140) 后，原版加载场景 15；该层观测到学生 1 出场，工作槽 236 的西门位于 (25,153)。
+
+battle-07-4-14-gates.json，536 字节，SHA-256 为 23c3a97e97a99f15c9eb35368c55196a97f6877f0e6a219fd18d829435a60c43。
+
+battle-07-4-15-start.json，413 字节，SHA-256 为 db0b9e12683d4d38c43573e4b7a2bdb31ccbe904be7ed6821d58da1d13b7f9d8。

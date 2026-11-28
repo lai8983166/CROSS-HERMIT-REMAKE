@@ -21,7 +21,7 @@ def main():
     parser.add_argument("save_sha256")
     parser.add_argument("--target-slot",type=int,help="right-click this specific active original unit")
     args=parser.parse_args()
-    dimensions={18:(64,96),44:(96,144)}
+    dimensions={14:(128,192),15:(128,192),16:(128,192),18:(64,96),44:(96,144)}
     width,height=dimensions[args.scene]
     if not (0<=args.x<width and 0<=args.y<height):
         raise ValueError("Requested destination outside original terrain")
