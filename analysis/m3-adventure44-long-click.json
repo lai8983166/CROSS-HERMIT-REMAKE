@@ -429,5 +429,31 @@
     "candidate_first_damage_draw": 25,
     "original_first_damage_draw": 1199,
     "scope": "Candidate uses uncued opening seed. Complete consumption schedule still diverges."
+  },
+  "opening_wait_probe": {
+    "source_functions": [
+      "0x46b470",
+      "0x46b760",
+      "0x476250",
+      "0x468d80"
+    ],
+    "source_search_counter": "0x47a920",
+    "observation": {
+      "slot_134_interval": 60,
+      "slot_152_interval": 60,
+      "allied_slot_154_interval": 30,
+      "clock_31_rng_draws": 600,
+      "slot_134_first_target_clock": 2499
+    },
+    "candidate_wait_only": {
+      "clock_31_rng_draws": 600,
+      "first_damage_draw": 837
+    },
+    "candidate_wait_and_periodic_search": {
+      "clock_31_rng_draws": 600,
+      "first_damage_draw": 832,
+      "slot_134_first_target_clock": 2458
+    },
+    "scope": "Development probes. Remaining AI actions and random consumption diverge."
   }
 }
