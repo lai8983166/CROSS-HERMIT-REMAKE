@@ -22,7 +22,7 @@ def main():
     parser.add_argument("--target-slot",type=int,help="right-click this specific active original unit")
     parser.add_argument("--spell",type=int,choices=(11,20,31),help="select and verify the equipped original skill before issuing the order")
     args=parser.parse_args()
-    dimensions={14:(128,192),15:(128,192),16:(128,192),17:(96,144),18:(64,96),20:(64,96),21:(128,192),44:(96,144)}
+    dimensions={14:(128,192),15:(128,192),16:(128,192),17:(96,144),18:(64,96),20:(64,96),21:(128,192),22:(64,96),24:(96,144),44:(96,144)}
     width,height=dimensions[args.scene]
     if not (0<=args.x<width and 0<=args.y<height):
         raise ValueError("Requested destination outside original terrain")
@@ -75,11 +75,10 @@ def main():
             on_map=state()["cursor"]["target"]==args.slot
         if on_map:
             click(point)
-        elif 0<=args.slot<20:
-            click((26 if args.slot<10 else 998,56+58*(args.slot%10)))
-        else:
-            raise ValueError("Original student could not be selected in the viewport")
     chosen=state()
+    if selected(chosen)!=[args.slot] and 0<=args.slot<20:
+        click((26 if args.slot<10 else 998,56+58*(args.slot%10)))
+        chosen=state()
     if selected(chosen)!=[args.slot]:raise ValueError(f"Student selection differs: {selected(chosen)}")
     def actor_command(view):
         return next(row for row in view["command_state"] if row["slot"]==args.slot)
