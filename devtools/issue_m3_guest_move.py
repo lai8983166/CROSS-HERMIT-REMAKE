@@ -20,8 +20,9 @@ def main():
         parser.add_argument(name,type=int)
     parser.add_argument("save_sha256")
     parser.add_argument("--target-slot",type=int,help="right-click this specific active original unit")
+    parser.add_argument("--spell",type=int,choices=(11,20,31),help="select and verify the equipped original skill before issuing the order")
     args=parser.parse_args()
-    dimensions={14:(128,192),15:(128,192),16:(128,192),18:(64,96),44:(96,144)}
+    dimensions={14:(128,192),15:(128,192),16:(128,192),17:(96,144),18:(64,96),44:(96,144)}
     width,height=dimensions[args.scene]
     if not (0<=args.x<width and 0<=args.y<height):
         raise ValueError("Requested destination outside original terrain")
@@ -75,6 +76,23 @@ def main():
         click(point)
     chosen=state()
     if selected(chosen)!=[args.slot]:raise ValueError(f"Student selection differs: {selected(chosen)}")
+    def actor_command(view):
+        return next(row for row in view["command_state"] if row["slot"]==args.slot)
+    binding=actor_command(chosen)
+    if args.spell is not None:
+        if (args.spell==31)!=(args.target_slot is None):raise ValueError("Unexpected spell target type")
+        if args.spell not in binding["skill_slots"]:raise ValueError("Requested original spell is not equipped")
+        index=binding["skill_slots"].index(args.spell)
+        # 49B6A0 tests the eight 36-pixel squares from the original table at 61ADD8.
+        click(((462,500,538,576,628,666,704,742)[index]+18,626))
+        binding=actor_command(state())
+        if binding["selected_skill_slot"]!=index:raise ValueError("Original skill slot selection failed")
+    if bool(binding["skill_mode"])!=(args.spell is not None):
+        click((431,626))
+        binding=actor_command(state())
+    if bool(binding["skill_mode"])!=(args.spell is not None) or (args.spell is not None
+            and binding["skill_slots"][binding["selected_skill_slot"]]!=args.spell):
+        raise ValueError("Original command mode differs before order")
     destination=[args.x,args.y]
     if args.target_slot is not None:
         target=next((u for u in chosen["units"] if u["slot"]==args.target_slot and u["state"]==1),None)
@@ -111,7 +129,7 @@ def main():
         if args.target_slot is not None:
             matches=cursor["target"]==args.target_slot
         else:
-            matches=cursor["target"]==-1 and [world[0]//32,world[1]//16]==destination
+            matches=(cursor["target"]==-1 or args.spell==31) and [world[0]//32,world[1]//16]==destination
         if matches:
             point=pixel
             break
@@ -126,7 +144,11 @@ def main():
              "after":next(r for r in after["command_state"] if r["slot"]==args.slot)}
     packet=receipt["after"]["first_pending_command"]
     receipt["order_evidence"]="unobserved"
-    if packet and packet!=receipt["before"]["first_pending_command"]:
+    if args.spell is not None:
+        receipt["requested_spell"]=args.spell
+        receipt["selected_skill_slot"]=binding["selected_skill_slot"]
+        receipt["requested_skill_observed"]=(receipt["after"]["skill"]==args.spell and receipt["before"]["skill"]!=args.spell)
+    elif packet and packet!=receipt["before"]["first_pending_command"]:
         data=bytes.fromhex(packet)
         if args.target_slot is None:
             matches=data[0]==1 and data[1]==args.slot and list(data[3:5])==destination

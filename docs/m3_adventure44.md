@@ -182,3 +182,5 @@ battle-07-4-15-final-party.json，389 字节，SHA-256 为 4fe7ca124e0d42f243064
 result-07-4-14.png，493207 字节，SHA-256 为 f5d072ad2fdd98aa7a25a550aa65ea2a8ac87d378dc6cc98f988e27402dee09a。
 
 school-07-5.sav，198356 字节，SHA-256 为 ddc1844476e889f1ccb96f5d68824541956fe40faacc115144e61b7eba2e325a。
+
+原版 49B6A0 的实指令测试验证了八个战斗技能格与 16 次模式切换。49BE60 写入所选格，49BC30 切换武器和技能模式。客体下令程序可在选择 11、20、31 前核对当前学生装备，并在点击后读回选中格和模式。技能是否实际进入战斗仍取决于原版目标、施法条件和回执。[原指令验证](../devtools/verify_m3_original_skill_hud.py)
