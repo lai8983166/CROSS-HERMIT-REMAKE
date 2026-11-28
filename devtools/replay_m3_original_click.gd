@@ -8,7 +8,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size()!=3 or FileAccess.get_sha256(args[1])!=args[2]:
+	if args.size() not in [3,5] or FileAccess.get_sha256(args[1])!=args[2]:
 		quit(2)
 		return
 	var receipt: Dictionary = Campaign.Sortie.Limits._source_numbers(JSON.parse_string(FileAccess.get_file_as_string(args[1])))
@@ -56,4 +56,31 @@ func _run() -> void:
 	var rows: Array=battle.battle_trace().commands.slice(before)
 	var expected := [battle._trace_clock,3,receipt.role,packet[3],packet[4]]
 	print(JSON.stringify({"original_clock":clock,"original_packet":packet.hex_encode(),"remake_commands":rows,"expected":expected,"status":trial.status.text}))
-	quit(0 if rows==[expected] else 1)
+	if rows!=[expected]:
+		quit(1)
+		return
+	if args.size()==5:
+		if FileAccess.get_sha256(args[3])!=args[4]:
+			quit(2)
+			return
+		var original: Dictionary=Campaign.Sortie.Limits._source_numbers(JSON.parse_string(FileAccess.get_file_as_string(args[3])))
+		if original.exported_school_sha256!=receipt.departure_sha256 or original.date!=receipt.date or original.scene!=receipt.scene:
+			quit(2)
+			return
+		while battle.elapsed<original.elapsed and battle._ending_phase=="active":battle.tick()
+		if battle.elapsed!=original.elapsed:
+			quit(1)
+			return
+		var differences := []
+		var checked := 0
+		for unit in original.units:
+			if unit.slot>=19:continue
+			var actual: Dictionary=battle.find_unit(unit.role)
+			var state := [actual.cell.x,actual.cell.y,actual.limits.hp,actual.limits.mp,actual.source_state]
+			var reference := [unit.cell[0],unit.cell[1],unit.hp,unit.mp,unit.state]
+			if state!=reference:differences.append({"role":unit.role,"original":reference,"remake":state})
+			checked+=1
+		print(JSON.stringify({"elapsed":battle.elapsed,"checked":checked,"differences":differences}))
+		quit(0 if checked==19 and differences.is_empty() else 1)
+		return
+	quit(0)
