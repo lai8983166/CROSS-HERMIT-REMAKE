@@ -395,5 +395,39 @@
         "observed_hp": 56
       }
     ]
+  },
+  "original_rng_opening": {
+    "initializer": "0x467db0",
+    "seed": "0x87654321",
+    "draw": "0x467e00",
+    "samples_verified": 2976,
+    "draws_verified": 1254,
+    "observed_draw_count_at_31": 600,
+    "opening_state_2_hostile_slots": [
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      152,
+      153,
+      247,
+      248,
+      249
+    ],
+    "opening_ai_rule": "476250 phase 2 calls 467E00 per update for side >= 4, and compares elapsed unit timer against 30 + 20 * (draw % 10).",
+    "candidate_first_damage_draw": 25,
+    "original_first_damage_draw": 1199,
+    "scope": "Candidate uses uncued opening seed. Complete consumption schedule still diverges."
   }
 }

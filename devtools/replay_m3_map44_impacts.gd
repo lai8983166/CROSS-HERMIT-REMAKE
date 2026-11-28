@@ -3,12 +3,7 @@ extends SceneTree
 const Campaign := preload("res://sim/school_native_campaign.gd")
 const Inputs := preload("res://sim/school_attack_inputs.gd")
 
-class CombatRolls:
-	var state: int
-	func randi() -> int:
-		var value := (state >> 16) & 32767
-		state = (state*0x48d159e1+1) & 0xffffffff
-		return value
+const CombatRolls := preload("res://sim/school_native_battle_rng.gd")
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -29,7 +24,18 @@ func _initialize() -> void:
 	var prior:Array=capture.rows[0]
 	var pending: Dictionary={}
 	var verified:=0
+	var stream:=CombatRolls.new()
+	if prior[0]!=0 or prior[22]!=0:
+		quit(2)
+		return
 	for row in capture.rows:
+		if row[22]<stream.count or row[22]-stream.count>10000:
+			quit(1)
+			return
+		while stream.count<row[22]:stream.randi()
+		if stream.state!=row[21]:
+			quit(1)
+			return
 		if row.slice(23)!=prior.slice(23) and row[23]!=0:
 			var owner:int=(row[23]>>16)&255
 			var receiver:int=row[23]>>24
@@ -57,5 +63,5 @@ func _initialize() -> void:
 			verified+=1
 			pending.clear()
 		prior=row
-	print("verified impacts ",verified)
+	print("verified impacts ",verified," and opening-stream draws ",stream.count)
 	quit(0 if verified==2 and pending.is_empty() else 1)
