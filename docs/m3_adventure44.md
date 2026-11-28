@@ -228,3 +228,14 @@ school-08-4.sav，198356 字节，SHA-256 为 1c026c3c2f8fc3b12c0b0474f4776cf28c
 | school-09-3.sav | cd22f53088195c9ca118dfefa112f7cd4963e1e8cc2ff9c1ed3659c8e6a560bc |
 | school-09-4.sav | dc9a346f0db49dd993046684c3b12cf4828ab435a553f42f5b7ec9d94371e324 |
 | school-09-5.sav | 14c711211648ce52b96445c56bc7c9976a194b7af4a21b365745d089a99a1a20 |
+
+九月第 5 周至十月第 5 周均由原版学校选择冒险 17 后返校。各次原档均有 35 名学生。十月第 2 周原档可查到一月所需的 19 名学生与 5 名教师，学生 4、5、9 分别装备技能 20、11、31。
+
+| 返校存档 | 学校积分 | SHA-256 |
+| --- | ---: | --- |
+| school-10-1.sav | 1248386 | 88345d2022b8400307dffde3a61fb63befdad11fb11d96baf51ae164aa448093 |
+| school-10-2.sav | 1261360 | 4cb9e33705ae06a057ed4a1220f44af337105a91af73f04f04cc6f2800520272 |
+| school-10-3.sav | 1275703 | e78a743e9361cbc9ca35f1a62f7c3d3fe2052469bcd7233d700eadc78ecba374 |
+| school-10-4.sav | 1288677 | 76742f1a15f905b257919d0f13382c3e1971c837b5fb6fddffbba16d0207f04f |
+| school-10-5.sav | 1301651 | 32fcaedefd50255f75c3ed675ac1f5d7129dccdd8f55a6b8ee46627b375e6da3 |
+| school-11-1.sav | 1314625 | 7c893de948cb5bc66590abea8f2df36006f2b3278129f4482e8c39589a6c9f65 |
