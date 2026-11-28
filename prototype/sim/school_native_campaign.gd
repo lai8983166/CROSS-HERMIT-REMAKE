@@ -8,6 +8,7 @@ var origin_path := ""
 var state := {}
 var rounds: Array = []
 var save_path := ""
+var save_version := 2
 
 func load_origin(path: String) -> bool:
 	var file := FileAccess.open(path,FileAccess.READ)
@@ -15,6 +16,7 @@ func load_origin(path: String) -> bool:
 	var next := Return.from_save(file.get_buffer(0x306d4))
 	if next.is_empty():return false
 	origin_path=path
+	save_version=2
 	state=next
 	rounds=[]
 	save_path=""
@@ -22,7 +24,9 @@ func load_origin(path: String) -> bool:
 
 
 func departure() -> Dictionary:
-	return Return.handoff(state) if not state.is_empty() else {}
+	var handoff := Return.handoff(state) if not state.is_empty() else {}
+	if save_version>=2 and handoff.get("date")==[13,2]:handoff["native_movement_version"]=2
+	return handoff
 
 
 func finish(battle: Sortie, directory := SAVE_DIR) -> bool:
@@ -36,7 +40,7 @@ func finish(battle: Sortie, directory := SAVE_DIR) -> bool:
 	var entry := {"scene":battle.scene_id,"trace":trace,"state_sha256":_state_hash(next)}
 	var completed := rounds.duplicate()
 	completed.append(entry)
-	var body := {"version":1,"source_path":origin_path,"source_sha256":state.origin_sha,"rounds":completed}
+	var body := {"version":save_version,"source_path":origin_path,"source_sha256":state.origin_sha,"rounds":completed}
 	var payload := JSON.stringify(body,"",true)
 	var hash := payload.sha256_text()
 	var root_path := ProjectSettings.globalize_path(directory)
@@ -67,10 +71,11 @@ func load_progress(path: String) -> bool:
 	if input==null or input.get_length()>4194304:return false
 	var payload := input.get_as_text()
 	var body=JSON.parse_string(payload)
-	if not body is Dictionary or body.size()!=4 or body.get("version")!=1 or not body.get("source_path") is String or not body.get("rounds") is Array:return false
+	if not body is Dictionary or body.size()!=4 or not _integer(body.get("version"),1,2) or not body.get("source_path") is String or not body.get("rounds") is Array:return false
 	if body.rounds.is_empty() or body.rounds.size()>3:return false
 	var candidate = get_script().new()
 	if not candidate.load_origin(body.source_path) or body.get("source_sha256")!=candidate.state.origin_sha:return false
+	candidate.save_version=int(body.version)
 	for entry in body.rounds:
 		var admission: Dictionary=candidate.departure()
 		if admission.is_empty() or not entry is Dictionary or entry.size()!=3 or entry.get("scene")!=admission.prepared.adventure_id or not _valid_trace(entry.get("trace")):return false
@@ -83,6 +88,7 @@ func load_progress(path: String) -> bool:
 		candidate.state=next
 		candidate.rounds.append({"scene":battle.scene_id,"trace":trace,"state_sha256":entry.state_sha256})
 		battle.close()
+	save_version=candidate.save_version
 	origin_path=candidate.origin_path
 	state=candidate.state
 	rounds=candidate.rounds

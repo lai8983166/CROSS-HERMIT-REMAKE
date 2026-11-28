@@ -123,6 +123,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	var early: bool=handoff.get("date") in [[4,1],[4,2],[4,3]] and str(handoff.get("native_sha256","")).length()==64
 	var early_id: int=handoff.date[1] if early else 0
 	var native_january := winter==44 and str(handoff.get("native_sha256","")).length()==64
+	if native_january and handoff.get("native_movement_version",1)==2 and not January.load_movement():return false
 	if not january and not early and not october and not eleven and winter==0 and handoff.get("date") not in [[5,1],[5,2],[5,3],[5,4],[5,5],[6,1],[6,2],[6,3],[6,4],[6,5],[7,1],[7,2],[7,3],[7,4],[7,5],[8,2],[8,3],[8,4],[8,5],[9,3],[9,4],[11,3],[12,1]]: return false
 	var thirty_one: bool=handoff.date==[12,1]
 	var forty_one: bool=handoff.date==[11,3]
@@ -441,7 +442,7 @@ func _adjacent_step(from: Vector2i,to: Vector2i) -> bool:
 
 
 func _uses_projected_movement() -> bool:
-	return january_active and january_native_path
+	return (january_active and january_native_path) or (scene_id==44 and departure.get("native_movement_version",1)==2)
 
 
 func _movement_due(unit: Dictionary, interval: int) -> bool:
@@ -451,7 +452,7 @@ func _movement_due(unit: Dictionary, interval: int) -> bool:
 
 
 func _wait_for_occupant(mover: Dictionary, cell: Vector2i) -> bool:
-	if january_active and (scene_id<=40 or january_native_path):return false
+	if _uses_projected_movement() or (january_active and scene_id<=40):return false
 	if (not january_active and scene_id not in [1,2,3,11,15,16,20,21,22,24,29,31,32,33,35,41,44,45]) or (frame/int(catalog.interaction.move_interval))%2==0:return false
 	for u in units:
 		if u.instance_id!=mover.instance_id and u.cell==cell and u.side==mover.side and u.limits.hp>0:

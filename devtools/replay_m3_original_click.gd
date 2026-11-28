@@ -67,6 +67,29 @@ func _run() -> void:
 		if original.exported_school_sha256!=receipt.departure_sha256 or original.date!=receipt.date or original.scene!=receipt.scene:
 			quit(2)
 			return
+		if original.has("rows"):
+			if original.role!=receipt.role or original.slot!=receipt.actor_slot:
+				quit(2)
+				return
+			var checked_ticks := 0
+			var first_difference := {}
+			var last_equal := -1
+			var first_route: Array=battle.find_unit(receipt.role).path.slice(0,6)
+			for row in original.rows:
+				var tick:int=row[0]
+				if tick<battle.elapsed or tick%2!=0:continue
+				while battle.elapsed<tick and battle._ending_phase=="active":battle.tick()
+				if battle.elapsed!=tick:break
+				checked_ticks+=1
+				var actor:Dictionary=battle.find_unit(receipt.role)
+				var remake:=[actor.cell.x,actor.cell.y,actor.limits.hp]
+				if remake!=row.slice(1,4):
+					first_difference={"clock":tick,"original":row.slice(1,4),"remake":remake}
+					break
+				last_equal=tick
+			print(JSON.stringify({"first_difference":first_difference,"last_equal":last_equal,"checked_ticks":checked_ticks,"remake_path":first_route}))
+			quit(0 if checked_ticks>0 and first_difference.is_empty() else 1)
+			return
 		while battle.elapsed<original.elapsed and battle._ending_phase=="active":battle.tick()
 		if battle.elapsed!=original.elapsed:
 			quit(1)

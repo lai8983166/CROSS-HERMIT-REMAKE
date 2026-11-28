@@ -111,7 +111,34 @@ def sight_inputs(ctrl, read, work, records):
     return {"controller":ctrl,"regions":areas}
 
 
-def observe(pid, scene, game, include_commands=False, at_clock=None, timeout=60, sight=False):
+def track_member(read, ctrl, task, slot, role, until):
+    """Sample one unit without reading a whole battle for each tactical clock."""
+    work = ctrl + 0x80AEC + 0x520*slot
+    record = ctrl + 0xD0C2C + 176*slot
+    if struct.unpack("<I",read(work+600,4))[0]!=record or struct.unpack("<H",read(record+2,2))[0]!=role:
+        raise ValueError("Unexpected tracked original unit")
+    clock_address = ctrl+0x2E6F8
+    rows = []
+    previous = -1
+    deadline = time.monotonic()+120
+    while previous<until:
+        clock, = struct.unpack("<i",read(clock_address,4))
+        if clock!=previous:
+            if not 0<=clock<=until or (not rows and clock!=0):
+                raise ValueError("Tracker missed its opening or final clock")
+            position = list(struct.unpack("<ii",read(work+0x2ec,8)))
+            cell = list(read(work+1255,2))
+            hp, = struct.unpack("<h",read(record+0x16,2))
+            if struct.unpack("<i",read(clock_address,4))[0]==clock:
+                rows.append([clock,*cell,hp,*position])
+                previous=clock
+        if struct.unpack("<I",read(0x7A49F4,4))[0]!=task or time.monotonic()>deadline:
+            raise ValueError("Original tracking interval interrupted")
+        time.sleep(.002)
+    return {"slot":slot,"role":role,"columns":["clock","x","y","hp","fixed_x","fixed_y"],"rows":rows}
+
+
+def observe(pid, scene, game, include_commands=False, at_clock=None, timeout=60, sight=False, track=None):
     kernel = ctypes.windll.kernel32
     kernel.OpenProcess.restype = wintypes.HANDLE
     handle = kernel.OpenProcess(0x1010, False, pid)
@@ -142,6 +169,8 @@ def observe(pid, scene, game, include_commands=False, at_clock=None, timeout=60,
             raise ValueError('Original tactical task is not active')
         if struct.unpack('<h',read(0x7F4488,2))[0]!=scene:
             raise ValueError('Unexpected original tactical scene')
+        if track is not None:
+            return {"scene":scene,"date":list(struct.unpack("<hh",read(0x7A528E,4))),**track_member(read,ctrl,task,*track)}
         deadline = time.monotonic() + timeout
         if at_clock is not None:
             while True:
@@ -208,7 +237,10 @@ if __name__=='__main__':
     parser.add_argument('--commands',action='store_true',help='record selected students, movement goals and pending commands')
     parser.add_argument("--at-clock",type=int,help="wait in the guest for this exact tactical clock")
     parser.add_argument("--clock-series",type=int,nargs="+",help="capture party slots at successive command clocks into a new JSONL file")
+    parser.add_argument("--track-member",nargs=3,type=int,metavar=("SLOT","ROLE","LAST_CLOCK"))
     args=parser.parse_args()
+    if args.track_member and (not args.departure_sha256 or args.clock_series or args.at_clock is not None or args.commands or args.sight or not 0<=args.track_member[0]<250 or not 0<args.track_member[2]<=4500):
+        parser.error("member tracking requires a pinned departure and a bounded interval")
     if args.clock_series and (args.at_clock is not None or args.sight or args.commands or not args.departure_sha256
             or min(args.clock_series)<0 or sorted(set(args.clock_series))!=args.clock_series):
         parser.error("a clock series requires a departure hash and strictly increasing nonnegative clocks")
@@ -229,7 +261,7 @@ if __name__=='__main__':
                 stream.write(json.dumps(sample,separators=(",",":"))+"\n")
                 stream.flush()
         sys.exit(0)
-    sample=observe(args.pid,args.scene,game,args.commands,args.at_clock,sight=args.sight)
+    sample=observe(args.pid,args.scene,game,args.commands,args.at_clock,sight=args.sight,track=args.track_member)
     if args.departure_sha256:
         sample['exported_school_sha256']=digest
     output.write_text(json.dumps(sample,separators=(',',':')),encoding='utf8')
