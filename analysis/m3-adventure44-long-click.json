@@ -493,5 +493,36 @@
     "rng_count_at_34": 655,
     "slot_134_request_15_clock": 38,
     "mode_23_source": "0x4771d0"
+  },
+  "original_roam_entry_replay": {
+    "functions": [
+      "0x476250",
+      "0x476470",
+      "0x4771d0"
+    ],
+    "through_clock": 100,
+    "examined_from_clock": 31,
+    "comparable_clocks": 69,
+    "rng_draws": 821,
+    "first_later_observed_difference": {
+      "clock": 101,
+      "original": 823,
+      "replay": 821,
+      "slot": 152,
+      "action": 6,
+      "phase": 22
+    },
+    "second_increment": {
+      "clock": 113,
+      "original": 825,
+      "slot": 153,
+      "action": 6,
+      "phase": 22
+    },
+    "candidate_acquisition": {
+      "slot": 134,
+      "original_clock": 2499,
+      "first_even_candidate_clock": 2500
+    }
   }
 }
