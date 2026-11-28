@@ -1,7 +1,10 @@
 """Run the 48-67 and 68 objective handlers at their original predicate boundaries."""
+import argparse
 import hashlib
+import json
 import struct
 from itertools import product
+from pathlib import Path
 
 from unicorn import Uc, UC_ARCH_X86, UC_HOOK_CODE, UC_MODE_32
 from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_ECX, UC_X86_REG_ESP
@@ -59,7 +62,33 @@ def verify_placement_radius(image):
     assert struct.unpack('<4I',args)==(1249,41,66,10)
 
 
+def verify_route(image, path):
+    from tools.school_january_abyss import catalog
+
+    floors = catalog()['floors']
+    rows = json.loads(path.read_text(encoding='utf-8'))['floors']
+    assert [row['scene'] for row in rows] == list(range(48, 69))
+    for row in rows:
+        final = row['scene'] == 68
+        defeated = tuple(row['targets_defeated'])
+        if final:
+            assert not defeated and row['escaped_id'] in row['survivor_ids']
+            mode = 0
+        else:
+            objective = floors[str(row['scene'])]
+            assert len(defeated) == objective['target_count'] and all(defeated)
+            mode = 2 if len(defeated) == 3 else int(len(objective['target_cells']) == 3)
+        assert row['in_exit'] and row['survivors'] > 0
+        selected = run(image, final, row['elapsed'], mode, defeated, row['in_exit'],
+                       row['casualties'] == 0, row['survivors'] == 0)
+        assert selected == [row['script_sub']], (row['scene'], selected, row['script_sub'])
+    print(f'{len(rows)} replayed floor results matched original objective handlers.')
+
+
 if __name__=='__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--floors', type=Path, help='JSON from verify_m3_abyss_clear.gd')
+    args = parser.parse_args()
     image=SOURCE.read_bytes()
     assert hashlib.sha256(image).hexdigest()==SOURCE_SHA256
     verify_placement_radius(image)
@@ -83,3 +112,5 @@ if __name__=='__main__':
                 assert run(image,True,0,0,False,in_exit,clean,lost)==([2 if clean else 5] if in_exit else [14] if lost else [])
                 count+=1
     print(f'{count} original dungeon objective selector cases passed.')
+    if args.floors:
+        verify_route(image, args.floors)
