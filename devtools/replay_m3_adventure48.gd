@@ -21,12 +21,22 @@ func _run() -> void:
 	var armor:=not args.is_empty() and args[0] in ["--armor","--front"]
 	var front:=not args.is_empty() and args[0]=="--front"
 	if staffed:args.remove_at(0)
+	var equipped_orders:Array=[]
+	if args.size()>1 and args[0]=="--equip":
+		var raw_orders=JSON.parse_string(FileAccess.get_file_as_string(args[1]))
+		if not raw_orders is Array:quit(2);return
+		equipped_orders=Model.Roles._integers(raw_orders)
+		for order in equipped_orders:
+			if not order is Dictionary or order.get("op")!="return_gear":quit(2);return
+		args.remove_at(0);args.remove_at(0)
 	var tape_path:=""
 	if args.size()>1 and args[0]=="--trace":
 		tape_path=args[1]
 		args.remove_at(0);args.remove_at(0)
 	var bounded:=args.size()>0 and args[0]=="--handoff"
-	if bounded:args.remove_at(0)
+	if bounded:
+		if not equipped_orders.is_empty():quit(2);return
+		args.remove_at(0)
 	if args.size() not in [2,3] or FileAccess.file_exists(args[1]):quit(2);return
 	var model:=Model.new()
 	var session:=Sortie.new()
@@ -51,6 +61,7 @@ func _run() -> void:
 			var equipment:Array=[[20,22,0],[20,84,1],[20,9,2],[20,108,3],[6,95,0]] if front else [[5,22,0],[5,84,1],[6,9,0],[6,108,1],[6,95,2]]
 			for item in equipment:
 				commands.append({"op":"return_gear","member_id":item[0],"item":item[1],"slot":item[2]})
+		commands.append_array(equipped_orders)
 		commands.append({"op":"return_select","adventure":48})
 		for i in 5:commands.append({"op":"return_mode","group":i,"teaching":false})
 		commands.append({"op":"return_depart"})

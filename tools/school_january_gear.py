@@ -21,14 +21,18 @@ def export():
     out.write_text(json.dumps(data,separators=(',',':'))+'\n',encoding='ascii',newline='\n')
     print(hashlib.sha256(out.read_bytes()).hexdigest())
     # Only plain numeric modifiers represented by the battle projection.
-    extra = {}
-    for item in ABYSS_ITEM_IDS:
-        row = image[0x2d5118+item*56:0x2d5118+(item+1)*56]
-        assert not any(row[k] for k in range(12,53) if k not in (12,14,24,26,28,29,30,31,32))
-        extra[str(item)] = row.hex()
-    extra_out = ROOT/'prototype/data/school_january_abyss_gear.json'
-    extra_out.write_text(json.dumps(extra,separators=(',',':'))+chr(10),encoding='ascii',newline=chr(10))
-    print(hashlib.sha256(extra_out.read_bytes()).hexdigest())
+    for name, item_ids, offsets in [
+        ('abyss_gear', ABYSS_ITEM_IDS, (12,14,24,26,28,29,30,31,32)),
+        ('abyss_weapons', (30,49,65,85,109), (12,14,33,34,36,38)),
+    ]:
+        extra = {}
+        for item in item_ids:
+            row = image[0x2d5118+item*56:0x2d5118+(item+1)*56]
+            assert not any(row[k] for k in range(12,53) if k not in offsets)
+            extra[str(item)] = row.hex()
+        extra_out = ROOT/f'prototype/data/school_january_{name}.json'
+        extra_out.write_text(json.dumps(extra,separators=(',',':'))+'\n',encoding='ascii',newline='\n')
+        print(hashlib.sha256(extra_out.read_bytes()).hexdigest())
 
 
 if __name__=='__main__':

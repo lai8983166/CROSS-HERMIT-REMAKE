@@ -49,7 +49,7 @@ static func project(participant: Dictionary, growth: Dictionary, rules: Dictiona
 	var stat: int=a if family==0 else b if family==1 else sense if family==2 else vital if family==3 else intellect
 	var reach := int(w[18]) if family in [0,1] else int(w[18]+stat*(0.08 if family==2 else 0.1))
 	var accuracy := int(w[20]+a*0.5) if family==0 else int(w[20]+b) if family==1 else int(w[20]+sense*0.2) if family==2 else 999
-	var variation := clampi(int(w.decode_s16(36)*stat/100),0,999)
+	var variation := clampi(int(w.decode_s16(36)*stat/100)+int(gear.get("spread",0)),0,999)
 	# Passive 33 writes the original defense modifiers at +0Ch/+0Eh (4DC390).
 	var hermit_ward:bool=33 in participant.equipped_skills
 	var school_vital:int=growth.attributes[3]
@@ -61,8 +61,8 @@ static func project(participant: Dictionary, growth: Dictionary, rules: Dictiona
 			"equipped_items":participant["equipped_items"].duplicate(),"equipped_skills":participant["equipped_skills"].duplicate()},
 		"combat":{"character_id":id,"job":jobs[id],"attack_id":job["archetype"],"attack_class":w[5],"target_filter":w[25],
 			"attack_rate":clampi(int(j[18]+sense*0.1)+(item.decode_s16(24) if bow else 0),0,32),"movement_rate":clampi(j.decode_s16(20)+int((j.decode_u16(20)>>1)*b/100)+(item.decode_s16(26) if bow else 0),0,999),
-			"movement_type":0,"cast_ticks":w.decode_u16(14),"attack_range":clampi(reach,0,127),"accuracy":clampi(accuracy+(item.decode_s16(34) if bow else 0),0,999),
-			"power":clampi(int(w.decode_s16(32)*stat/100)+(variation>>1),0,999),"power_range":variation,
+			"movement_type":0,"cast_ticks":w.decode_u16(14),"attack_range":clampi(reach+int(gear.get("reach",0)),0,127),"accuracy":clampi(accuracy+int(gear.get("accuracy",0))+(item.decode_s16(34) if bow else 0),0,999),
+			"power":clampi(int(w.decode_s16(32)*stat/100)+int(gear.get("power",0))+(variation>>1),0,999),"power_range":variation,
 			"evasion":clampi(int(j[26]*b/100+b*0.25)+int(gear.get("evasion",0)),0,255),"armor":clampi(int(j[27]*a/100+a*0.15)+iron_armor+int(gear.get("armor",0)),0,255),
 			"body":clampi(int(j[28]+body*0.1+sense*0.05)+iron_body+int(gear.get("body",0)),0,99),"magic_body":clampi(int(j[29]+intellect*0.15)+magic_guard+int(gear.get("magic_body",0)),0,255),
 			"magic_resist":clampi(int(j[30]+spirit*0.05+vital*0.1)+mental_guard-iron_armor+int(gear.get("magic_resist",0)),0,99),"mental":clampi(int(hp*0.1),0,999)}}

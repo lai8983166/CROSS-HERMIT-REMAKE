@@ -24,7 +24,8 @@ const LABELS:={9:"装甲与魔法障壁",22:"身体与精神耐性",66:"移动�
 
 	104:"HP与身体、精神耐性",
 	111:"装甲与魔防",
-	188:"HP与攻击速度"}
+	188:"HP与攻击速度",
+	30:"射程与威力",49:"恢复、命中与威力",65:"射程、命中与威力",85:"射程与威力",109:"HP、恢复与威力"}
 static var rules:Dictionary={}
 
 
@@ -35,6 +36,9 @@ static func source() -> Dictionary:
 		var extra_raw:=FileAccess.get_file_as_string("res://data/school_january_abyss_gear.json").replace(String.chr(13),"")
 		if not rules.is_empty() and extra_raw.sha256_text()=="11a7a3df77debdf8233becffa575d9ef761905bf694989f98a2be7705113d2c6":
 			rules.items.merge(JSON.parse_string(extra_raw))
+		var weapons:=FileAccess.get_file_as_string("res://data/school_january_abyss_weapons.json").replace(String.chr(13),"")
+		if not rules.is_empty() and weapons.sha256_text()=="1248cf1be27f257b4b5507dbff092c5ec6af665f36e2b6373b1ffddde9978a7a":
+			rules.items.merge(JSON.parse_string(weapons))
 	return rules
 
 
@@ -90,7 +94,7 @@ static func equip(before:Dictionary,member:int,item:int,slot:int) -> Dictionary:
 
 
 static func modifiers(items:Array) -> Dictionary:
-	var total:={"hp":0,"recovery":0,"speed":0,"attack_rate":0,"armor":0,"body":0,"magic_body":0,"magic_resist":0,"evasion":0}
+	var total:={"hp":0,"recovery":0,"speed":0,"attack_rate":0,"armor":0,"body":0,"magic_body":0,"magic_resist":0,"evasion":0,"reach":0,"accuracy":0,"power":0,"spread":0}
 	for item in items:
 		if item==0:continue
 		if not source().items.has(str(item)):return {}
@@ -104,4 +108,8 @@ static func modifiers(items:Array) -> Dictionary:
 		total.body+=raw[30]
 		total.magic_body+=raw[31]
 		total.magic_resist+=raw[32]
+		total.reach+=raw[33]
+		total.accuracy+=raw.decode_s16(34)
+		total.power+=raw.decode_s16(36)
+		total.spread+=raw.decode_s16(38)
 	return total

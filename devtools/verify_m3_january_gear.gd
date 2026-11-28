@@ -29,7 +29,7 @@ func _initialize() -> void:
 	var rows:={}
 	for u in s.controlled_units():
 		if u.input.equipped_items.all(func(i):return i==0):continue
-		rows[str(u.instance_id)]={"items":u.input.equipped_items,"hp":u.limits.hp_max,"hp_recovery":u.recovery[0],"speed":u.combat.movement_rate,"attack_rate":u.combat.attack_rate,"armor":u.combat.armor,"body":u.combat.body,"magic_body":u.combat.magic_body,"magic_resist":u.combat.magic_resist,"mental":u.combat.mental,"evasion":u.combat.evasion}
+		rows[str(u.instance_id)]={"items":u.input.equipped_items,"hp":u.limits.hp_max,"hp_recovery":u.recovery[0],"speed":u.combat.movement_rate,"attack_rate":u.combat.attack_rate,"armor":u.combat.armor,"body":u.combat.body,"magic_body":u.combat.magic_body,"magic_resist":u.combat.magic_resist,"mental":u.combat.mental,"evasion":u.combat.evasion,"range":u.combat.attack_range,"accuracy":u.combat.accuracy,"power":u.combat.power,"spread":u.combat.power_range}
 	var writer:=FileAccess.open(args[1],FileAccess.WRITE)
 	if writer==null or rows.is_empty():quit(1);return
 	writer.store_string(JSON.stringify(rows))

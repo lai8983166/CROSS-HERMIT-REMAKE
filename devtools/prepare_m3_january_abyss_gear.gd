@@ -31,10 +31,17 @@ func _init() -> void:
 	var gear:=preload("res://sim/school_january_gear.gd")
 	var outputs:Dictionary={"before":school}
 	var commands:Array=[]
-	var loadout:Array=[[20,22,0],[20,84,1],[20,9,2],[20,108,3],[6,95,0],[16,104,0],[17,188,0],[5,111,0],[6,80,1],[20,56,4],[16,61,1],[16,55,2],[16,48,3],[21,44,0],[17,43,1],[16,47,4],[16,33,5],[16,23,6],[6,19,2],[5,14,1],[5,8,2],[20,7,5],[3,66,0],[17,70,2]]
+	var loadout:Array=[
+		[20,22,0],[20,84,1],[20,9,2],[20,108,3],[6,95,0],
+		[16,104,0],[17,188,0],[5,111,0],[6,80,1],[20,56,4],
+		[16,61,1],[16,55,2],[16,48,3],[21,44,0],[17,43,1],
+		[16,47,4],[16,33,5],[16,23,6],[6,19,2],[5,14,1],
+		[5,8,2],[20,7,5],[3,66,0],[17,70,2]
+	]
 	if args.size()==3:
-		if args[2]!="--reserve":quit(2);return
-		loadout=[[5,3,0]]
+		if args[2]=="--reserve":loadout=[[5,3,0]]
+		elif args[2]=="--weapons":loadout.append_array([[17,85,3],[6,49,3],[20,109,6],[4,65,0],[3,30,1]])
+		else:quit(2);return
 	for row in loadout:
 		var changed:=gear.equip(school,row[0],row[1],row[2])
 		if not changed.supported:printerr(row,changed);quit(1);return

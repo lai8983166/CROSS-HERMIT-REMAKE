@@ -74,6 +74,8 @@ def verify(before,after,commands,projected):
             'magic_body':(0x4f,'B'),'magic_resist':(0x50,'B'),'mental':(0x52,'H')}
     if projected and all('evasion' in row for row in projected.values()):
         layout['evasion']=(0x4c,'B')
+    if projected and all('spread' in row for row in projected.values()):
+        layout.update({'range':(55,'B'),'accuracy':(56,'H'),'power':(58,'H'),'spread':(60,'H')})
     for key,expected in projected.items():
         ptr=0x7e17e8+int(key)*0x4a0
         assert list(read(ptr+0x62,'8H'))==expected['items']
