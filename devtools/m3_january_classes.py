@@ -79,6 +79,7 @@ def main():
     parser.add_argument("--apply",action="store_true")
     parser.add_argument("--save-departure",action="store_true",
                         help="save the verified January class arrangement through the original school UI")
+    parser.add_argument("--resume",action="store_true",help="continue arranging the pinned original roster")
     args=parser.parse_args()
     if args.save_departure and not args.apply:
         parser.error("--save-departure requires --apply")
@@ -113,7 +114,12 @@ def main():
         return json.loads(output.read_bytes())
     state=read_state()
     expected=[(g["teacher"],g["student_slots"]) for g in start["groups"]]
-    if [(g["teacher"],g["slots"]) for g in state["classes"]]!=expected:
+    if args.resume:
+        roster=state["standby_students"]+[s for c in state["classes"] for s in c["slots"] if s>=0]
+        faculty=state["standby_teachers"]+[c["teacher"] for c in state["classes"] if c["teacher"]>=0]
+        if sorted(roster)!=sorted(start["roster"]) or sorted(faculty)!=sorted(start["teachers"]):
+            raise ValueError("Resumed original school roster differs from the pinned save")
+    elif [(g["teacher"],g["slots"]) for g in state["classes"]]!=expected:
         raise ValueError("Current school groups differ from the verified departure save")
     for step in range(256):
         gesture=next_gesture(state,target)
@@ -126,16 +132,20 @@ def main():
                     raise ValueError("Original process changed before saving")
                 click("click",132,17)
                 click("click",293,257)
-                click("export-school",13,2)
+                # Both the initial January checkpoint and the newly arranged
+                # departure can exist under the same original calendar date.
+                vmrun(["runProgramInGuest",vm,guest/"Python/python.exe",guest/"m3-classes.py",
+                       str(pid),"13","2","--school-sha256",args.sha256,"--export-arranged"],guest=True)
                 with TemporaryDirectory(dir=folder) as temp:
                     captured=Path(temp)/"school.sav"
-                    vmrun(["CopyFileFromGuestToHost",vm,guest/"m3-export.sav",captured],guest=True)
+                    vmrun(["CopyFileFromGuestToHost",vm,guest/"m3-arranged.sav",captured],guest=True)
                     raw=captured.read_bytes()
                     saved=snapshot(raw,hashlib.sha256(raw).hexdigest())
                     actual,=adventure44_party(raw,saved)["original_prepared"]["rounds"]
                     expected,=authenticated(args.source/"formal/handoff-44.json",HANDOFF_SHA)["prepared"]["rounds"]
                     if actual!=expected:
                         raise ValueError("Saved original departure differs from the verified January party")
+                    vmrun(["CopyFileFromHostToGuest",vm,captured,guest/"m3-export.sav"],guest=True)
                     with departure.open("xb") as output:
                         output.write(raw)
                 click("click",729,258)

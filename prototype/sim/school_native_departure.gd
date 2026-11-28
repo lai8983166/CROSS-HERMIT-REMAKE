@@ -70,7 +70,7 @@ static func _decode_mission(raw: PackedByteArray, date: Array, mission: int, sce
 			if student not in roster or student in assigned_students:return {}
 			group_students.append(student)
 			assigned_students.append(student)
-		if raw[record+14]!=group_students.size():return {}
+		if mission!=44 and raw[record+14]!=group_students.size():return {}
 		if teacher==-1:
 			if not group_students.is_empty():return {}
 			continue

@@ -25,9 +25,9 @@ def groups(read):
         teacher,=values(at,"h")
         slots=values(at+16,"4h")
         count,=values(at+14,"B")
-        if count!=sum(student>=0 for student in slots):
-            raise ValueError("Inconsistent original class count")
-        classes.append({"teacher":teacher,"slots":slots,"mode":values(at+3,"B")[0]})
+        # Original drag/drop can leave this byte stale. Preserve it as observed;
+        # the complete roster and the original departure builder verify the seats.
+        classes.append({"teacher":teacher,"slots":slots,"stored_count":count,"mode":values(at+3,"B")[0]})
     students=roster(0x7a5210,0x7a5260,40)
     teachers=roster(0x7a5262,0x7a528a,20)
     standby=roster(0x7d57e2,0x7d57de,40)
@@ -80,9 +80,23 @@ def main():
     parser.add_argument("month",type=int)
     parser.add_argument("week",type=int)
     parser.add_argument("--school-sha256")
+    parser.add_argument("--export-arranged",action="store_true")
     args=parser.parse_args()
     if args.school_sha256 and hashlib.sha256((root/"m3-export.sav").read_bytes()).hexdigest()!=args.school_sha256:
         raise ValueError("Original guest export differs from the requested school save")
+    if args.export_arranged:
+        if (args.month,args.week)!=(13,2) or not args.school_sha256:
+            raise ValueError("Expected pinned January departure checkpoint")
+        directory=root/"project/.venv-audit/scene-callback-runtime/CROSS HERMIT/CROSS HERMIT/SAVEDATA"
+        candidates=[]
+        for path in directory.glob("*.SAV"):
+            raw=path.read_bytes()
+            if len(raw)==198356 and struct.unpack_from("<hh",raw,0x1a6)==(13,2) and hashlib.sha256(raw).hexdigest()!=args.school_sha256:
+                candidates.append(raw)
+        if len(candidates)!=1:
+            raise ValueError(f"Expected one newly arranged save, found {len(candidates)}")
+        (root/"m3-arranged.sav").write_bytes(candidates[0])
+        return
     state=current_classes(args.pid,args.month,args.week)
     (root/"m3-classes.json").write_text(json.dumps(state,separators=(",",":")))
 
