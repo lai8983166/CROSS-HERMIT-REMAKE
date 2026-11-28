@@ -82,7 +82,36 @@ def screen_positions(units, work, camera, hitboxes):
     return positions
 
 
-def observe(pid, scene, game, include_commands=False, at_clock=None, timeout=60):
+def sight_inputs(ctrl, read, work, records):
+    """Bounded inputs of original 47E460, including its current list and map masks."""
+    import base64
+    import zlib
+
+    areas = {}
+    def keep(address, data):
+        areas[str(address)] = base64.b64encode(zlib.compress(data)).decode("ascii")
+
+    keep(ctrl+0x80AEC,work)
+    keep(ctrl+0xD0C2C,records)
+    count, = struct.unpack("<I",read(ctrl+0xDC8EC,4))
+    if count>250:
+        raise ValueError("Invalid sight candidate count")
+    keep(ctrl+0xDC8EC,read(ctrl+0xDC8EC,4+count*4))
+    keep(ctrl+0x115AAC,read(ctrl+0x115AAC,256))
+    map_ctrl = ctrl+0x3D68
+    keep(map_ctrl+0x2659C,read(map_ctrl+0x2659C,4))
+    pointers = read(map_ctrl+8,33*4)
+    keep(map_ctrl+8,pointers)
+    sizes = read(0x59558C,66)
+    for i,(ptr,) in enumerate(struct.iter_unpack("<I",pointers)):
+        w,h = sizes[i*2:i*2+2]
+        if not (ptr and 0<w<=65 and 0<h<=65):
+            raise ValueError("Invalid original map mask")
+        keep(ptr,read(ptr,w*h))
+    return {"controller":ctrl,"regions":areas}
+
+
+def observe(pid, scene, game, include_commands=False, at_clock=None, timeout=60, sight=False):
     kernel = ctypes.windll.kernel32
     kernel.OpenProcess.restype = wintypes.HANDLE
     handle = kernel.OpenProcess(0x1010, False, pid)
@@ -136,6 +165,8 @@ def observe(pid, scene, game, include_commands=False, at_clock=None, timeout=60)
                 continue
             units = parse_units(work,records,ctrl)
             extra = {}
+            if sight:
+                extra["sight_inputs"]=sight_inputs(ctrl,read,work,records)
             if include_commands:
                 try:
                     extra["controller_order_heads"] = controller_order_heads(ctrl,read)
@@ -173,11 +204,12 @@ if __name__=='__main__':
     parser.add_argument('pid',type=int)
     parser.add_argument('scene',type=int)
     parser.add_argument('--departure-sha256', help='verify the last original school save exported by this guest')
+    parser.add_argument('--sight',action='store_true',help='capture bounded original sight inputs')
     parser.add_argument('--commands',action='store_true',help='record selected students, movement goals and pending commands')
     parser.add_argument("--at-clock",type=int,help="wait in the guest for this exact tactical clock")
     parser.add_argument("--clock-series",type=int,nargs="+",help="capture party slots at successive command clocks into a new JSONL file")
     args=parser.parse_args()
-    if args.clock_series and (args.at_clock is not None or args.commands or not args.departure_sha256
+    if args.clock_series and (args.at_clock is not None or args.sight or args.commands or not args.departure_sha256
             or min(args.clock_series)<0 or sorted(set(args.clock_series))!=args.clock_series):
         parser.error("a clock series requires a departure hash and strictly increasing nonnegative clocks")
     if args.at_clock is not None and args.at_clock<0:parser.error("clock must be nonnegative")
@@ -197,7 +229,7 @@ if __name__=='__main__':
                 stream.write(json.dumps(sample,separators=(",",":"))+"\n")
                 stream.flush()
         sys.exit(0)
-    sample=observe(args.pid,args.scene,game,args.commands,args.at_clock)
+    sample=observe(args.pid,args.scene,game,args.commands,args.at_clock,sight=args.sight)
     if args.departure_sha256:
         sample['exported_school_sha256']=digest
     output.write_text(json.dumps(sample,separators=(',',':')),encoding='utf8')
