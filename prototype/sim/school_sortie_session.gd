@@ -23,6 +23,10 @@ const SEVEN_SHA := "1e7d03f2b4fdb7517f8e43cc8931121b02fc747e3b881f6f3fbf8b207f24
 const January := preload("res://sim/school_january_dungeon.gd")
 var january_active:=false
 var january_native_path:=true
+const Map44Move := preload("res://sim/school_map44_move.gd")
+var map44_movement:Map44Move
+var planning_move:=-1
+var planned_move:Dictionary={}
 var january_deep
 const Dungeon := preload("res://sim/school_fourteen_dungeon.gd")
 const TwentyOne := preload("res://sim/school_twenty_one_battle.gd")
@@ -123,7 +127,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	var early: bool=handoff.get("date") in [[4,1],[4,2],[4,3]] and str(handoff.get("native_sha256","")).length()==64
 	var early_id: int=handoff.date[1] if early else 0
 	var native_january := winter==44 and str(handoff.get("native_sha256","")).length()==64
-	if native_january and handoff.get("native_movement_version",1)==2 and not January.load_movement():return false
+	if native_january and handoff.get("native_movement_version",1)>=2 and not January.load_movement():return false
 	if not january and not early and not october and not eleven and winter==0 and handoff.get("date") not in [[5,1],[5,2],[5,3],[5,4],[5,5],[6,1],[6,2],[6,3],[6,4],[6,5],[7,1],[7,2],[7,3],[7,4],[7,5],[8,2],[8,3],[8,4],[8,5],[9,3],[9,4],[11,3],[12,1]]: return false
 	var thirty_one: bool=handoff.date==[12,1]
 	var forty_one: bool=handoff.date==[11,3]
@@ -272,6 +276,9 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	if mask.size()!=121:return false
 	close()
 	january_active=january
+	if native_january and handoff.get("native_movement_version",1)>=3:
+		map44_movement=Map44Move.new()
+		if not map44_movement.regions.load_map44():return false
 	if early_id==1:one_mission=OneBattle.new()
 	if early_id==2:two_mission=TwoBattle.new()
 	scene_id=sid;field_width=width;field_height=height;catalog=next_catalog
@@ -418,8 +425,12 @@ func _route_units(mover: Dictionary) -> Array:
 
 
 func _navigation_path(unit: Dictionary,destination: Vector2i,blocked: Dictionary) -> Array[Vector2i]:
+	if map44_movement and planning_move==unit.instance_id:
+		planned_move=map44_movement.plan(self,unit,destination,blocked)
+		if planned_move.is_empty():return []
+		return planned_move.path
 	if _uses_projected_movement():
-		if scene_id>=48:return _abyss_navigation_path(unit,destination,blocked)
+		if scene_id>=48 or map44_movement:return _abyss_navigation_path(unit,destination,blocked)
 		return January.Path.find(catalog.passability[unit.movement_type],field_width,field_height,unit.cell,destination,blocked)
 	return super._navigation_path(unit,destination,blocked)
 
@@ -442,7 +453,7 @@ func _adjacent_step(from: Vector2i,to: Vector2i) -> bool:
 
 
 func _uses_projected_movement() -> bool:
-	return (january_active and january_native_path) or (scene_id==44 and departure.get("native_movement_version",1)==2)
+	return (january_active and january_native_path) or (scene_id==44 and departure.get("native_movement_version",1)>=2)
 
 
 func _movement_due(unit: Dictionary, interval: int) -> bool:
@@ -588,7 +599,7 @@ func advance_opening(confirmed := false) -> bool:
 
 
 func _guard_target(unit: Dictionary) -> int:
-	if _uses_projected_movement():return January.guard_target(self,unit)
+	if _uses_projected_movement() and not _native_map44_targeting():return January.guard_target(self,unit)
 	if scene_id==11:return eleven_mission.guards.guard_target(self,unit)
 	if scene_id==1 and one_mission.retreating and unit.side==5:return -1
 	if (january_active or scene_id in [15,16]):return dungeon.patrol_driver.guard_target(self,unit)
@@ -1053,7 +1064,24 @@ func command_move(id: int, cell: Vector2i) -> bool:
 		if _support_target(ally) and ally["limits"]["hp"]<ally["limits"]["hp_max"]:
 			return command_attack(id,unit_key(ally))
 	if scene_id in [1,2,3,11,20,21,22,24,29,31,32,33,35,41,44,45] and not at_cell(cell).is_empty():return false
-	return super.command_move(id,cell)
+	if not map44_movement:return super.command_move(id,cell)
+	planning_move=id
+	planned_move={}
+	var accepted:=super.command_move(id,cell)
+	if accepted and not planned_move.is_empty():map44_movement.orders[id]=planned_move
+	planning_move=-1
+	planned_move={}
+	return accepted
+
+func position(unit:Dictionary) -> Vector2:
+	if map44_movement and unit.has("native_pixel_fp") and (map44_movement.orders.has(unit.instance_id) or unit.path.is_empty()):
+		return Vector2(unit.native_pixel_fp)/65536.0
+	return super.position(unit)
+
+
+func _advance_manual_move(unit:Dictionary) -> bool:
+	return map44_movement!=null and map44_movement.advance(self,unit)
+
 
 
 func command_attack(id: int, target: int) -> bool:
@@ -1350,7 +1378,13 @@ func _hostile_base(target: Dictionary) -> bool:
 	return target.get("side",-1)==5 and target.character_id>=387 and target.character_id<=404
 
 
+func _native_map44_targeting() -> bool:
+	return scene_id==44 and departure.get("native_movement_version",1)>=4
+
+
 func _admitted(unit: Dictionary, target: Dictionary) -> bool:
+	if _native_map44_targeting() and unit.get("character_id")==389 and target.get("character_id")==413:
+		return _ending_phase=="active" and unit.side!=target.side and target.side in [0,5] and unit.source_state==1 and target.source_state==1 and unit.limits.hp>0 and target.limits.hp>0
 	if (january_active or scene_id in Winter.DATES) and unit.get("controllable",false) and not target.is_empty() and unit.side==target.side:
 		return _ending_phase=="active" and _normal_healer(unit) and _support_target(target) and unit.limits.hp>0 and target.limits.hp>0 and target.limits.hp<target.limits.hp_max
 	if scene_id==31 and not unit.is_empty():
@@ -1519,4 +1553,5 @@ func ending_snapshot() -> Dictionary:
 
 
 func close() -> void:
+	map44_movement=null
 	super.close();january_active=false;january_deep=null;completed_floor_traces.clear();completed_floor_facts.clear();eleven_mission=null;one_mission=null;two_mission=null;native_score.clear();three_held.clear();winter_attack_paths.clear();aimed_skills.clear();poisoned_statues.clear();siege=null;weapon_masks.clear();weapon_distances.clear();dungeon=null;knight_released=false;castle=null;prayer=null;escort_route=null;field_spell.clear();healing_spell.clear();other_field_casts.clear();healing_impacts.clear();recurring_events.clear();rendezvous=false;attack_paths=null;scene_id=0;elapsed=0;departure.clear();scene_scripts.clear();timers.clear();ambushed.clear();spawn_points.clear();ending_sub=-1

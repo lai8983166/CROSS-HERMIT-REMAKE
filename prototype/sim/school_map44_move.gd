@@ -1,0 +1,83 @@
+extends RefCounted
+## Player ground orders on the original January departure.
+const Fine := preload("res://sim/school_january_path.gd")
+const Regions := preload("res://sim/school_region_route.gd")
+const TILE := Vector2i(32,16)
+var regions:=Regions.new()
+var orders:Dictionary={}
+
+func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary) -> Dictionary:
+	var terrain:Array=s.catalog.passability[unit.movement_type]
+	var occupied:=blocked.duplicate()
+	for other in s.units:
+		if other.instance_id!=unit.instance_id and other.limits.hp>0:occupied[other.cell]=true
+	var goals:=regions.goals(unit.cell,goal,unit.movement_type,terrain)
+	if goals.is_empty():goals.append(goal)
+	var current:Vector2i=unit.cell
+	var path:Array[Vector2i]=[]
+	var switches:Dictionary={}
+	for i in goals.size():
+		var segments:=Fine.find(terrain,s.field_width,s.field_height,current,goals[i],occupied,true)
+		if segments.is_empty() and current!=goals[i]:return {}
+		for j in segments.size():
+			var final_segment:bool=j==segments.size()-1 and i+1<goals.size()
+			if final_segment and current.distance_squared_to(goals[i])<9:
+				switches[path.size()]=3
+				break
+			for cell in Fine.raster(current,segments[j]):
+				current=cell
+				path.append(cell)
+				if final_segment and cell.distance_squared_to(goals[i])<9:
+					switches[path.size()]=2
+					break
+	return {"path":path,"length":path.size(),"switches":switches,"delay":3}
+
+func advance(s,unit:Dictionary) -> bool:
+	var id:int=unit.instance_id
+	var order:Dictionary=orders.get(id,{})
+	if order.is_empty():return false
+	if not is_same(order.path,unit.path):
+		orders.erase(id)
+		return false
+	var fixed:Vector2i=unit.get("native_pixel_fp",(unit.cell*TILE+TILE/2)*65536)
+	for count in 2:
+		if order.delay>0:
+			order.delay-=1
+			continue
+		if unit.path.is_empty():break
+		var next:Vector2i=unit.path[0]
+		if not s.walkable(next,unit.movement_type) or s._blocked(id).has(next):
+			var replacement:=plan(s,unit,unit.destination,s._blocked(id))
+			if replacement.is_empty() or replacement.path.is_empty() or replacement.path.back()!=unit.destination:
+				unit.path.clear()
+				break
+			order=replacement
+			orders[id]=order
+			unit.path=order.path
+			continue
+		var remaining:=next*TILE+TILE/2-fixed/65536
+		var mode:int=0 if unit.movement_type==4 else unit.movement_type
+		var rate:int=s.January.terrain_rates[s.catalog.cells[unit.cell.y*s.field_width+unit.cell.x][0]][mode]
+		var speed:float=unit.combat.movement_rate*(rate if rate else 50)/10000.0
+		var direction:=Vector2(remaining).normalized()
+		var dx:=int(minf(absf(remaining.x),direction.x*speed)*65536)
+		var dy:=int(minf(absf(remaining.y),direction.y*speed)*65536)/2
+		var step:=Vector2i(dx,dy)
+		for other in s.units:
+			if other.instance_id!=id and other.cell==next and other.side==unit.side and other.limits.hp>0 and unit.combat.movement_rate<=other.combat.movement_rate:
+				step=step/2
+				break
+		fixed+=step
+		unit.from_cell=unit.cell
+		unit.cell=fixed/65536/TILE
+		unit.move_started_frame=s.frame
+		var facing:=step.sign()
+		if facing!=Vector2i.ZERO:
+			unit.facing=("S" if facing.y>0 else "N" if facing.y<0 else "")+("E" if facing.x>0 else "W" if facing.x<0 else "")
+			s._visual(unit,"move")
+		if unit.cell==next and (unit.path.size()>1 or (absi(remaining.x)<=2 and absi(remaining.y)<=2)):
+			unit.path.pop_front()
+			order.delay=1+int(order.switches.get(order.length-unit.path.size(),0))
+	unit.native_pixel_fp=fixed
+	if unit.path.is_empty():orders.erase(id)
+	return true

@@ -29,7 +29,7 @@ static func _clear(cells: Array[Vector2i], terrain: Array, width: int, blocked: 
 		if terrain[cell.y*width+cell.x]==0 or blocked.has(cell):return false
 	return true
 
-static func _compress(chain: Array[Vector2i], terrain: Array, width: int, blocked: Dictionary) -> Array[Vector2i]:
+static func _compress(chain: Array[Vector2i], terrain: Array, width: int, blocked: Dictionary, endpoints_only: bool) -> Array[Vector2i]:
 	var result: Array[Vector2i]=[]
 	var origin:=0
 	for segment in 100:
@@ -38,11 +38,12 @@ static func _compress(chain: Array[Vector2i], terrain: Array, width: int, blocke
 		for i in range(best,chain.size()):
 			if not _clear(raster(chain[origin],chain[i]),terrain,width,blocked):break
 			best=i
-		result.append_array(raster(chain[origin],chain[best]))
+		if endpoints_only:result.append(chain[best])
+		else:result.append_array(raster(chain[origin],chain[best]))
 		origin=best
 	return result
 
-static func find(terrain: Array,width: int,height: int,start: Vector2i,goal: Vector2i,blocked: Dictionary) -> Array[Vector2i]:
+static func find(terrain: Array,width: int,height: int,start: Vector2i,goal: Vector2i,blocked: Dictionary,endpoints_only:=false) -> Array[Vector2i]:
 	if start==goal or goal.x<0 or goal.y<0 or goal.x>=width or goal.y>=height:return []
 	if terrain[goal.y*width+goal.x]==0:return raster(start,goal)
 	var cells:=width*height
@@ -65,7 +66,7 @@ static func find(terrain: Array,width: int,height: int,start: Vector2i,goal: Vec
 				chain.append(Vector2i(current%width,current/width))
 				current=parent[current]
 			chain.reverse()
-			return _compress(chain,terrain,width,blocked)
+			return _compress(chain,terrain,width,blocked,endpoints_only)
 		var position:=Vector2i(current%width,current/width)
 		for direction: Vector2i in DIRECTIONS:
 			var next:=position+direction

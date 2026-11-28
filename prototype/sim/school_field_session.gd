@@ -185,6 +185,7 @@ func tick() -> void:
 		if unit["path"].is_empty():
 			if frame-unit["move_started_frame"] >= interval: _visual(unit,"idle")
 			continue
+		if _advance_manual_move(unit):continue
 		var projected:=_uses_projected_movement()
 		if not projected and not _movement_due(unit,interval):continue
 		var blocked := _blocked(unit_key(unit))
@@ -209,6 +210,10 @@ func tick() -> void:
 func _visual(unit: Dictionary, action: String) -> void:
 	if unit["visual"] != action:
 		unit["visual"] = action; unit["visual_started_frame"] = frame
+
+
+func _advance_manual_move(_unit: Dictionary) -> bool:
+	return false
 
 
 func _uses_projected_movement() -> bool:
