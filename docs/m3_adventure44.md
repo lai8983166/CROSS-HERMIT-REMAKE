@@ -174,3 +174,11 @@ godot --headless --path "$root/prototype" --log-file "$obs/objective.log" --scri
 battle-07-4-14-gates.json，536 字节，SHA-256 为 23c3a97e97a99f15c9eb35368c55196a97f6877f0e6a219fd18d829435a60c43。
 
 battle-07-4-15-start.json，413 字节，SHA-256 为 db0b9e12683d4d38c43573e4b7a2bdb31ccbe904be7ed6821d58da1d13b7f9d8。
+
+第二层时钟 4838，学生 1 的 HP 为 0，西门仍有 300 HP。原版结算显示 CONGRATULATIONS!，20 人参战，14 个敌人、51 个据点和 1 人被击败。学校加分 265387，总分 844921。原版 7/5 存档确认上次出击为 14，在籍 35 人。对比 7/4 与 7/5 两份校务档，20 名参战者的等级、属性、成长池、职业进度、周记录和关系均有变化，2 人技能状态变化。
+
+battle-07-4-15-final-party.json，389 字节，SHA-256 为 4fe7ca124e0d42f243064fcef26b8e94b306767181ebbb764dbfe6e890bdf639。
+
+result-07-4-14.png，493207 字节，SHA-256 为 f5d072ad2fdd98aa7a25a550aa65ea2a8ac87d378dc6cc98f988e27402dee09a。
+
+school-07-5.sav，198356 字节，SHA-256 为 ddc1844476e889f1ccb96f5d68824541956fe40faacc115144e61b7eba2e325a。
