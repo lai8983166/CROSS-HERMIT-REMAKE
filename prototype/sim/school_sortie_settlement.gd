@@ -48,6 +48,11 @@ static func apply(bundle: Dictionary, handoff: Dictionary, facts: Dictionary, op
 	if scene_id==14 and facts.get("dungeon_depth",1) in [2,3]:
 		objectives=9
 		timed=false
+	if scene_id in [37,48]:
+		var depth: int=facts.get("dungeon_depth",1)
+		if depth<1 or depth>(4 if scene_id==37 else 21):return Origin.failure("invalid_dungeon_depth")
+		timed=scene_id==37 and depth==1
+		objectives=([0,1,2,4][depth-1] if scene_id==37 else 6 if depth==21 else 1+int((depth-1)/5))
 	if scene_id in [11,29,32,33,44,45]:
 		var config := String(handoff.scene.configuration_hex).hex_decode()
 		if config.size()!=42:return Origin.failure("invalid_sortie_result_rules")
@@ -108,6 +113,7 @@ static func apply(bundle: Dictionary, handoff: Dictionary, facts: Dictionary, op
 		if november or december:previous_tasks.append(33)
 		if december:
 			previous_tasks.append(41)
+			if school.month>13:previous_tasks.append_array([37,48])
 			for entry in [[12,1,31],[12,3,32],[13,2,44],[13,3,29]]:
 				if school.month>entry[0] or (school.month==entry[0] and week>entry[1]):
 					previous_tasks.append(entry[2])
@@ -243,7 +249,7 @@ static func _rules(scene_id: int) -> Dictionary:
 	var raw := FileAccess.get_file_as_string(TASK_PATH).replace("\r\n","\n")
 	if raw.sha256_text() != TASK_SHA: return {}
 	var task: Dictionary
-	if scene_id in [4,6,7,9,10,11,13,14,18,20,21,22,24,29,31,32,33,35,41,44,45]:
+	if scene_id in [4,6,7,9,10,11,13,14,18,20,21,22,24,29,31,32,33,35,37,41,44,45,48]:
 		var mission := Adventures.mission_rules(scene_id)
 		if mission.is_empty():return {}
 		task=mission["rewards"]

@@ -5,6 +5,7 @@ const Job := preload("res://sim/school_job_eligibility.gd")
 const Return := preload("res://sim/school_postbattle_return.gd")
 const SHA := "28663fe9659cebbbff20934116e864890e121ce8dc31d039a4967884257db85e"
 const COMMAND_SKILLS := [11,20,31,57,59]
+const JANUARY_SKILLS := [2,3,5,33,48,55,75]
 static var _catalog: Dictionary={}
 static var _job_rules: Dictionary={}
 
@@ -17,6 +18,13 @@ static func rules() -> Dictionary:
 
 
 static func skill_name(skill:int) -> String:
+	if skill==2:return "爆碎斬"
+	if skill==3:return "鐵壁"
+	if skill==5:return "生命的活力"
+	if skill==33:return "隱者之護" # SKILLEXP.YBC +2238h.
+	if skill==48:return "生命泉源" # SKILLEXP.YBC +2876h.
+	if skill==55:return "大地調和" # SKILLEXP.YBC +2B9Ah.
+	if skill==75:return "新星振盪" # SKILLEXP.YBC +3368h.
 	if skill==29:return "復原" # Equipped in the starting roster. SKILLEXP.YBC +2108h.
 	return rules().get("names",{}).get(str(skill),"")
 
@@ -44,14 +52,14 @@ static func _refresh_skills(student: Dictionary, permitted: Dictionary) -> void:
 		student.skill_statuses[i]=2+status%2+(0 if usable else 2)
 
 
-static func available(student: Dictionary) -> Array:
+static func available(student: Dictionary,january:=false) -> Array:
 	var choices: Array=[]
 	if student.get("skill_statuses",[]).size()!=84 or student.get("equipped_skills",[]).size()!=8 or slot_count(student.get("job",0))==0:return choices
 	var equipment:=_equipment_rules()
 	if equipment.is_empty():return choices
 	var preview:=student.duplicate(true)
 	_refresh_skills(preview,equipment.classes[student.job-1])
-	for skill in COMMAND_SKILLS:
+	for skill in COMMAND_SKILLS+(JANUARY_SKILLS if january else []):
 		if preview.skill_statuses[skill-1]==3:choices.append(skill)
 	return choices
 
@@ -63,10 +71,11 @@ static func equip(before: Dictionary,member:int,skill:int,slot:int) -> Dictionar
 	var index:int=before.school.student_ids.slice(0,before.school.student_count).find(member)
 	if index<0:return {"supported":false,"reason":"unknown_skill_student"}
 	var student:Dictionary=before.participants[index]
-	if slot<0 or slot>=slot_count(student.job) or skill not in COMMAND_SKILLS:
+	var january:bool=[before.school.month,before.school.week]==[13,5]
+	if slot<0 or slot>=slot_count(student.job) or (skill not in COMMAND_SKILLS and not (january and skill in JANUARY_SKILLS)):
 		return {"supported":false,"reason":"invalid_skill_slot"}
 	if student.equipped_skills[slot]==skill:return Return._result(before,"duplicate")
-	if skill not in available(student):return {"supported":false,"reason":"skill_not_available"}
+	if skill not in available(student,january):return {"supported":false,"reason":"skill_not_available"}
 	var job_rules:=_equipment_rules()
 	if job_rules.is_empty():return {"supported":false,"reason":"invalid_skill_rules"}
 	var after:=before.duplicate(true)

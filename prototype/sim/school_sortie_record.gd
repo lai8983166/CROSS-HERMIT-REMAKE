@@ -6,6 +6,19 @@ static var _cache: Dictionary = {}
 
 
 static func valid_trace(trace: Variant, date: Variant, scene_id: Variant) -> bool:
+	if date==[13,5] or scene_id in [37,48]:
+		if date!=[13,5] or scene_id not in [37,48] or not trace is Dictionary:return false
+		var rows:=Sortie.January.manifest(scene_id)
+		var segments: Array=[trace]
+		if trace.get("version") in [2,3,4]:
+			if (trace.version==3 and scene_id!=37) or (trace.version==4 and scene_id!=48):return false
+			if trace.size()!=2 or not trace.get("floors") is Array or trace.floors.size()<(2 if trace.version==2 else 1):return false
+			segments=trace.floors
+		if segments.size()>rows.size():return false
+		for i in segments.size():
+			var row: Dictionary=rows[str(scene_id+i)]
+			if not Record.valid_winter_trace(segments[i],Vector2i(row.dimensions[0],row.dimensions[1]),row.templates,true):return false
+		return true
 	if trace is Dictionary and trace.get("version")==2:
 		if date!=[7,4] or scene_id!=14 or trace.size()!=2 or not trace.get("floors") is Array or trace.floors.size() not in [2,3]:return false
 		if not trace.floors[0] is Dictionary or trace.floors[0].get("version")!=1 or not valid_trace(trace.floors[0],date,scene_id):return false
@@ -49,11 +62,12 @@ static func replay(handoff: Dictionary, trace: Variant) -> Dictionary:
 	if not valid_trace(trace,handoff.get("date"),handoff["prepared"].get("adventure_id")):
 		return {"supported":false,"reason":"invalid_sortie_trace"}
 	var session := Sortie.new()
+	session.january_native_path=trace.get("version") in [3,4]
 	if not session.open(handoff):
 		return {"supported":false,"reason":"invalid_sortie_handoff"}
 	var key := JSON.stringify([handoff,trace],"",true).sha256_text()
 	if _cache.has(key): return _cache[key].duplicate(true)
-	var floors: Array=trace.floors if trace.get("version")==2 else [trace]
+	var floors: Array=trace.floors if trace.get("version") in [2,3,4] else [trace]
 	for i in floors.size():
 		if i>0:
 			var next: Sortie=session.next_floor()

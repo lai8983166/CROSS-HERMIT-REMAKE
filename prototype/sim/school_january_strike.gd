@@ -1,0 +1,39 @@
+extends RefCounted
+
+static var data: Dictionary={}
+
+
+static func catalog() -> Dictionary:
+	if data.is_empty():
+		var raw:=FileAccess.get_file_as_string("res://assets/school_january_strike/catalog.json").replace("\r\n","\n")
+		if raw.sha256_text()=="da35334b2e122fe46706c7dd166cc013c3e4f2fee06161b9cca200b60b495a17":
+			data=preload("res://sim/school_combat_limits.gd")._source_numbers(JSON.parse_string(raw))
+	return data
+
+
+static func hit(s,caster: Dictionary,target: Dictionary) -> void:
+	var attack:Dictionary=s._packet(caster)
+	var row:=String(catalog().row).hex_decode()
+	var strength:int=caster.input.attributes[0]
+	attack.power+=row.decode_s16(32)+int(strength*row.decode_s16(34)/100)
+	attack.power_range+=row.decode_s16(36)+int(strength*row.decode_s16(38)/100)
+	var radius:int=row[22]
+	var mask:=String(s.catalog.spells.masks[str(radius)]).hex_decode()
+	for enemy in s.units:
+		if enemy.side!=5 or enemy.source_state!=1 or enemy.limits.hp<=0:continue
+		var delta:Vector2i=(enemy.cell-target.cell).abs()
+		if delta.x>radius or delta.y>radius or mask[(radius+delta.y)*(2*radius+1)+radius+delta.x]==0:continue
+		var damage:=preload("res://sim/school_attack_inputs.gd").damage(attack,s._packet(enemy),s.rng,false)
+		var delay:int=10+s.rng.randi()%30
+		if enemy.instance_id==target.instance_id:
+			s._statue_damage(caster,enemy,damage)
+		else:
+			s.january_strike_impacts.append([s.elapsed+delay,caster.instance_id,enemy.instance_id,damage])
+
+
+static func advance(s) -> void:
+	for impact in s.january_strike_impacts.duplicate():
+		if s.elapsed<impact[0]:continue
+		s.january_strike_impacts.erase(impact)
+		var target:Dictionary=s.find_unit(impact[2])
+		if target.source_state==1 and target.limits.hp>0:s._statue_damage(s.find_unit(impact[1]),target,impact[3])

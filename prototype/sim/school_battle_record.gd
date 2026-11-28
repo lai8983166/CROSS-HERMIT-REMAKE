@@ -47,8 +47,8 @@ static func run_trace(session: Combat, trace: Dictionary, observe: Callable = Ca
 			4: accepted = session.command_attack(row[2],row[3])
 			5: accepted = session.stop(row[2])
 			6: accepted = session.request_return()
-			10,11: accepted = session.call("cast_aimed_skill",row[2],row[3],11 if row[1]==10 else 20)
-			9: accepted = session.call("cast_field_spell",row[2],Vector2i(row[3],row[4]),31)
+			10,11,12,15: accepted = session.call("cast_aimed_skill",row[2],row[3],2 if row[1]==15 else 75 if row[1]==12 else 11 if row[1]==10 else 20)
+			9,13,14: accepted = session.call("cast_field_spell",row[2],Vector2i(row[3],row[4]),48 if row[1]==14 else 55 if row[1]==13 else 31)
 			7,8: accepted = session.call("cast_field_spell",row[2],Vector2i(row[3],row[4]),59 if row[1]==7 else 57)
 		if observe.is_valid():observe.call(row,accepted)
 		if not accepted: return _failure("battle_trace_command_rejected")
@@ -110,14 +110,14 @@ static func _valid_trace_header(trace: Variant, tick_limit: int) -> bool:
 
 static func _valid_command_row(row: Variant, previous: int, ticks: int, maximum_op: int) -> bool:
 	if not row is Array or row.size()<2 or not Roles._bounded(row[0],previous,ticks) or not Roles._bounded(row[1],1,maximum_op):return false
-	return row.size()==[0,3,2,5,4,3,2,5,5,5,4,4][row[1]] and row.all(func(value):return value is int)
+	return row.size()==[0,3,2,5,4,3,2,5,5,5,4,4,4,5,5,4][row[1]] and row.all(func(value):return value is int)
 
 
-static func valid_winter_trace(trace: Variant, bounds: Vector2i, actor_count: int) -> bool:
+static func valid_winter_trace(trace: Variant, bounds: Vector2i, actor_count: int, january:=false) -> bool:
 	if not _valid_trace_header(trace,MAX_SORTIE_TICKS):return false
 	var previous:=0
 	for row in trace.commands:
-		if not _valid_command_row(row,previous,trace.ticks,11) or not _valid_winter_command(row,bounds,actor_count):return false
+		if not _valid_command_row(row,previous,trace.ticks,15 if january else 11) or not _valid_winter_command(row,bounds,actor_count):return false
 		previous=row[0]
 	return true
 
@@ -125,13 +125,13 @@ static func valid_winter_trace(trace: Variant, bounds: Vector2i, actor_count: in
 static func _valid_winter_command(row: Array, bounds: Vector2i, actor_count: int) -> bool:
 	match row[1]:
 		1:return row[2]==1
-		3,7,8,9:
+		3,7,8,9,13,14:
 			var actor_ok:bool=Roles._bounded(row[2],1,33)
 			return actor_ok and Rect2i(Vector2i.ZERO,bounds).has_point(Vector2i(row[3],row[4]))
 		4:return Roles._bounded(row[2],1,33) and (Roles._bounded(row[3],1250-actor_count,1249) or Roles._bounded(row[3],1,33))
 		5:return Roles._bounded(row[2],1,33)
 		6:return true
-		10,11:return Roles._bounded(row[2],1,33) and Roles._bounded(row[3],1250-actor_count,1249)
+		10,11,12,15:return Roles._bounded(row[2],1,33) and Roles._bounded(row[3],1250-actor_count,1249)
 	return false
 
 

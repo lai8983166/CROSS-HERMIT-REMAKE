@@ -8,6 +8,16 @@ from tools.ybc32_disasm import parse, load_pool
 from tools.tactics_exit_emulation import SOURCE, SOURCE_SHA256, ROOT
 
 
+def source_filenames(image, sid):
+    def name_at(table_entry):
+        offset = struct.unpack_from('<I', image, table_entry - 0x400000)[0] - 0x400000
+        return image[offset:image.index(0, offset)].decode('ascii').upper()
+
+    script = name_at(0x60bc78 + 4 * sid)
+    maps = [name_at(0x6b13f0 + 16 * sid + 4 * i) for i in range(4)]
+    return script, maps
+
+
 def catalog(scene_ids=(8, 17), extra_ops=()):
     image = SOURCE.read_bytes()
     assert hashlib.sha256(image).hexdigest() == SOURCE_SHA256
@@ -20,7 +30,8 @@ def catalog(scene_ids=(8, 17), extra_ops=()):
     pointer_va = pointer_instruction.operands[1].mem.disp
     scenes = {}
     for sid in scene_ids:
-        path = ROOT / f'CROSS HERMIT/CROSS HERMIT/DATA/TACTICS/SCRIPT/T{sid:04}.BIN'
+        script_name, map_names = source_filenames(image, sid)
+        path = ROOT / 'CROSS HERMIT/CROSS HERMIT/DATA/TACTICS/SCRIPT' / script_name
         raw = path.read_bytes()
         scripts = []
         for block, sub, pc, pool in parse(raw):
@@ -32,7 +43,7 @@ def catalog(scene_ids=(8, 17), extra_ops=()):
                 if op == 17:
                     index = struct.unpack_from('<H', raw, pc + 4)[0]
                     page.append({'offset': pc, 'text': texts[index][2]})
-                elif op == 51:
+                elif op == 51 or (op == 49 and page and (37 <= sid <= 40 or 48 <= sid <= 68)):
                     pages.append(page); page = []
                 elif op in (113, 124, 130, 133, 136, 163, 165) + extra_ops:
                     cells = list(struct.unpack_from('<' + 'I' * ((advance - 4)//4), raw, pc + 4))
@@ -47,7 +58,7 @@ def catalog(scene_ids=(8, 17), extra_ops=()):
         ptr = read(pointer_va + sid * 4, 'I')[0]
         count = read(0x6a85ac + sid * 2, 'h')[0]
         templates = image[ptr - 0x400000:ptr - 0x400000 + count * 84]
-        map_raw = (ROOT / f'CROSS HERMIT/CROSS HERMIT/DATA/TACTICS/MAP/MAP{sid:02}.BIN').read_bytes()
+        map_raw = (ROOT / 'CROSS HERMIT/CROSS HERMIT/DATA/TACTICS/MAP' / map_names[0]).read_bytes()
         width, height = struct.unpack_from('<2H', map_raw, 4)
         assert len(map_raw) == 16 + width * height * 6
         scenes[str(sid)] = {'script_sha256': hashlib.sha256(raw).hexdigest(),

@@ -104,15 +104,22 @@ func open_trial(handoff: Dictionary, combat: Dictionary, names: Dictionary) -> b
 
 
 func _configure_sortie(names: Dictionary) -> bool:
-	if session.scene_id in [15,16,21,22,24,29,31,32,33,35,41,44,45] and spell_choice.get_item_index(31)<0:spell_choice.add_item("治愈 · 30 MP",31)
-	elif session.scene_id not in [15,16,21,22,24,29,31,32,33,35,41,44,45] and spell_choice.get_item_index(31)>=0:spell_choice.remove_item(spell_choice.get_item_index(31))
-	if session.scene_id in [15,16,22,24,29,31,32,33,35,41,44,45] and spell_choice.get_item_index(11)<0:spell_choice.add_item("空壓斬 · 35 MP",11)
-	elif session.scene_id not in [15,16,22,24,29,31,32,33,35,41,44,45] and spell_choice.get_item_index(11)>=0:spell_choice.remove_item(spell_choice.get_item_index(11))
-	var poison_available:bool=session.scene_id in [15,16,22,24,33,35,41] or (session.scene_id in Sortie.Winter.DATES and not session.find_unit(4).is_empty())
+	if (session.january_active or session.scene_id in [15,16,21,22,24,29,31,32,33,35,41,44,45]) and spell_choice.get_item_index(31)<0:spell_choice.add_item("治愈 · 30 MP",31)
+	elif (not session.january_active and session.scene_id not in [15,16,21,22,24,29,31,32,33,35,41,44,45]) and spell_choice.get_item_index(31)>=0:spell_choice.remove_item(spell_choice.get_item_index(31))
+	if (session.january_active or session.scene_id in [15,16,22,24,29,31,32,33,35,41,44,45]) and spell_choice.get_item_index(11)<0:spell_choice.add_item("空壓斬 · 35 MP",11)
+	elif (not session.january_active and session.scene_id not in [15,16,22,24,29,31,32,33,35,41,44,45]) and spell_choice.get_item_index(11)>=0:spell_choice.remove_item(spell_choice.get_item_index(11))
+	var poison_available:bool=(session.january_active or session.scene_id in [15,16,22,24,33,35,41]) or (session.scene_id in Sortie.Winter.DATES and not session.find_unit(4).is_empty())
+	if session.january_active and spell_choice.get_item_index(48)<0:spell_choice.add_item("生命泉源 · 300 MP",48)
+	if session.january_active and spell_choice.get_item_index(55)<0:spell_choice.add_item("大地調和 · 60 MP",55)
+	if session.january_active and spell_choice.get_item_index(2)<0:spell_choice.add_item("爆碎斬 · 45 MP",2)
+	if session.january_active and spell_choice.get_item_index(75)<0:spell_choice.add_item("新星振盪 · 50 MP",75)
 	if poison_available and spell_choice.get_item_index(20)<0:spell_choice.add_item("毒箭 · 30 MP",20)
 	elif not poison_available and spell_choice.get_item_index(20)>=0:spell_choice.remove_item(spell_choice.get_item_index(20))
 	var date: Array=session.departure["date"]
 	_finished=false;summary_page=0;title_label.text="%d月第%d周 · 冒险%d · %s" % [(int(date[0])-1)%12+1,date[1],session.scene_id,"城砦" if session.scene_id==1 else "回廊搜索" if session.scene_id==2 else "守護塔與聖者之泉" if session.scene_id==3 else "聖者們的墳墓" if session.scene_id==33 else "聖堂防衛" if session.scene_id==32 else "阻止迪布羅瑪復活" if session.scene_id==44 else "眺望萬物的尖塔" if session.scene_id==29 else "毀滅之王" if session.scene_id==45 else "葛斯貝布洛撤退救援" if session.scene_id==31 else "冰封雪原" if session.scene_id==41 else "安蒂米昂避難救援" if session.scene_id==24 else "中央守護塔爭奪戰" if session.scene_id==22 else "计时训练" if session.scene_id==35 else "安蒂米昂守護塔與聖者之泉" if session.scene_id==21 else "古雷納汀的封印" if session.scene_id==20 else "地下城砦－貝倫" if session.scene_id==14 else "地下城砦第二层" if session.scene_id==15 else "地下城砦第三层" if session.scene_id==16 else "攸利亞守護塔" if session.scene_id==9 else "達雷西昂攻城演習" if session.scene_id==18 else "石碑與祈禱" if session.scene_id==13 else "洞窟出口防守" if session.scene_id==11 else "法爾德長老護送" if session.scene_id==10 else "討伐班奇涅爾" if session.scene_id==6 else "尤安瀑布殲滅戰" if session.scene_id==4 else "山地救援" if session.scene_id==7 else "守城" if session.scene_id==8 else "自由训练"]
+	if session.january_active:
+		var root_id:int=session.departure.prepared.adventure_id
+		title_label.text="1月第5周 · 冒险%d · 第%d层"%[root_id,session.scene_id-root_id+1]
 	targets.clear();targets.add_item("定位任务对象",-1)
 	for unit in session.units:
 		var id: int=session.unit_key(unit)
@@ -196,7 +203,7 @@ func _refresh() -> void:
 		tutorial_button.visible=session.scene_id==80 and phase=="active" and session.lesson in [3,4]
 		if tutorial_button.visible:tutorial_button.text="呼叫法娜" if session.lesson==3 else "学生退场"
 	if descend_button!=null:descend_button.visible=session.can_descend()
-	var paged_summary: bool = session.scene_id in [1,2,3,4,6,7,9,10,13,14,15,16,17,18,20,21,22,24,29,31,32,33,35,41,44,45]
+	var paged_summary: bool = (session.january_active or session.scene_id in [1,2,3,4,6,7,9,10,13,14,15,16,17,18,20,21,22,24,29,31,32,33,35,41,44,45])
 	summary_navigation.visible=paged_summary and phase=="summary" and ending["text"].size()>1
 	spell_choice.visible=session.scene_id in [80,1,2,3,4,6,9,10,13,14,18,20,21,22,24,29,31,32,33,35,41,44,45]
 	for option in range(1,spell_choice.item_count):
@@ -325,6 +332,7 @@ func _refresh() -> void:
 	if spell_choice.get_selected_id()==20:help_label.text="右键指定射程内的敌人。毒箭命中后可使目标持续损失体力。"
 	elif spell_choice.get_selected_id()==11:help_label.text="右键指定敌人，以远距物理攻击造成伤害。消耗35 MP，射程随敏捷增加。"
 	elif spell_choice.get_selected_id()==59:help_label.text="右键指定雷击中心。射程18格，消耗75 MP。"
+	elif spell_choice.get_selected_id()==48:help_label.text="右键指定施术者所在格，消耗300 MP恢复周围队友的体力。"
 	elif spell_choice.get_selected_id()==31:help_label.text="右键指定治愈中心。射程8格，消耗30 MP，恢复范围内友方的体力。"
 	elif spell_choice.get_selected_id()==57:help_label.text="右键指定障壁中心。射程10格，消耗15 MP。"
 	if phase=="summary":

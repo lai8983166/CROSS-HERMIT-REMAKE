@@ -20,6 +20,10 @@ const SCENES_PATH := "res://data/school_adventure_scene_rules.json"
 const SCENES_SHA := "c87a1ddcda957cc5b235dd35ef95bcd5385bf91c59aecea0fcb26cfb0d90266c"
 const SEVEN_PATH := "res://assets/school_seven/catalog.json"
 const SEVEN_SHA := "1e7d03f2b4fdb7517f8e43cc8931121b02fc747e3b881f6f3fbf8b207f24873c"
+const January := preload("res://sim/school_january_dungeon.gd")
+var january_active:=false
+var january_native_path:=true
+var january_deep
 const Dungeon := preload("res://sim/school_fourteen_dungeon.gd")
 const TwentyOne := preload("res://sim/school_twenty_one_battle.gd")
 const Winter := preload("res://sim/school_winter_battle.gd")
@@ -105,20 +109,28 @@ func open(handoff: Dictionary, _combat: Dictionary = {}, raw := "") -> bool:
 
 
 func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
+	abyss_route_cache.clear()
 	var winter: int=Winter.DATES.find_key(handoff.get("date")) if handoff.get("date") in Winter.DATES.values() else 0
 	var eleven: bool=handoff.get("date")==[9,5] and handoff.get("prepared",{}).get("adventure_id")==11
+	var january_root: int=handoff.get("prepared",{}).get("adventure_id",0) if handoff.get("date")==[13,5] else 0
+	var january: bool=january_root in [37,48]
+	var january_id: int=floor_id if floor_id else january_root
+	var january_rows:=January.manifest(january_root) if january else {}
+	if january and not january_rows.has(str(january_id)):return false
+	if january and january_native_path and not January.search_settings(january_id).has(str(january_id)):return false
+	if january and (january_root==37 or january_native_path) and not January.load_movement():return false
 	var october: bool=handoff.get("date")==[10,1] and handoff.get("prepared",{}).get("adventure_id")==33
 	var early: bool=handoff.get("date") in [[4,1],[4,2],[4,3]] and str(handoff.get("native_sha256","")).length()==64
 	var early_id: int=handoff.date[1] if early else 0
 	var native_january := winter==44 and str(handoff.get("native_sha256","")).length()==64
-	if not early and not october and not eleven and winter==0 and handoff.get("date") not in [[5,1],[5,2],[5,3],[5,4],[5,5],[6,1],[6,2],[6,3],[6,4],[6,5],[7,1],[7,2],[7,3],[7,4],[7,5],[8,2],[8,3],[8,4],[8,5],[9,3],[9,4],[11,3],[12,1]]: return false
+	if not january and not early and not october and not eleven and winter==0 and handoff.get("date") not in [[5,1],[5,2],[5,3],[5,4],[5,5],[6,1],[6,2],[6,3],[6,4],[6,5],[7,1],[7,2],[7,3],[7,4],[7,5],[8,2],[8,3],[8,4],[8,5],[9,3],[9,4],[11,3],[12,1]]: return false
 	var thirty_one: bool=handoff.date==[12,1]
 	var forty_one: bool=handoff.date==[11,3]
 	var twenty_four: bool=handoff["date"]==[9,4]
 	var twenty_two: bool=handoff["date"]==[9,3]
 	var thirty_five: bool=handoff["date"]==[8,5]
 	var twenty_one: bool=handoff["date"]==[8,3]
-	var august: bool=october or eleven or early or winter!=0 or thirty_one or forty_one or twenty_four or twenty_two or thirty_five or twenty_one or handoff["date"]==[8,2]
+	var august: bool=january or october or eleven or early or winter!=0 or thirty_one or forty_one or twenty_four or twenty_two or thirty_five or twenty_one or handoff["date"]==[8,2]
 	var twenty: bool=handoff["date"]==[8,2]
 	var august_training: bool=handoff["date"] in [[8,4],[8,5]]
 	var expanded_training: bool=handoff["date"]==[7,5] or august_training
@@ -134,18 +146,19 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	var four: bool=handoff["date"]==[6,1]
 	var may_five: bool=handoff["date"]==[5,5]
 	var seven: bool=handoff["date"]==[5,4]
-	if floor_id and (not fourteen or not FLOOR_HASH.has(floor_id)):return false
-	if floor_id:raw=FileAccess.get_file_as_string("res://assets/school_dungeon_%d/catalog.json"%floor_id).replace(String.chr(13),"")
+	if floor_id and not january and (not fourteen or not FLOOR_HASH.has(floor_id)):return false
+	if january and raw.is_empty():raw=January.catalog_text(january_id)
+	elif floor_id and not january:raw=FileAccess.get_file_as_string("res://assets/school_dungeon_%d/catalog.json"%floor_id).replace(String.chr(13),"")
 	if raw.is_empty():raw=FileAccess.get_file_as_string("res://assets/school_thirty_three/catalog.json" if october else "res://assets/school_eleven/catalog.json" if eleven else EARLY_CATALOGS[early_id] if early else "res://assets/school_winter_%d/catalog.json"%winter if winter else THIRTY_ONE_PATH if thirty_one else FORTY_ONE_PATH if forty_one else TWENTY_FOUR_PATH if twenty_four else TWENTY_TWO_PATH if twenty_two else THIRTY_FIVE_PATH if thirty_five else TWENTY_ONE_PATH if twenty_one else TWENTY_PATH if twenty else FOURTEEN_PATH if fourteen else NINE_PATH if nine else EIGHTEEN_PATH if eighteen else THIRTEEN_PATH if thirteen else TEN_PATH if ten else SIX_PATH if six else FOUR_PATH if four else SEVEN_PATH if seven else SOURCE_PATH).replace("\r\n","\n")
-	if raw.sha256_text()!=(FLOOR_HASH[floor_id] if floor_id else "b625081768394e049fd044c28930f871d9694cb60fee450ed3350fe165d5b976" if october else "6f17b0cb7b81b4d985b53f5bc2cca614790ce6a1b5ce9e559a65b1d9f93beb7c" if eleven else EARLY_SHAS[early_id] if early else WINTER_SHA[winter] if winter else THIRTY_ONE_SHA if thirty_one else FORTY_ONE_SHA if forty_one else TWENTY_FOUR_SHA if twenty_four else TWENTY_TWO_SHA if twenty_two else THIRTY_FIVE_SHA if thirty_five else TWENTY_ONE_SHA if twenty_one else TWENTY_SHA if twenty else FOURTEEN_SHA if fourteen else NINE_SHA if nine else EIGHTEEN_SHA if eighteen else THIRTEEN_SHA if thirteen else TEN_SHA if ten else SIX_SHA if six else FOUR_SHA if four else SEVEN_SHA if seven else SOURCE_SHA) or not handoff.get("supported",false) or not handoff.get("ready",false):return false
+	if raw.sha256_text()!=(january_rows[str(january_id)].sha256 if january else FLOOR_HASH[floor_id] if floor_id else "b625081768394e049fd044c28930f871d9694cb60fee450ed3350fe165d5b976" if october else "6f17b0cb7b81b4d985b53f5bc2cca614790ce6a1b5ce9e559a65b1d9f93beb7c" if eleven else EARLY_SHAS[early_id] if early else WINTER_SHA[winter] if winter else THIRTY_ONE_SHA if thirty_one else FORTY_ONE_SHA if forty_one else TWENTY_FOUR_SHA if twenty_four else TWENTY_TWO_SHA if twenty_two else THIRTY_FIVE_SHA if thirty_five else TWENTY_ONE_SHA if twenty_one else TWENTY_SHA if twenty else FOURTEEN_SHA if fourteen else NINE_SHA if nine else EIGHTEEN_SHA if eighteen else THIRTEEN_SHA if thirteen else TEN_SHA if ten else SIX_SHA if six else FOUR_SHA if four else SEVEN_SHA if seven else SOURCE_SHA) or not handoff.get("supported",false) or not handoff.get("ready",false):return false
 	if not handoff.get("prepared") is Dictionary or handoff.get("requested_states")!=[10,16] or handoff.get("round_cursor")!=1:return false
 	var prepared: Dictionary=handoff["prepared"];var sid=prepared.get("adventure_id")
-	if sid not in ([33] if october else [11] if eleven else [early_id] if early else [winter] if winter else [31] if thirty_one else [41] if forty_one else [24] if twenty_four else [22] if twenty_two else [35] if thirty_five else [21] if twenty_one else [20] if twenty else [14] if fourteen else [9] if nine else [18] if eighteen else [17] if june_five else [13] if thirteen else [10] if ten else [6] if six else [4] if four else [7] if seven else [8,17]) or prepared.get("round_count")!=1 or prepared.get("round_index")!=0:return false
+	if sid not in ([january_root] if january else [33] if october else [11] if eleven else [early_id] if early else [winter] if winter else [31] if thirty_one else [41] if forty_one else [24] if twenty_four else [22] if twenty_two else [35] if thirty_five else [21] if twenty_one else [20] if twenty else [14] if fourteen else [9] if nine else [18] if eighteen else [17] if june_five else [13] if thirteen else [10] if ten else [6] if six else [4] if four else [7] if seven else [8,17]) or prepared.get("round_count")!=1 or prepared.get("round_index")!=0:return false
 	if not prepared.get("rounds") is Array or prepared["rounds"].size()!=1:return false
 	var round_data: Dictionary=prepared["rounds"][0]
 	var teachers=round_data.get("teacher_ids")
 	if round_data.get("scene_id")!=sid:return false
-	if early or native_january:
+	if january or early or native_january:
 		if not teachers is Array or teachers.is_empty() or teachers.size()>5:return false
 		for teacher in teachers:
 			if teacher<101 or teacher>120 or teachers.count(teacher)!=1:return false
@@ -155,16 +168,27 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 			if teacher not in ([101,107,110,112,113,115,116,118] if winter else [101,107,110,115,116,118] if thirty_one else [101,110,115,116,118] if october or eleven or august_training or twenty_two or twenty_four or forty_one else [101,110,115,118] if june_five or eighteen or nine or fourteen or august else [101,110,115]) or teachers.count(teacher)!=1:return false
 	elif teachers not in ([[101],[110],[101,110],[110,101]] if seven else [[101]]):return false
 	var ids: Array=round_data.get("student_ids",[])
-	if ids.is_empty() or ids.size()>(20 if early or october or eleven else 25 if winter else 17 if thirty_one else 15 if forty_one else 11 if thirty_five or twenty_two or twenty_four else 10 if august or expanded_training else 8 if fourteen or nine or eighteen or june_five or six or ten or thirteen else 7 if four else 6 if may_five else 5 if seven else 4) or not handoff.get("participants") is Array or not handoff.get("growth") is Array:return false
+	if ids.is_empty() or ids.size()>(20 if january or early or october or eleven else 25 if winter else 17 if thirty_one else 15 if forty_one else 11 if thirty_five or twenty_two or twenty_four else 10 if august or expanded_training else 8 if fourteen or nine or eighteen or june_five or six or ten or thirteen else 7 if four else 6 if may_five else 5 if seven else 4) or not handoff.get("participants") is Array or not handoff.get("growth") is Array:return false
 	if ids.size()!=handoff["participants"].size() or ids.size()!=handoff["growth"].size():return false
 	var source: Dictionary=Limits._source_numbers(JSON.parse_string(raw))
 	if floor_id:sid=floor_id
+	if january and not January.hydrate(source,january_root,sid,january_rows):return false
 	var next_catalog: Dictionary=source["scenes"][str(sid)].duplicate(true)
+	if january:
+		var strike_source:=preload("res://sim/school_january_strike.gd").catalog()
+		if strike_source.is_empty():return false
+		next_catalog.spells.rows["2"]=strike_source.row
+		var skill_source:=January.skill_catalog()
+		if skill_source.is_empty():return false
+		for key in ["55","75"]:next_catalog.spells.rows[key]=skill_source[key]
+		var recovery_source:=January.recovery_catalog()
+		if recovery_source.is_empty():return false
+		next_catalog.spells.rows["48"]=recovery_source["48"]
 	if four or six or ten or thirteen or eighteen or nine or fourteen or august:source["attack_rules"]["bow189_hex"]=next_catalog["bow189_hex"]
 	if june_five and not _add_june_five_players(next_catalog,source):return false
-	if (expanded_training or august) and not (early or october or eleven or winter or forty_one or thirty_one) and not _add_july_five_players(next_catalog,source):return false
+	if (expanded_training or august) and not (january or early or october or eleven or winter or forty_one or thirty_one) and not _add_july_five_players(next_catalog,source):return false
 	if may_five and not _add_may_five_players(next_catalog,source):return false
-	var identity: Dictionary=Adventures.mission_rules(33).get("scene",{}) if october else Adventures.mission_rules(11).get("scene",{}) if eleven else Native.SCENES[early_id] if early else Winter.mission_rules(sid).get("scene",{}) if winter else Adventures.mission_rules(31).get("scene",{}) if thirty_one else Adventures.mission_rules(41).get("scene",{}) if forty_one else Adventures.twenty_four_rules().get("scene",{}) if twenty_four else Adventures.twenty_two_rules().get("scene",{}) if twenty_two else Adventures.thirty_five_rules().get("scene",{}) if thirty_five else Adventures.twenty_one_rules().get("scene",{}) if twenty_one else Adventures.twenty_rules().get("scene",{}) if twenty else Adventures.fourteen_rules().get("scene",{}) if fourteen else Adventures.nine_rules().get("scene",{}) if nine else Adventures.eighteen_rules().get("scene",{}) if eighteen else Adventures.thirteen_rules().get("scene",{}) if thirteen else Adventures.ten_rules().get("scene",{}) if ten else Adventures.six_rules().get("scene",{}) if six else Adventures.four_rules().get("scene",{}) if four else Adventures.seven_rules().get("scene",{}) if seven else Adventures.rules().get("scenes",{}).get(str(sid),{})
+	var identity: Dictionary=Adventures.mission_rules(january_root).get("scene",{}) if january else Adventures.mission_rules(33).get("scene",{}) if october else Adventures.mission_rules(11).get("scene",{}) if eleven else Native.SCENES[early_id] if early else Winter.mission_rules(sid).get("scene",{}) if winter else Adventures.mission_rules(31).get("scene",{}) if thirty_one else Adventures.mission_rules(41).get("scene",{}) if forty_one else Adventures.twenty_four_rules().get("scene",{}) if twenty_four else Adventures.twenty_two_rules().get("scene",{}) if twenty_two else Adventures.thirty_five_rules().get("scene",{}) if thirty_five else Adventures.twenty_one_rules().get("scene",{}) if twenty_one else Adventures.twenty_rules().get("scene",{}) if twenty else Adventures.fourteen_rules().get("scene",{}) if fourteen else Adventures.nine_rules().get("scene",{}) if nine else Adventures.eighteen_rules().get("scene",{}) if eighteen else Adventures.thirteen_rules().get("scene",{}) if thirteen else Adventures.ten_rules().get("scene",{}) if ten else Adventures.six_rules().get("scene",{}) if six else Adventures.four_rules().get("scene",{}) if four else Adventures.seven_rules().get("scene",{}) if seven else Adventures.rules().get("scenes",{}).get(str(sid),{})
 	if identity.is_empty() or handoff.get("scene")!=identity:return false
 	if october and not ThirtyThree.load_search(next_catalog):return false
 	var candidates: Array[Dictionary]=[];var seen := {}
@@ -177,7 +201,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 		var g: Array=handoff["growth"].filter(func(v):return v.get("character_id")==id)
 		if p.size()!=1 or g.size()!=1:return false
 		var unlocked_job := 0
-		if eleven or october or winter or forty_one or thirty_one:
+		if january or eleven or october or winter or forty_one or thirty_one:
 			var original_skin := String(next_catalog.player_skins.get(str(id),""))
 			var job_id: int=p[0].get("job",0)
 			if job_id!=original_skin.trim_prefix("job").get_slice("_v",0).to_int():
@@ -193,9 +217,9 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 				if not source.skins.has(skin_key):source.skins[skin_key]=promoted_jobs.skins[skin_key]
 				source.attack_rules.jobs[str(job_id)]=promoted_jobs.jobs[str(job_id)]
 				unlocked_job=job_id
-		var unit := PlayerUnits.project(p[0],g[0],source["attack_rules"],forty_one,thirty_one,eleven or october or winter!=0 or early,unlocked_job,early or native_january)
+		var unit := PlayerUnits.project(p[0],g[0],source["attack_rules"],forty_one,thirty_one,january or eleven or october or winter!=0 or early,unlocked_job,early or native_january,january)
 		if unit.is_empty():return false
-		if (winter or forty_one or thirty_one) and not _attach_personal_actions(source.skins[next_catalog.player_skins[str(id)]],unit):return false
+		if (january or winter or forty_one or thirty_one) and not _attach_personal_actions(source.skins[next_catalog.player_skins[str(id)]],unit):return false
 		unit.merge({"instance_id":id,"skin_key":next_catalog["player_skins"][str(id)],"controllable":true,"category":0,
 			"side":0,"source_state":1,"death_counted":false,"facing":"N","path":[],"destination":Vector2i(-1,-1),
 			"move_started_frame":-100000,"visual":"idle","visual_started_frame":0,"target":-1,"dead_at":-1})
@@ -208,10 +232,16 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 			if thirteen:unit["family_bit"]=1 << (int(job[2])-1)
 			unit["recovery"]=[clampi(int(job.decode_u16(8)-attr[5]-attr[0]*0.5),30,999),
 				clampi(int(job.decode_u16(12)-attr[6]-attr[3]*0.5),30,999)]
+			if january and unit.input.equipped_items.any(func(i):return i!=0):
+				var gear:=preload("res://sim/school_january_gear.gd").modifiers(unit.input.equipped_items)
+				if not gear.is_empty():unit.recovery[0]=clampi(int(job.decode_u16(8)-attr[5]-attr[0]*0.5)-gear.recovery,30,999)
 			unit["recovery_clock"]=[0,0]
 		candidates.append(unit)
 	var width := 128 if october or fourteen or twenty_one or forty_one else 96 if sid in [2,7,10,13,17,24,31] else 64;var height := 192 if october or eleven or fourteen or twenty_one or forty_one else 144 if sid in [2,7,10,13,17,24] else 96
-	if winter:
+	if january:
+		width=next_catalog.dimensions[0]
+		height=next_catalog.dimensions[1]
+	elif winter:
 		width=next_catalog.cell_size[0]
 		height=next_catalog.cell_size[1]
 	var blocked := {}
@@ -233,13 +263,14 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	var rules_raw := FileAccess.get_file_as_string(SCENES_PATH).replace("\r\n","\n")
 	if rules_raw.sha256_text()!=SCENES_SHA:return false
 	var rules: Dictionary=Limits._source_numbers(JSON.parse_string(rules_raw))
-	if rules.get("source_image_sha256")!=Limits.SOURCE_SHA or (next_catalog if (seven or four or six or ten or thirteen or eighteen or nine or fourteen or august) else rules["scenes"][str(sid)])["script_sha256"]!=(FLOOR_SCRIPT_SHA[floor_id] if floor_id else identity["script_sha256"]):return false
+	if rules.get("source_image_sha256")!=Limits.SOURCE_SHA or (next_catalog if (seven or four or six or ten or thirteen or eighteen or nine or fourteen or august) else rules["scenes"][str(sid)])["script_sha256"]!=(january_rows[str(sid)].script_sha256 if january else FLOOR_SCRIPT_SHA[floor_id] if floor_id else identity["script_sha256"]):return false
 	var wave_raw := FileAccess.get_file_as_string(REINFORCEMENTS_PATH).replace("\r\n","\n")
 	if wave_raw.sha256_text()!=REINFORCEMENTS_SHA:return false
 	var wave: Dictionary=JSON.parse_string(wave_raw)
 	var mask := String(wave["capture_mask"]["hex"]).hex_decode()
 	if mask.size()!=121:return false
 	close()
+	january_active=january
 	if early_id==1:one_mission=OneBattle.new()
 	if early_id==2:two_mission=TwoBattle.new()
 	scene_id=sid;field_width=width;field_height=height;catalog=next_catalog
@@ -271,7 +302,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	scene_scripts=(next_catalog if (seven or four or six or ten or thirteen or eighteen or nine or fourteen or august) else rules["scenes"][str(sid)])["scripts"].duplicate(true);spawn_points=rules["scene17_repeat_rows"]
 	_opening_pages=_pages(1);_opening_index=0;_ending_phase="opening"
 	ready=true;selected_id=ids[0];reason="opening";rng.seed=20261115+sid;_placement_rotation=rotation
-	remaining_ticks=int(String(next_catalog["configuration_hex"]).hex_decode()[16])*3600 if eleven or sid==16 or early or winter in [32,44,29] or thirteen or nine or twenty_two or forty_one or thirty_one else 36000 if four else 108000 if sid==8 else -1;_initial_enemies=enemies().size()
+	remaining_ticks=int(String(next_catalog["configuration_hex"]).hex_decode()[16])*3600 if january or eleven or sid==16 or early or winter in [32,44,29] or thirteen or nine or twenty_two or forty_one or thirty_one else 36000 if four else 108000 if sid==8 else -1;_initial_enemies=enemies().size()
 	for id in ids:_battle_stats[id]={"character_id":id,"count_field_aa":0,"contribution_field_ac":0,"status_field_ae":0}
 	if october:
 		siege=ThirtyThree.new()
@@ -299,9 +330,16 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 		siege.start(self)
 		_ending_phase="active"
 		reason="ready"
-	if fourteen:
+	if january or fourteen:
 		dungeon=Dungeon.new()
 		dungeon.start(self)
+		if january:
+			if january_root==48:
+				january_deep=load("res://sim/school_forty_eight_dungeon.gd").new()
+				january_deep.start(self)
+			if _opening_pages.is_empty():
+				_ending_phase="active"
+				reason="ready"
 	if eighteen:
 		castle=Castle.new()
 		castle.start(self)
@@ -364,7 +402,7 @@ static func _add_may_five_players(scene: Dictionary, source: Dictionary) -> bool
 
 
 func _distance(a: Dictionary, b: Dictionary) -> int:
-	if scene_id in [1,2,3,11,15,16,20,21,22,24,29,31,32,33,35,41,44,45]:
+	if (january_active or scene_id in [1,2,3,11,15,16,20,21,22,24,29,31,32,33,35,41,44,45]):
 		var delta: Vector2i=(a.cell-b.cell).abs()
 		if delta.x<=32 and delta.y<=32 and weapon_distances[delta.y*33+delta.x]!=255:
 			return weapon_distances[delta.y*33+delta.x]
@@ -372,14 +410,49 @@ func _distance(a: Dictionary, b: Dictionary) -> int:
 
 
 func _route_units(mover: Dictionary) -> Array:
-	if scene_id not in [1,2,3,11,15,16,20,21,22,24,29,31,32,33,35,41,44,45]:return units
+	if (not january_active and scene_id not in [1,2,3,11,15,16,20,21,22,24,29,31,32,33,35,41,44,45]):return units
 	# 47E02A resolves an occupied cell. 47E05A permits same-side
 	# traversal, and 47E0AD keeps full speed past a stationary gate.
 	return units.filter(func(u):return u.side!=mover.side)
 
 
+func _navigation_path(unit: Dictionary,destination: Vector2i,blocked: Dictionary) -> Array[Vector2i]:
+	if _uses_projected_movement():
+		if scene_id>=48:return _abyss_navigation_path(unit,destination,blocked)
+		return January.Path.find(catalog.passability[unit.movement_type],field_width,field_height,unit.cell,destination,blocked)
+	return super._navigation_path(unit,destination,blocked)
+
+
+# Repeated pursuit can ask for an identical long path on every tick.
+var abyss_route_cache: Dictionary={}
+
+func _abyss_navigation_path(unit:Dictionary,goal:Vector2i,blocked:Dictionary) -> Array[Vector2i]:
+	var cached:Dictionary=abyss_route_cache.get(unit.instance_id,{})
+	if not cached.is_empty() and cached.start==unit.cell and cached.goal==goal and cached.mode==unit.movement_type and cached.blocked==blocked:
+		return cached.path.duplicate()
+	var path:=January.Path.find(catalog.passability[unit.movement_type],field_width,field_height,unit.cell,goal,blocked)
+	abyss_route_cache[unit.instance_id]={"start":unit.cell,"goal":goal,"mode":unit.movement_type,"blocked":blocked,"path":path.duplicate()}
+	return path
+
+
+func _adjacent_step(from: Vector2i,to: Vector2i) -> bool:
+	if _uses_projected_movement():return from!=to and from.distance_squared_to(to)<=2
+	return super._adjacent_step(from,to)
+
+
+func _uses_projected_movement() -> bool:
+	return january_active and january_native_path
+
+
+func _movement_due(unit: Dictionary, interval: int) -> bool:
+	if _uses_projected_movement():return January.projected_movement_due(self,unit)
+	if january_active and scene_id<=40:return January.movement_due(self,unit)
+	return super._movement_due(unit,interval)
+
+
 func _wait_for_occupant(mover: Dictionary, cell: Vector2i) -> bool:
-	if scene_id not in [1,2,3,11,15,16,20,21,22,24,29,31,32,33,35,41,44,45] or (frame/int(catalog.interaction.move_interval))%2==0:return false
+	if january_active and (scene_id<=40 or january_native_path):return false
+	if (not january_active and scene_id not in [1,2,3,11,15,16,20,21,22,24,29,31,32,33,35,41,44,45]) or (frame/int(catalog.interaction.move_interval))%2==0:return false
 	for u in units:
 		if u.instance_id!=mover.instance_id and u.cell==cell and u.side==mover.side and u.limits.hp>0:
 			if mover.combat.movement_rate<=u.combat.movement_rate:return true
@@ -387,7 +460,7 @@ func _wait_for_occupant(mover: Dictionary, cell: Vector2i) -> bool:
 
 
 func _blocked(identity: int) -> Dictionary:
-	if scene_id not in [1,2,3,11,15,16,20,21,22,24,29,31,32,33,35,41,44,45]:return super._blocked(identity)
+	if (not january_active and scene_id not in [1,2,3,11,15,16,20,21,22,24,29,31,32,33,35,41,44,45]):return super._blocked(identity)
 	var mover:=find_unit(identity)
 	if mover.is_empty():return super._blocked(identity)
 	var blocked := {}
@@ -398,25 +471,36 @@ func _blocked(identity: int) -> Dictionary:
 
 static func _attach_personal_actions(skin: Dictionary,unit: Dictionary) -> bool:
 	for skill in unit.input.equipped_skills:
-		if skill not in [11,20,31,57,59] or skin.actions.has(str(skill)+"_cast"):continue
+		if skill not in [2,11,20,31,48,55,57,59,75] or skin.actions.has(str(skill)+"_cast"):continue
 		if _personal_skin_catalog.is_empty():
 			var raw:=FileAccess.get_file_as_string("res://assets/school_personal_skills/catalog.json").replace(String.chr(13),"")
 			if raw.sha256_text()!=PERSONAL_SKIN_SHA:return false
 			_personal_skin_catalog=Limits._source_numbers(JSON.parse_string(raw))
 		var chart:Dictionary=_personal_skin_catalog.jobs.get(str(unit.job),{})
-		var poses:Array=chart.get("skills",{}).get(str(skill),[])
+		var poses:Array=chart.get("skills",{}).get(str(59 if skill==75 else skill),[]) # Both original 611538 rows select actions 12/21/15.
+		if skill==2:poses=[11,30,14]
+		if skill in [48,55]:poses=[12,23,15]
 		if poses.size()!=3:return false
 		var key:="job%d_v%d"%[unit.job,skin.palette_variant]
 		skin.frames.merge(_personal_skin_catalog.frames[key])
+		if skill==2:
+			var strike:=preload("res://sim/school_january_strike.gd").catalog()
+			skin.frames.merge(strike.frames[key])
+			for index in 3:
+				var stage:String=["cast","attack","recover"][index]
+				skin.actions["2_"+stage]=strike.actions[strike.action_index[key]][str(poses[index])]
+			continue
+		var extra:Dictionary=January.recovery_catalog() if skill==48 else January.skill_catalog() if skill==55 else {}
+		if not extra.is_empty():skin.frames.merge(extra.frames[key])
 		for index in poses.size():
 			var stage: String=["cast","attack","recover"][index]
-			skin.actions[str(skill)+"_"+stage]=chart.actions[str(poses[index])]
+			skin.actions[str(skill)+"_"+stage]=extra.jobs[str(unit.job)] if not extra.is_empty() and index==1 else chart.actions[str(poses[index])]
 	return true
 
 
 func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 	super._start_attack(unit,target)
-	if scene_id not in Winter.DATES:return
+	if not january_active and scene_id not in Winter.DATES:return
 	# 477980 phase 20 gets preparation and recovery from record +32h/+34h.
 	# Phase 22 waits for the release clip before phase 23 counts down recovery.
 	var prepare: int
@@ -433,7 +517,7 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 
 
 func _paths_for(unit: Dictionary) -> AttackPaths:
-	if scene_id not in [1,2,3] and scene_id not in Winter.DATES:return attack_paths
+	if not january_active and scene_id not in [1,2,3] and scene_id not in Winter.DATES:return attack_paths
 	# Allies may cross each other. Keep the reverse BFS fields for each distinct
 	# opposing occupancy instead of invalidating them whenever the acting side changes.
 	if not winter_attack_paths.has(unit.side):
@@ -441,9 +525,24 @@ func _paths_for(unit: Dictionary) -> AttackPaths:
 	return winter_attack_paths[unit.side]
 
 
+func _january_range_path(unit: Dictionary,goal: Vector2i,reach: int,mask: PackedByteArray) -> Array[Vector2i]:
+	var blocked:=_blocked(unit_key(unit))
+	var path:=_navigation_path(unit,goal,blocked)
+	var result: Array[Vector2i]=[]
+	for cell in path:
+		if not walkable(cell,unit.movement_type) or blocked.has(cell):break
+		result.append(cell)
+		var delta: Vector2i=(cell-goal).abs()
+		if mask.is_empty():
+			if delta.x+delta.y<=reach:break
+		elif delta.x<=reach and delta.y<=reach and mask[(delta.y+reach)*(2*reach+1)+delta.x+reach]!=0:break
+	return result
+
+
 func _attack_path(unit: Dictionary, target: Dictionary) -> Array[Vector2i]:
 	var reach: int=unit.combat.attack_range
-	var mask := weapon_masks[reach] if scene_id in [1,2,3,11,15,16,20,21,22,24,29,31,32,33,35,41,44,45] and reach<weapon_masks.size() else PackedByteArray()
+	var mask := weapon_masks[reach] if (january_active or scene_id in [1,2,3,11,15,16,20,21,22,24,29,31,32,33,35,41,44,45]) and reach<weapon_masks.size() else PackedByteArray()
+	if _uses_projected_movement():return _january_range_path(unit,target.cell,reach,mask)
 	return _paths_for(unit).route(unit.cell,target.cell,reach,unit.movement_type,_route_units(unit),mask)
 
 
@@ -454,11 +553,11 @@ func _actor_unit(actor: Dictionary, cell: Vector2i) -> Dictionary:
 		"cell":cell,"from_cell":cell,"facing":"S","path":[],"destination":Vector2i(-1,-1),"move_started_frame":-100000,
 		"visual":"idle","visual_started_frame":frame,"target":-1,"dead_at":-1}
 	_apply_record_fields(unit,actor)
-	if scene_id in [1,2,3,4,6,9,10,11,13,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45]:
+	if (january_active or scene_id in [1,2,3,4,6,9,10,11,13,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45]):
 		var record := String(actor["record_hex"]).hex_decode()
 		unit["recovery"]=[record.decode_u16(24),record.decode_u16(30)]
 		unit["recovery_clock"]=[0,0]
-	if scene_id in [11,15,16,20,21,22,24,29,31,32,33,41,44,45]:unit["patrol"]=String(actor["record_hex"]).hex_decode()[0xa2]
+	if (january_active or scene_id in [11,15,16,20,21,22,24,29,31,32,33,41,44,45]):unit["patrol"]=String(actor["record_hex"]).hex_decode()[0xa2]
 	if actor.has("source_ai_request"):
 		unit["source_ai_request"]=actor["source_ai_request"].duplicate()
 		if scene_id==21:unit["patrol"]=unit["source_ai_request"][1]
@@ -488,9 +587,10 @@ func advance_opening(confirmed := false) -> bool:
 
 
 func _guard_target(unit: Dictionary) -> int:
+	if _uses_projected_movement():return January.guard_target(self,unit)
 	if scene_id==11:return eleven_mission.guards.guard_target(self,unit)
 	if scene_id==1 and one_mission.retreating and unit.side==5:return -1
-	if scene_id in [15,16]:return dungeon.patrol_driver.guard_target(self,unit)
+	if (january_active or scene_id in [15,16]):return dungeon.patrol_driver.guard_target(self,unit)
 	if scene_id==22:
 		# 4750B0/4DA710 copy template+14h. Search 0 spans the field,
 		# selector 9 compares absolute world coordinates (32x16 pixels/cell).
@@ -519,7 +619,7 @@ func _update_captures() -> void:
 	if scene_id in [21,24,29,31,32,33,41,44,45]:siege.refresh_positions(self)
 	for object in units:
 		if not _capture_role(object["character_id"]):continue
-		if scene_id in [9,14,15,16,20,21,22,24,29,31,32,41,44,45] and (object.source_state!=1 or object.limits.hp<=0):continue
+		if (january_active or scene_id in [9,14,15,16,20,21,22,24,29,31,32,41,44,45]) and (object.source_state!=1 or object.limits.hp<=0):continue
 		if object["capture_elapsed"]>=0:
 			object["capture_elapsed"]+=1
 			if object["capture_elapsed"]>=Progression.capture_transition_ticks(object["character_id"]):
@@ -545,11 +645,18 @@ func _update_captures() -> void:
 			if object["side"]==7 or object["capture_hold"]<=0:object["capture_target"]=candidate;object["capture_elapsed"]=0
 
 
-func _activate(identity: int, center: Vector2i, radius: int) -> bool:
+func _summon_view(boss:Dictionary) -> int:
+	if not _uses_projected_movement():return -1
+	# 47F1D0 -> 4DDBB0 supplies record +2C, then 4807E0 clears
+	# the temporary 43D530/43D5B0 placed-cell list once for the cast.
+	return clampi(int(String(reserves[boss.instance_id].record_hex).hex_decode()[0x2c]),0,32)
+
+
+func _activate(identity: int, center: Vector2i, radius: int,placement:Variant=null) -> bool:
 	var old := find_unit(identity)
-	if scene_id in [4,9,10,14,15,16,20,21,24,29,31,32,41,44,45] and not old.is_empty() and old["source_state"] not in [0,2]:return false
+	if (january_active or scene_id in [4,9,10,14,15,16,20,21,24,29,31,32,41,44,45]) and not old.is_empty() and old["source_state"] not in [0,2]:return false
 	if not reserves.has(identity) or (not old.is_empty() and old["source_state"] not in [0,2,3,4]):return false
-	var actor: Dictionary=reserves[identity];var blocked := _blocked(identity)
+	var actor: Dictionary=reserves[identity];var blocked:Dictionary=_blocked(identity) if placement==null else placement
 	_placement_rotation=(_placement_rotation+1)%5
 	var permutation := [0,1,2,3,4]
 	for i in _placement_rotation*3:
@@ -557,10 +664,11 @@ func _activate(identity: int, center: Vector2i, radius: int) -> bool:
 	for i in catalog["formation_grid"].size():
 		var row: Array=catalog["formation_grid"][(i/5)*5+permutation[i%5]];var cell := center+Vector2i(row[0],row[1])
 		if row[2]>radius or not walkable(cell,actor["movement_type"]) or blocked.has(cell):continue
+		if placement!=null:placement[cell]=true
 		var next := _actor_unit(actor,cell);next["source_state"]=1
 		if old.is_empty():units.append(next)
 		else:
-			if scene_id in [4,9,10,14,15,16,20,21,24,29,31,32,41,44,45]:next["lives"]=old["lives"]
+			if (january_active or scene_id in [4,9,10,14,15,16,20,21,24,29,31,32,41,44,45]):next["lives"]=old["lives"]
 			old.clear();old.merge(next)
 		for request in _pending_activations.duplicate():
 			if request["identity"]==identity:_pending_activations.erase(request)
@@ -576,7 +684,7 @@ func _spawn_group(group: int, center: Vector2i, radius: int, ai_parameter := -1)
 		var raw := String(reserves[id]["record_hex"]).hex_decode()
 		if raw[0x98]==group and not _activate(id,center,radius):
 			var old := find_unit(id)
-			if scene_id in [14,15,16,21,24,29,31,32,41,44,45] and not old.is_empty() and old.source_state not in [0,2]:continue
+			if (january_active or scene_id in [14,15,16,21,24,29,31,32,41,44,45]) and not old.is_empty() and old.source_state not in [0,2]:continue
 			if (old.is_empty() or old["source_state"] in [0,2,3,4]) and not _pending_activations.any(func(r):return r["identity"]==id):
 				_pending_activations.append({"identity":id,"center":center,"radius":radius})
 	if ai_parameter>=0:_set_group_ai(group,ai_parameter)
@@ -594,7 +702,7 @@ func _set_group_ai(group: int, parameter: int) -> void:
 func _update_summoning() -> void:
 	# Elapsed source units advance by two at the explicitly local 30Hz scheduler.
 	elapsed+=2
-	if scene_id in [1,2,3,4,6,9,10,11,13,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45]:
+	if (january_active or scene_id in [1,2,3,4,6,9,10,11,13,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45]):
 		_update_recovery()
 		_update_field_spell(field_spell)
 		if not healing_spell.is_empty():_update_field_spell(healing_spell)
@@ -613,9 +721,10 @@ func _update_summoning() -> void:
 		if scene_id==1:
 			one_mission.advance(self)
 			return
-		if scene_id in [15,16]:
+		if (january_active or scene_id in [15,16]):
 			_update_aimed_skills()
 			dungeon.advance_lower_floor(self)
+			if january_deep!=null:january_deep.advance(self)
 			return
 		if scene_id in [2,3,6]:return
 		if scene_id==18:return
@@ -625,7 +734,7 @@ func _update_summoning() -> void:
 		if scene_id==20:
 			_advance_twenty()
 			return
-	if scene_id in [4,9,10,14,15,16,20,21]:
+	if (january_active or scene_id in [4,9,10,14,15,16,20,21]):
 		if scene_id==14 and frame%12==0:dungeon.walk(self)
 		if scene_id==10:escort_route.walk(self)
 		if scene_id==9 and knight_released and frame%12==0:_advance_nine_patrol()
@@ -680,15 +789,16 @@ func _update_recovery() -> void:
 
 
 func can_cast_spell(id: int, skill: int) -> bool:
-	if not ready or scene_id not in [1,2,3,4,6,9,10,11,13,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45] or _ending_phase!="active":return false
+	if not ready or (not january_active and scene_id not in [1,2,3,4,6,9,10,11,13,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45]) or _ending_phase!="active":return false
 	var unit := find_unit(id)
-	var personal:bool=scene_id in Winter.DATES or scene_id in [31,41]
+	var personal:bool=january_active or scene_id in Winter.DATES or scene_id in [31,41]
 	if personal and unit.get("summon_phase","")!="":return false
-	if skill in [11,20]:
-		if scene_id not in [15,16,22,24,29,31,32,33,35,41,44,45] or aimed_skills.has(id):return false
-	elif skill==31:
-		if scene_id not in [15,16,21,22,24,29,31,32,33,35,41,44,45] or (not personal and not healing_spell.is_empty()):return false
-	elif skill not in [57,59] or (not personal and not field_spell.is_empty()):return false
+	if skill in [2,11,20,75]:
+		if (skill in [2,75] and not january_active) or (not january_active and scene_id not in [15,16,22,24,29,31,32,33,35,41,44,45]) or aimed_skills.has(id):return false
+	elif skill in [31,48]:
+		if skill==48 and not january_active:return false
+		if (not january_active and scene_id not in [15,16,21,22,24,29,31,32,33,35,41,44,45]) or (not personal and not healing_spell.is_empty()):return false
+	elif (skill==55 and not january_active) or skill not in [55,57,59] or (not personal and not field_spell.is_empty()):return false
 	var row := String(catalog["spells"]["rows"][str(skill)]).hex_decode()
 	return unit.get("controllable",false) and unit["limits"]["hp"]>0 and unit["limits"]["mp"]>=row.decode_u16(8) and unit.get("input",{}).get("equipped_skills",[]).has(skill)
 
@@ -731,44 +841,50 @@ func _walk_patrol(u: Dictionary, goal: Vector2i, mask: PackedByteArray) -> void:
 	if delta.x<=3 and delta.y<=3 and mask[(3+delta.y)*7+3+delta.x]!=0:
 		u.patrol_finished=true
 		return
-	u.path=_paths_for(u).route(u.cell,goal,2,u.movement_type,_route_units(u))
+	u.path=_january_range_path(u,goal,3,mask) if _uses_projected_movement() else _paths_for(u).route(u.cell,goal,2,u.movement_type,_route_units(u))
 	if not u.path.is_empty():u.destination=u.path.back()
 
 
 func cast_field_spell(id: int, cell: Vector2i, skill: int) -> bool:
 	if not can_cast_spell(id,skill) or not inside(cell):return false
-	if skill in [11,20]:return cast_aimed_skill(id,at_cell(cell).get("instance_id",-1),skill)
+	if skill in [2,11,20,75]:return cast_aimed_skill(id,at_cell(cell).get("instance_id",-1),skill)
 	var unit := find_unit(id)
 	var row := String(catalog["spells"]["rows"][str(skill)]).hex_decode()
-	if absi(cell.x-unit["cell"].x)+absi(cell.y-unit["cell"].y)>row[18]:return false
+	if scene_id>=48 and _uses_projected_movement() and skill in [31,57,59]:
+		# The field-target branch of 47BED0 calls 4DDC60 and the 43C1D0 range mask.
+		var reach:=mini(32,row[18]+int(unit.input.attributes[2]*row[19]/100))
+		var delta:Vector2i=(unit.cell-cell).abs()
+		if delta.x>reach or delta.y>reach or weapon_masks[reach][(reach+delta.y)*(2*reach+1)+reach+delta.x]==0:return false
+	elif absi(cell.x-unit["cell"].x)+absi(cell.y-unit["cell"].y)>row[18]:return false
 	unit["path"]=[]
 	unit["destination"]=Vector2i(-1,-1)
 	unit["target"]=-1
 	phases.erase(id)
 	unit["limits"]["mp"]-=row.decode_u16(8)
 	unit["summon_phase"]="field_spell"
-	if scene_id in [22,24,29,31,32,33,35,41,44,45]:unit["presentation_skill"]=str(skill)
+	if january_active or scene_id in [22,24,29,31,32,33,35,41,44,45]:unit["presentation_skill"]=str(skill)
 	unit["visual"]="cast"
 	unit["visual_started_frame"]=frame
 	var cast := {"skill":skill,"caster":id,"cell":cell,"release":elapsed+row.decode_u16(10),"finish":elapsed+row.decode_u16(10)+row.decode_u16(14),"released":false}
-	if skill==31:
+	if skill in [31,48]:
 		cast.target=at_cell(cell).get("instance_id",-1)
 		if healing_spell.is_empty():healing_spell=cast
 		else:other_field_casts[id]=cast
 	elif field_spell.is_empty():field_spell=cast
 	else:other_field_casts[id]=cast
-	_record_command([9 if skill==31 else 7 if skill==59 else 8,id,cell.x,cell.y])
+	_record_command([14 if skill==48 else 13 if skill==55 else 9 if skill==31 else 7 if skill==59 else 8,id,cell.x,cell.y])
 	return true
 
 
 # 47BED0/4DDF40 select the weapon reach for skill 20 and the agility branch for 11.
 func cast_aimed_skill(id: int, target_id: int, skill: int) -> bool:
-	if skill not in [11,20] or not can_cast_spell(id,skill):return false
+	if skill not in [2,11,20,75] or not can_cast_spell(id,skill):return false
 	var caster:=find_unit(id)
 	var target:=find_unit(target_id)
 	if target.is_empty() or target.side!=5 or target.source_state!=1 or target.limits.hp<=0:return false
 	var row:=String(catalog.spells.rows[str(skill)]).hex_decode()
-	var reach:int=caster.combat.attack_range if skill==20 else mini(32,row[18]+int(caster.input.attributes[1]*row[19]/100))
+	var reach:int=caster.combat.attack_range if skill in [2,20] else mini(32,row[18]+int(caster.input.attributes[1]*row[19]/100))
+	if skill==75:reach=mini(32,row[18]+int(caster.input.attributes[2]*row[19]/100)) # 4DDF40 selector 4 reads +6.
 	if _distance(caster,target)>reach:return false
 	caster.limits.mp-=row.decode_u16(8)
 	caster.target=-1
@@ -780,7 +896,7 @@ func cast_aimed_skill(id: int, target_id: int, skill: int) -> bool:
 	_visual(caster,"cast")
 	var release:=elapsed+row.decode_u16(10)
 	aimed_skills[id]={"skill":skill,"target":target_id,"release":release,"finish":release+row.decode_u16(14),"released":false}
-	_record_command([10 if skill==11 else 11,id,target_id])
+	_record_command([15 if skill==2 else 12 if skill==75 else 10 if skill==11 else 11,id,target_id])
 	return true
 
 
@@ -792,7 +908,11 @@ func _statue_damage(caster: Dictionary, target: Dictionary, damage: int) -> void
 		target.dead_at=frame
 
 
+var january_strike_impacts: Array=[]
+
+
 func _update_aimed_skills() -> void:
+	if not january_strike_impacts.is_empty():preload("res://sim/school_january_strike.gd").advance(self)
 	for id in aimed_skills.keys():
 		var cast: Dictionary=aimed_skills[id]
 		var caster:=find_unit(id)
@@ -807,20 +927,29 @@ func _update_aimed_skills() -> void:
 		_visual(caster,"attack")
 		var target:=find_unit(cast.target)
 		if target.limits.hp<=0:continue
+		if cast.skill==2:
+			preload("res://sim/school_january_strike.gd").hit(self,caster,target)
+			continue
 		var row:=String(catalog.spells.rows[str(cast.skill)]).hex_decode()
 		# 488AF0 -> 48A380/48A730 use selectors 4/4 (11) or 1/1 (20).
 		var attack:=_packet(caster)
-		if cast.skill==11:
+		if cast.skill==75:
+			# 488BC0 invokes 488AF0. Both magnitude selectors are 12,
+			# combining record +8 (intellect) with +4 (strength).
+			var attr: Array=caster.input.attributes
+			attack.power=int(int((attr[4]+attr[0]+row.decode_s16(32))*attr[4]/100)*row.decode_s16(34)/100)
+			attack.power_range=int(int((attr[4]+attr[0]+row.decode_s16(36))*attr[4]/100)*row.decode_s16(38)/100)
+		elif cast.skill==11:
 			var agility:int=caster.input.attributes[1]
 			attack.power+=row.decode_s16(32)+int(agility*row.decode_s16(34)/100)
 			attack.power_range+=row.decode_s16(36)+int(agility*row.decode_s16(38)/100)
 		else:attack.power_range=attack.power
-		var damage:=Inputs.damage(attack,_packet(target),rng,false)
+		var damage:=Inputs.damage(attack,_packet(target),rng,cast.skill==75)
 		_statue_damage(caster,target,damage)
 		if cast.skill==20 and damage>0 and target.limits.hp>0:
 			# 48B980/4828A0 condition 4. All four statue jobs have modifier zero.
 			var scale:int=100-target.combat.body
-			if scene_id in [15,16,24,29,31,32,41,44,45]:scale=mini(100,scale+int(reserves[target.instance_id].poison_modifier))
+			if (january_active or scene_id in [15,16,24,29,31,32,41,44,45]):scale=mini(100,scale+int(reserves[target.instance_id].poison_modifier))
 			if scale<0:scale=100-scale
 			var sense:int=caster.input.attributes[2]
 			var duration:=int((row.decode_u16(28)+int(sense*row.decode_u16(30)/100))*scale/100)
@@ -854,10 +983,11 @@ func _update_field_spell(cast: Dictionary = field_spell) -> void:
 	var attr: Array=caster["input"]["attributes"]
 	var radius := mini(32,row[22]+int(attr[6]*row[23]/100))
 	var mask := String(catalog["spells"]["masks"][str(radius)]).hex_decode()
-	if skill==31:
+	if skill in [31,48]:
 		# 4843A0 draws once for the cast, then adds a separate 0..5 per ally.
-		var base := row.decode_s16(32)+int(attr[3]*row.decode_s16(34)/100)
-		var spread := row.decode_s16(36)+int(attr[3]*row.decode_s16(38)/100)
+		var healing_stat: int=attr[4] if skill==48 else attr[3]
+		var base := row.decode_s16(32)+int(healing_stat*row.decode_s16(34)/100)
+		var spread := row.decode_s16(36)+int(healing_stat*row.decode_s16(38)/100)
 		if spread>0:base+=int(rng.randi()%spread)
 		for target in units:
 			if target.source_state!=1 or target.limits.hp<=0:continue
@@ -876,16 +1006,19 @@ func _update_field_spell(cast: Dictionary = field_spell) -> void:
 	# 4864B0 uses record bytes +8/+5 (intellect/agility) and +A (spirit).
 	attack["power"]=int(int((attr[4]+attr[1]+row.decode_s16(32))*attr[4]/100)*row.decode_s16(34)/100)
 	attack["power_range"]=int(int((attr[4]+attr[1]+row.decode_s16(36))*attr[4]/100)*row.decode_s16(38)/100)
-	var targets := _allied_targets() if skill==57 else enemies()
-	if skill==59 and scene_id in [9,14,15,16,20,21,22,24,29,31,32,33,35,41,44,45]:
+	var targets := _allied_targets() if skill in [55,57] else enemies()
+	if skill==59 and (january_active or scene_id in [9,14,15,16,20,21,22,24,29,31,32,33,35,41,44,45]):
 		# 486749 scans the active list, including hostile bases (46AE20/43C1D0).
 		targets=units.filter(func(u):return u.side==5 and u.source_state==1 and u.limits.hp>0)
 	for target in targets:
 		var delta: Vector2i=(target["cell"]-cast["cell"]).abs()
 		if delta.x>radius or delta.y>radius or mask[(radius+delta.y)*(2*radius+1)+radius+delta.x]==0:continue
-		if skill==57:
+		if skill in [55,57]:
 			if target["limits"]["hp"]>0:
-				target["barrier_until"]=elapsed+row.decode_u16(28)+int(attr[4]*row.decode_u16(30)/100)
+				# 490180 stores effects 50 and 51 in the same kind-2 slot.
+				# 48FE50 admits replacement when both priorities are 1.
+				if january_active:target.erase("barrier_until" if skill==55 else "magic_ward_until")
+				target["magic_ward_until" if skill==55 else "barrier_until"]=elapsed+row.decode_u16(28)+int(attr[4]*row.decode_u16(30)/100)
 			continue
 		var hp: int=target["limits"]["hp"]
 		var damage := Inputs.damage(attack,_packet(target),rng,true)
@@ -910,7 +1043,7 @@ func _apply_healing_impacts() -> void:
 
 func command_move(id: int, cell: Vector2i) -> bool:
 	if field_spell.get("caster",-1)==id or healing_spell.get("caster",-1)==id or aimed_skills.has(id) or other_field_casts.has(id):return false
-	if scene_id in [9,14,15,16,20,21,22,24,29,31,32,33,35,41,44,45]:
+	if (january_active or scene_id in [9,14,15,16,20,21,22,24,29,31,32,33,35,41,44,45]):
 		var object := at_cell(cell)
 		if (scene_id in Winter.DATES or scene_id==33) and object.get("side",-1) in [5,6] and object.get("category")==5:return command_attack(id,unit_key(object))
 		if (scene_id==41 and object.get("side",-1)==6) or (scene_id==35 and object.get("side",-1)==5) or _hostile_base(object):return command_attack(id,unit_key(object))
@@ -967,7 +1100,7 @@ func _repeat_group() -> void:
 
 func _check_before_actions() -> bool:
 	# 4539B0 samples the six prayer regions after movement and combat.
-	if scene_id in [9,13,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45]:return false
+	if (january_active or scene_id in [9,13,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45]):return false
 	return super._check_before_actions()
 
 
@@ -1049,6 +1182,9 @@ func _detect_trial_end() -> bool:
 				if not objective.used or objective.side!=0 or objective.state in [2,3,4]:intact=false
 			sub=(2 if _own_casualties==0 else 5) if intact else 8
 		elif unavailable:sub=14 if elapsed<36000 else 11
+	elif january_active:
+		dungeon.track_exit(self,15)
+		sub=january_deep.result(self,unavailable) if january_deep!=null else January.first_dungeon_result(self,unavailable)
 	elif scene_id==16:
 		sub=Dungeon.last_floor_result(self,unavailable)
 	elif scene_id in [14,15]:
@@ -1136,7 +1272,7 @@ func _detect_trial_end() -> bool:
 	if sub<0:return false
 	ending_sub={2:2,5:8,8:11,11:11,14:14}[sub] if scene_id==1 else 5 if scene_id in [2,3] and sub in [2,5,8] else 14 if scene_id==2 else sub
 	_terminal_choice={"tactical_result_selector":1 if sub in [2,3] else 2 if sub in [5,6] else 3 if sub==8 else 4 if sub in [11,12] else 5,"script_sub":ending_sub}
-	var won: bool=(scene_id==29 and sub==11) or (scene_id==22 and sub in [2,3,5,6,8]) or (scene_id==33 and ThirtyThree.cleared(units)) or (scene_id==35 and sub!=14) or (scene_id in [1,2,3,4,6,9,10,11,13,14,15,16,18,20,21,24,29,31,32,41,44,45] and sub in [2,5,8])
+	var won: bool=(scene_id==29 and sub==11) or (scene_id==22 and sub in [2,3,5,6,8]) or (scene_id==33 and ThirtyThree.cleared(units)) or (scene_id==35 and sub!=14) or ((january_active or scene_id in [1,2,3,4,6,9,10,11,13,14,15,16,18,20,21,24,29,31,32,41,44,45]) and sub in [2,5,8])
 	_begin_ending("mission_objectives_met" if won else "time_expired" if scene_id in [1,2,3,4,9,13,22,41,44] and sub==11 else "objective_destroyed" if scene_id==9 and sub==12 else "objective_destroyed" if scene_id in [18,24,31,32] and sub==11 else "squad_defeated" if unavailable else "bases_lost" if sub==15 else "training_ended" if scene_id==17 else "escort_lost" if sub==14 else "mission_objectives_met" if scene_id==7 else "defense_completed")
 	return true
 
@@ -1187,7 +1323,7 @@ func advance_event() -> bool:
 
 
 func _normal_healer(unit: Dictionary) -> bool:
-	if scene_id in [1,2,3,9,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45]:return unit.get("normal_heal",false)
+	if (january_active or scene_id in [1,2,3,9,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45]):return unit.get("normal_heal",false)
 	return scene_id in [4,6,10,13] and unit.get("character_id")==8
 
 
@@ -1214,7 +1350,7 @@ func _hostile_base(target: Dictionary) -> bool:
 
 
 func _admitted(unit: Dictionary, target: Dictionary) -> bool:
-	if scene_id in Winter.DATES and unit.get("controllable",false) and not target.is_empty() and unit.side==target.side:
+	if (january_active or scene_id in Winter.DATES) and unit.get("controllable",false) and not target.is_empty() and unit.side==target.side:
 		return _ending_phase=="active" and _normal_healer(unit) and _support_target(target) and unit.limits.hp>0 and target.limits.hp>0 and target.limits.hp<target.limits.hp_max
 	if scene_id==31 and not unit.is_empty():
 		# These survivors have source attack 271 (no target). Commands are movement and stop.
@@ -1234,18 +1370,18 @@ func _admitted(unit: Dictionary, target: Dictionary) -> bool:
 			return target.side in [0,5] and target.side!=unit.side and (target.controllable or target.category==5 or target.character_id==412)
 		if unit.side==5 and unit.category==5 and target.character_id==412:
 			return _ending_phase=="active" and unit.limits.hp>0 and target.limits.hp>0 and target.side==0 and _distance(unit,target)<=unit.combat.attack_range+2
-	if unit.get("character_id",-1) in range(411,415) and (scene_id in [14,15,16,20,21,24,29,31,32,41,44,45] or departure.get("date") in [[7,5],[8,4]]):
+	if unit.get("character_id",-1) in range(411,415) and ((january_active or scene_id in [14,15,16,20,21,24,29,31,32,41,44,45]) or departure.get("date") in [[7,5],[8,4]]):
 		return false # These gates have no attack target.
 	# Manual target packet 48DAB7/48DBBD/48DBD5 excludes chests via 46A050.
 	# The distinct automatic search at 47A9D0 requires the AI base flag.
-	if scene_id in [9,14,15,16,20,21,22,24,29,31,32,33,35,41,44,45] and unit.get("controllable",false) and _hostile_base(target):
+	if (january_active or scene_id in [9,14,15,16,20,21,22,24,29,31,32,33,35,41,44,45]) and unit.get("controllable",false) and _hostile_base(target):
 		return _ending_phase=="active" and unit.limits.hp>0 and target.limits.hp>0 and target.source_state==1
 	if _ending_phase=="active" and _normal_healer(unit) and _support_target(target):
 		return unit["limits"]["hp"]>0 and target["limits"]["hp"]>0 and target["limits"]["hp"]<target["limits"]["hp_max"]
 	if scene_id==10 and unit.get("category")==5 and target.get("instance_id")==TenEscort.ELDER:
 		return _ending_phase=="active" and unit.limits.hp>0 and target.limits.hp>0 and _distance(unit,target)<=unit.combat.attack_range+2
 	if not super._admitted(unit,target):return false
-	if scene_id in [4,6,7,9,10,11,13,14,15,16,18,20,21,35] and unit["category"]==5:
+	if (january_active or scene_id in [4,6,7,9,10,11,13,14,15,16,18,20,21,35]) and unit["category"]==5:
 		# Local guards engage nearby targets, respecting their original reach.
 		return _distance(unit,target)<=unit["combat"]["attack_range"]+2
 	return true
@@ -1253,13 +1389,20 @@ func _admitted(unit: Dictionary, target: Dictionary) -> bool:
 
 func _packet(unit: Dictionary) -> Dictionary:
 	var result := super._packet(unit)
-	if scene_id in [1,2,3,4,6,9,10,11,13,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45] and unit.get("barrier_until",0)>elapsed:
+	if (january_active or scene_id in [1,2,3,4,6,9,10,11,13,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45]) and unit.get("barrier_until",0)>elapsed:
 		var row := String(catalog["spells"]["rows"]["57"]).hex_decode()
 		var intelligence: int=unit["input"]["attributes"][4] if unit.has("input") else String(reserves[unit_key(unit)]["record_hex"]).hex_decode()[8]
 		# 4DF6F0 applies effect 50 to armor, body and evasion.
 		result["armor"]=clampi(result["armor"]+row.decode_s16(32)+int(intelligence*row.decode_s16(34)/100),0,255)
 		result["body"]=clampi(result["body"]+row.decode_s16(36)+int(intelligence*row.decode_s16(38)/100),0,100)
 		result["evasion"]=clampi(result["evasion"]+row.decode_s16(40)+int(intelligence*row.decode_s16(42)/100),0,255)
+	if january_active and unit.get("magic_ward_until",0)>elapsed:
+		var row:=String(catalog.spells.rows["55"]).hex_decode()
+		var intellect: int=unit.input.attributes[4] if unit.has("input") else String(reserves[unit_key(unit)].record_hex).hex_decode()[8]
+		# 4DF880 writes snapshot +0B and +0A, with distinct caps.
+		result.magic_body=clampi(result.magic_body+row.decode_s16(32)+int(intellect*row.decode_s16(34)/100),0,255)
+		result.magic_resist=clampi(result.magic_resist+row.decode_s16(36)+int(intellect*row.decode_s16(38)/100),0,100)
+
 	return result
 
 
@@ -1298,17 +1441,10 @@ func result_inputs() -> Dictionary:
 	if facts.is_empty() or completed_floor_facts.is_empty():return facts
 	return Dungeon.aggregate(completed_floor_facts+[facts])
 
-func _floor_result_inputs() -> Dictionary:
-	if _ending_phase!="summary" or _terminal_choice.is_empty(): return {}
-	var config := String(catalog["configuration_hex"]).hex_decode()
-	var slots := []
-	for index in range(16):
-		var number := int(config[26+index])
-		var unit := find_unit(1250-number) if number>0 else {}
-		slots.append(int(unit.get("side",-1)==0))
+func _enemies_cleared() -> bool:
 	var no_hostile := true
 	for unit in units:
-		if (scene_id in [14,15,16,20,21,24,29,31,32,41,44,45] or departure.date in [[7,5],[8,4]]) and unit.character_id in range(411,415):continue
+		if ((january_active or scene_id in [14,15,16,20,21,24,29,31,32,41,44,45]) or departure.date in [[7,5],[8,4]]) and unit.character_id in range(411,415):continue
 		if unit["category"]==5 and unit["side"]!=0 and unit["source_state"] in [1,3]:
 			no_hostile=false
 			break
@@ -1318,6 +1454,18 @@ func _floor_result_inputs() -> Dictionary:
 			if raw[0x96]!=3 and _source_status(identity)["state"]==0:
 				no_hostile=false
 				break
+	return no_hostile
+
+
+func _floor_result_inputs() -> Dictionary:
+	if _ending_phase!="summary" or _terminal_choice.is_empty(): return {}
+	var config := String(catalog["configuration_hex"]).hex_decode()
+	var slots := []
+	for index in range(16):
+		var number := int(config[26+index])
+		var unit := find_unit(1250-number) if number>0 else {}
+		slots.append(int(unit.get("side",-1)==0))
+	var no_hostile:=_enemies_cleared()
 	if scene_id==22:no_hostile=not units.any(func(u):return u.side==5 and u.category==5 and u.source_state==1)
 	if scene_id==33:no_hostile=ThirtyThree.cleared(units)
 	if scene_id==35:no_hostile=not units.any(func(u):return u.side==5 and u.source_state==1)
@@ -1331,12 +1479,13 @@ func _floor_result_inputs() -> Dictionary:
 
 
 func can_descend() -> bool:
-	return scene_id in [14,15] and _ending_phase=="summary" and not _terminal_choice.is_empty() and remaining_ticks!=0 and controlled_units().any(func(u):return u.source_state==1 and u.limits.hp>0)
+	return (scene_id in [14,15] or (january_active and String(catalog.configuration_hex).hex_decode().decode_s16(2)>0)) and _ending_phase=="summary" and not _terminal_choice.is_empty() and remaining_ticks!=0 and controlled_units().any(func(u):return u.source_state==1 and u.limits.hp>0)
 
 
 func next_floor():
 	if not can_descend():return null
 	var next=get_script().new()
+	next.january_native_path=january_native_path
 	var successor:=String(catalog.configuration_hex).hex_decode().decode_s16(2)
 	if successor!=scene_id+1 or not next._open_scene(departure,"",successor):return null
 	for u in controlled_units():
@@ -1350,6 +1499,7 @@ func next_floor():
 
 
 func sortie_trace() -> Dictionary:
+	if _uses_projected_movement():return {"version":3 if scene_id<=40 else 4,"floors":completed_floor_traces+[battle_trace()]}
 	if completed_floor_traces.is_empty():return battle_trace()
 	return {"version":2,"floors":completed_floor_traces+[battle_trace()]}
 
@@ -1363,8 +1513,9 @@ func advance_exit() -> void:
 func ending_snapshot() -> Dictionary:
 	var result := super.ending_snapshot()
 	result["scene_id"]=scene_id;result["elapsed"]=elapsed;result["script_sub"]=ending_sub
-	result["text"]=_pages(ending_sub);return result
+	result["text"]=[] if january_active and scene_id not in [40,68] and ending_sub in [2,5,8] else _pages(ending_sub)
+	return result
 
 
 func close() -> void:
-	super.close();completed_floor_traces.clear();completed_floor_facts.clear();eleven_mission=null;one_mission=null;two_mission=null;native_score.clear();three_held.clear();winter_attack_paths.clear();aimed_skills.clear();poisoned_statues.clear();siege=null;weapon_masks.clear();weapon_distances.clear();dungeon=null;knight_released=false;castle=null;prayer=null;escort_route=null;field_spell.clear();healing_spell.clear();other_field_casts.clear();healing_impacts.clear();recurring_events.clear();rendezvous=false;attack_paths=null;scene_id=0;elapsed=0;departure.clear();scene_scripts.clear();timers.clear();ambushed.clear();spawn_points.clear();ending_sub=-1
+	super.close();january_active=false;january_deep=null;completed_floor_traces.clear();completed_floor_facts.clear();eleven_mission=null;one_mission=null;two_mission=null;native_score.clear();three_held.clear();winter_attack_paths.clear();aimed_skills.clear();poisoned_statues.clear();siege=null;weapon_masks.clear();weapon_distances.clear();dungeon=null;knight_released=false;castle=null;prayer=null;escort_route=null;field_spell.clear();healing_spell.clear();other_field_casts.clear();healing_impacts.clear();recurring_events.clear();rendezvous=false;attack_paths=null;scene_id=0;elapsed=0;departure.clear();scene_scripts.clear();timers.clear();ambushed.clear();spawn_points.clear();ending_sub=-1

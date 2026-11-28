@@ -454,7 +454,7 @@ func _attempt_activations() -> void:
 			_pending_activations.erase(request)
 
 
-func _activate(identity: int, center: Vector2i, radius: int) -> bool:
+func _activate(identity: int, center: Vector2i, radius: int, _placement:Variant=null) -> bool:
 	var old := find_unit(identity)
 	if not reserves.has(identity) or (not old.is_empty() and old["source_state"] not in [0,2]): return false
 	var actor: Dictionary = reserves[identity]
@@ -531,6 +531,10 @@ func _update_summoning() -> void:
 	_update_summoner(boss,1,8,150)
 
 
+func _summon_view(_boss:Dictionary) -> int:
+	return -1
+
+
 func _update_summoner(boss: Dictionary, group: int, limit: int, interval: int) -> void:
 	var identity := unit_key(boss)
 	# Source thresholds, but explicitly local idle opportunities and animation clock.
@@ -555,10 +559,12 @@ func _update_summoner(boss: Dictionary, group: int, limit: int, interval: int) -
 		boss["summon_remaining"] = maxi(1,ceili(AnimTimeline.total_ticks(timeline)/2.0))
 	else:
 		var count := units.filter(func(u): return u.get("group",0)==group and u.get("life_kind",0)==3 and u["source_state"]==1).size()
+		var radius:=_summon_view(boss)
+		var placement:Variant={} if radius>=0 else null
 		for reserve_id in reserves:
 			if count >= limit: break
 			var raw := String(reserves[reserve_id]["record_hex"]).hex_decode()
-			if raw[0x98]==group and raw[0x96]==3 and _activate(reserve_id,boss["cell"],8): count += 1
+			if raw[0x98]==group and raw[0x96]==3 and _activate(reserve_id,boss["cell"],radius if radius>=0 else 8,placement): count += 1
 		boss["summon_phase"] = ""; _visual(boss,"idle")
 
 

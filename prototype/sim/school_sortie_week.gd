@@ -507,6 +507,9 @@ static func _guard(before: Dictionary, first_week: int, phase: String, rules: Di
 	if [school.month,school.week]==[12,1] and first_week==1:
 		if phase!="chapter309_joined" or school.student_count not in [18,19] or school.lecture_work_fields!=[3,24,31,0] or school.adventure_gate!=1 or school.lecture_active!=1:return "outside_chapter309_join"
 		return Return.validate_planning_roster(before,rules)
+	if [school.month,school.week]==[13,5] and first_week==1 and phase=="sortie_settled":
+		if school.adventure_gate!=0 or school.lecture_active!=1 or school.lecture_work_fields[2] not in [37,48]:return "outside_january_dungeon_return"
+		return Return.validate_planning_roster(before,rules)
 	if first_week==1 and YearLoop.Winter.departure(school.month,school.week) and phase=="sortie_settled":
 		var required := Adventures._mandatory_id(school.month,school.week)
 		if required==0 or school.lecture_work_fields[2]!=required or school.adventure_gate!=1:return "invalid_winter_mandatory_result"

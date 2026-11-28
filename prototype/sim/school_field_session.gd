@@ -150,8 +150,7 @@ func command_move(identity: int, destination: Vector2i) -> bool:
 		reason = "blocked"; return false
 	if destination == unit["cell"]:
 		return stop(identity)
-	var path := SimPath.find_path(_maps[unit["movement_type"]],{"blocked_terrain":[0]},
-		unit["cell"],destination,_blocked(identity))
+	var path := _navigation_path(unit,destination,_blocked(identity))
 	if path.is_empty() or path.back() != destination:
 		reason = "unreachable"; return false
 	unit["path"] = path; unit["destination"] = destination
@@ -166,6 +165,14 @@ func stop(identity: int) -> bool:
 	return true
 
 
+func _navigation_path(unit: Dictionary,destination: Vector2i,blocked: Dictionary) -> Array[Vector2i]:
+	return SimPath.find_path(_maps[unit.movement_type],{"blocked_terrain":[0]},unit.cell,destination,blocked)
+
+
+func _adjacent_step(from: Vector2i,to: Vector2i) -> bool:
+	return from.distance_squared_to(to)==1
+
+
 func _wait_for_occupant(_unit: Dictionary, _cell: Vector2i) -> bool:
 	return false
 
@@ -178,11 +185,11 @@ func tick() -> void:
 		if unit["path"].is_empty():
 			if frame-unit["move_started_frame"] >= interval: _visual(unit,"idle")
 			continue
-		if frame%interval != 0: continue
+		var projected:=_uses_projected_movement()
+		if not projected and not _movement_due(unit,interval):continue
 		var blocked := _blocked(unit_key(unit))
 		if blocked.has(unit["path"][0]):
-			unit["path"] = SimPath.find_path(_maps[unit["movement_type"]],{"blocked_terrain":[0]},
-				unit["cell"],unit["destination"],blocked)
+			unit["path"] = _navigation_path(unit,unit["destination"],blocked)
 			if not unit["path"].is_empty() and unit["path"].back() != unit["destination"]:
 				unit["path"] = []
 		if unit["path"].is_empty():
@@ -190,10 +197,11 @@ func tick() -> void:
 		var next: Vector2i = unit["path"][0]
 		# Never skip occupied waypoints, teleport or silently approach another cell.
 		if _wait_for_occupant(unit,next) or blocked.has(next) or not walkable(next,unit["movement_type"]) \
-				or absi(next.x-unit["cell"].x)+absi(next.y-unit["cell"].y) != 1: continue
+				or not _adjacent_step(unit["cell"],next): continue
+		if projected and not _movement_due(unit,interval):continue
 		unit["path"].remove_at(0)
 		var delta: Vector2i = next-unit["cell"]
-		unit["facing"] = "E" if delta.x > 0 else "W" if delta.x < 0 else "S" if delta.y > 0 else "N"
+		unit["facing"] = ("S" if delta.y>0 else "N")+("E" if delta.x>0 else "W") if delta.x!=0 and delta.y!=0 else ("E" if delta.x>0 else "W" if delta.x<0 else "S" if delta.y>0 else "N")
 		unit["from_cell"] = unit["cell"]; unit["cell"] = next; unit["move_started_frame"] = frame
 		_visual(unit,"move")
 
@@ -201,6 +209,14 @@ func tick() -> void:
 func _visual(unit: Dictionary, action: String) -> void:
 	if unit["visual"] != action:
 		unit["visual"] = action; unit["visual_started_frame"] = frame
+
+
+func _uses_projected_movement() -> bool:
+	return false
+
+
+func _movement_due(_unit: Dictionary, interval: int) -> bool:
+	return frame%interval==0
 
 
 func advance(delta: float) -> void:
@@ -213,7 +229,7 @@ func advance(delta: float) -> void:
 
 func position(unit: Dictionary) -> Vector2:
 	var weight := clampf((frame-unit["move_started_frame"]+_accumulator*30.0)/float(
-		catalog["interaction"]["move_interval"]),0,1)
+		unit.get("movement_frames",catalog["interaction"]["move_interval"])),0,1)
 	return Vector2(unit["from_cell"]).lerp(Vector2(unit["cell"]),weight)*Vector2(32,16)+Vector2(16,8)
 
 

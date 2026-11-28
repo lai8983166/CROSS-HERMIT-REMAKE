@@ -133,7 +133,7 @@ static func phase_for(play_phase: String) -> String:
 
 static func accepts(play_phase: String, op: String) -> bool:
 	match play_phase:
-		"returned_school":return op in ["return_plan","return_job","return_skill","return_move","return_mode","return_course","return_select","return_settle","return_depart"]
+		"returned_school":return op in ["return_plan","return_job","return_skill","return_gear","return_move","return_mode","return_course","return_select","return_settle","return_depart"]
 		"sortie_pending":return op=="sortie_finish"
 		"course_result":return op=="course_story"
 		"sortie_result":return op=="post_next"

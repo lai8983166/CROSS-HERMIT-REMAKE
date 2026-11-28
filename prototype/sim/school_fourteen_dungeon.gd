@@ -9,13 +9,13 @@ var escaped_id := -1
 
 
 func start(s) -> void:
-	if s.scene_id in [15,16]:
+	if s.scene_id in [15,16] or s.january_active:
 		patrol_driver=preload("res://sim/school_winter_battle.gd").new()
 		patrol_driver.patrol_mask=String(s.catalog.spells.masks["3"]).hex_decode()
 		patrol_driver.living=s.controlled_units()
 		for actor in s.catalog.actors:
 			if actor.has("summon_interval"):summoners.append(actor.instance_id)
-	for unit in s.controlled_units():previous_cells[unit.instance_id]=unit.cell
+	for unit in (s.units if s.january_active else s.controlled_units()):previous_cells[unit.instance_id]=unit.cell
 	for script in s.scene_scripts:
 		if script.block!=0:continue
 		if script.sub==1:
@@ -39,17 +39,22 @@ func start(s) -> void:
 			waves[script.sub]=wave
 
 
-func result(s, unavailable: bool) -> int:
-	# OP113 enables region 1; OP136(20,1,1) enables only faction bit 0.
-	for unit in s.controlled_units():
+func track_exit(s, side_mask: int) -> void:
+	for unit in (s.units if s.january_active else s.controlled_units()):
+		if (side_mask & (1<<int(unit.side)))==0:continue
 		var cell: Vector2i=unit.cell
-		var previous: Vector2i=previous_cells[unit.instance_id]
+		var previous: Vector2i=previous_cells.get(unit.instance_id,cell)
 		if previous==cell:continue
 		previous_cells[unit.instance_id]=cell
 		var region: Array=s.catalog.regions["1"]
-		if unit.side==0 and unit.source_state==1 and region.has(cell.y*s.field_width+cell.x) and not region.has(previous.y*s.field_width+previous.x):
+		if unit.source_state==1 and region.has(cell.y*s.field_width+cell.x) and not region.has(previous.y*s.field_width+previous.x):
 			escaped_id=unit.instance_id
 			break
+
+
+func result(s, unavailable: bool) -> int:
+	# OP113 enables region 1; OP136(20,1,1) enables only faction bit 0.
+	track_exit(s,1)
 	if escaped_id>=0:return (2 if s._own_casualties==0 else 5) if s.elapsed<=36000 else 8
 	if unavailable:return 11 if s.elapsed>=36000 else 14
 	return -1

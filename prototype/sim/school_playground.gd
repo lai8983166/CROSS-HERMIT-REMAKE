@@ -238,7 +238,7 @@ func _dispatch(command: Dictionary) -> Dictionary:
 			if not begun["supported"]: return begun
 			_postbattle=next;return {"supported":true,"status":"battle_committed_once"}
 		"course_story","sortie_finish","post_next","post_prev","post_skip","post_choice","post_school","return_move",\
-		"return_plan","return_job","return_skill","return_mode","return_course","return_select","return_settle","return_depart":
+		"return_plan","return_job","return_skill","return_gear","return_mode","return_course","return_select","return_settle","return_depart":
 			return _failure("postbattle_not_started") if _postbattle==null else _postbattle.execute(command)
 		"move":
 			var input := command.duplicate(true)
@@ -299,6 +299,9 @@ static func _valid_command(command: Dictionary, departure_date: Array = [], scen
 		"post_choice":
 			keys=["op","choice"]
 			if not _integer(command.get("choice"),0,2):return false
+		"return_gear":
+			keys=["op","member_id","item","slot"]
+			if not _integer(command.get("member_id"),1,44) or not _integer(command.get("item"),0,360) or not _integer(command.get("slot"),0,7):return false
 		"return_skill":
 			keys=["op","member_id","skill","slot"]
 			if not _integer(command.get("member_id"),1,44) or not _integer(command.get("skill"),1,84) or not _integer(command.get("slot"),0,7):return false
@@ -713,7 +716,7 @@ func _november_four_planning() -> bool:
 
 
 func _uses_personal_skills(commands: Variant) -> bool:
-	return commands is Array and commands.size()<=YEAR_MAX_COMMANDS and commands.any(func(c):return c is Dictionary and c.get("op")=="return_skill")
+	return commands is Array and commands.size()<=YEAR_MAX_COMMANDS and commands.any(func(c):return c is Dictionary and c.get("op") in ["return_skill","return_gear"])
 
 
 func _save_fingerprints(version: int, personal_skills := false) -> Dictionary:

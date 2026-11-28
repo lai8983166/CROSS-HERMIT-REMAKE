@@ -143,20 +143,43 @@ def export_october_search():
         print(json.dumps(data,indent=2),file=stream)
 
 
-def export(seven=False, four=False, six=False, ten=False, thirteen=False, eighteen=False, nine=False, fourteen=False, twenty=False, twenty_one=False, thirty_five=False, twenty_two=False, twenty_four=False, forty_one=False, thirty_one=False, winter=0, early_scene=0, dungeon_floor=0, september_eleven=False, october_thirty_three=False, tutorial=False):
+def january_manifest(root_scene, last_scene):
+    rows = {}
+    for sid in range(root_scene,last_scene+1):
+        path = OUT.parent/f'school_january_{sid}'/'catalog.json'
+        raw = path.read_bytes()
+        scene = json.loads(raw)['scenes'][str(sid)]
+        layout = rows[str(scene['terrain_scene'])]['dimensions'] if 'terrain_scene' in scene else scene['dimensions']
+        rows[str(sid)] = {'sha256':digest(raw),'script_sha256':scene['script_sha256'],
+                          'dimensions':layout,'templates':len(scene['actors'])}
+    out = ROOT/f'prototype/data/school_january_{root_scene}_floors.json'
+    out.write_text(json.dumps(rows,indent=2)+'\n',encoding='utf8',newline='\n')
+    return digest(out.read_bytes())
+
+
+def export(seven=False, four=False, six=False, ten=False, thirteen=False, eighteen=False, nine=False, fourteen=False, twenty=False, twenty_one=False, thirty_five=False, twenty_two=False, twenty_four=False, forty_one=False, thirty_one=False, winter=0, early_scene=0, dungeon_floor=0, september_eleven=False, october_thirty_three=False, tutorial=False, january_floor=0):
     global PARENT_FRAMES
     if dungeon_floor:
         if dungeon_floor not in (15,16): raise ValueError(dungeon_floor)
         fourteen = True
+    if january_floor and january_floor not in (*range(37,41),*range(48,69)):
+        raise ValueError(january_floor)
     if winter and winter not in (32, 44, 29, 45):
         raise ValueError(winter)
     if early_scene not in (0, 1, 2, 3):
         raise ValueError(early_scene)
-    standalone_scene = 80 if tutorial else 33 if october_thirty_three else 11 if september_eleven else early_scene
+    standalone_scene = january_floor if january_floor else 80 if tutorial else 33 if october_thirty_three else 11 if september_eleven else early_scene
     full_roster=standalone_scene or thirty_five or twenty_two or twenty_four or forty_one or thirty_one or winter
     late=twenty or twenty_one or full_roster
-    output=OUT.parent/f'school_dungeon_{dungeon_floor}' if dungeon_floor else OUT.parent/{1:'school_one',2:'school_two',3:'school_three',11:'school_eleven',33:'school_thirty_three',80:'tutorial_eighty'}[standalone_scene] if standalone_scene else OUT.parent/f'school_winter_{winter}' if winter else OUT.parent/'school_thirty_one' if thirty_one else OUT.parent/'school_forty_one' if forty_one else OUT.parent/'school_twenty_four' if twenty_four else OUT.parent/'school_twenty_two' if twenty_two else OUT.parent/'school_thirty_five' if thirty_five else OUT.parent/'school_twenty_one' if twenty_one else OUT.parent/'school_twenty' if twenty else OUT.parent/'school_fourteen' if fourteen else OUT.parent/'school_nine' if nine else OUT.parent/'school_eighteen' if eighteen else OUT.parent/'school_thirteen' if thirteen else OUT.parent/'school_ten' if ten else OUT.parent/'school_six' if six else OUT.parent/'school_four' if four else OUT.parent/'school_seven' if seven else OUT
+    output=OUT.parent/f'school_january_{january_floor}' if january_floor else OUT.parent/f'school_dungeon_{dungeon_floor}' if dungeon_floor else OUT.parent/{1:'school_one',2:'school_two',3:'school_three',11:'school_eleven',33:'school_thirty_three',80:'tutorial_eighty'}[standalone_scene] if standalone_scene else OUT.parent/f'school_winter_{winter}' if winter else OUT.parent/'school_thirty_one' if thirty_one else OUT.parent/'school_forty_one' if forty_one else OUT.parent/'school_twenty_four' if twenty_four else OUT.parent/'school_twenty_two' if twenty_two else OUT.parent/'school_thirty_five' if thirty_five else OUT.parent/'school_twenty_one' if twenty_one else OUT.parent/'school_twenty' if twenty else OUT.parent/'school_fourteen' if fourteen else OUT.parent/'school_nine' if nine else OUT.parent/'school_eighteen' if eighteen else OUT.parent/'school_thirteen' if thirteen else OUT.parent/'school_ten' if ten else OUT.parent/'school_six' if six else OUT.parent/'school_four' if four else OUT.parent/'school_seven' if seven else OUT
     PARENT_FRAMES=parent_frames(seven or four or six or ten or thirteen or eighteen or nine or fourteen or late,four or six or ten or thirteen or eighteen or nine or fourteen or late,six or ten or thirteen or eighteen or nine or fourteen or late,ten or thirteen or eighteen or nine or fourteen or late,thirteen or eighteen or nine or fourteen or late,eighteen or nine or fourteen or late,nine or fourteen or late,fourteen or late,late,twenty_one or full_roster,full_roster,twenty_two or twenty_four or forty_one or thirty_one or winter)
+    if january_floor:
+        parents = ['school_winter_32','school_winter_44','school_winter_29','school_winter_45','school_dungeon_15','school_dungeon_16']
+        parents += [f'school_january_{n}' for n in range(37 if january_floor<48 else 48,january_floor)]
+        for directory in parents:
+            for art in json.loads((OUT.parent/directory/'catalog.json').read_bytes())['skins'].values():
+                for f in art['frames'].values():
+                    PARENT_FRAMES.setdefault(f['file_sha256'],f['file'])
     if dungeon_floor:
         parents = ['school_fourteen','school_twenty','school_twenty_one']
         if dungeon_floor == 16: parents.append('school_dungeon_15')
@@ -187,7 +210,7 @@ def export(seven=False, four=False, six=False, ten=False, thirteen=False, eighte
             j=bytes.fromhex(r['jobs'][str(job)]['row_hex']);aid=struct.unpack_from('<H',j,24)[0]
             attack=bytes.fromhex(r['archetypes'][str(aid)]['row_hex'])
             actions=ACTIONS+[('summon_prepare',12),('summon',17)] if (four or ten or nine or fourteen or late) and raw[0x96]==2 else ACTIONS
-            if (twenty_four or forty_one or thirty_one or winter) and aid not in (0,511):
+            if (january_floor or twenty_four or forty_one or thirty_one or winter) and aid not in (0,511):
                 timing=image[0x611538-BASE+16*aid:0x611538-BASE+16*aid+3]
                 actions=[(name,timing[('cast','attack','recover').index(name)] if name in ('cast','attack','recover') else action) for name,action in actions]
             actors.append({'instance_id':1249-ordinal,'work_index':249-ordinal,**value,
@@ -196,20 +219,25 @@ def export(seven=False, four=False, six=False, ten=False, thirteen=False, eighte
                 'combat':{**from_record(raw),'attack_id':aid,'attack_class':attack[5],'target_filter':attack[25]}})
             actors[-1]['limits'].update(hp=value['hp_max'],mp=value['mp_max'])
             if (four or ten or nine or fourteen or late) and raw[0x96]==2:actors[-1]['summon_interval']=struct.unpack_from('<I',bytes.fromhex(t),52)[0]
-            if september_eleven or dungeon_floor or twenty_four or forty_one or thirty_one or winter:
+            if january_floor or september_eleven or dungeon_floor or twenty_four or forty_one or thirty_one or winter:
                 actors[-1]['search_mode']=bytes.fromhex(t)[0x24]
                 actors[-1]['vision']=raw[0x2c]
                 actors[-1]['poison_modifier']=struct.unpack_from('<b',j,34)[0]
             actors[-1].pop('profile_hex');actors[-1].pop('profile_pointer')
-        logical=(GAME/f'DATA/TACTICS/MAP/MAP{sid:02}.BIN').read_bytes()
-        graphics=(GAME/f'DATA/TACTICS/MAP/MAP{sid:02}.MAP').read_bytes()
-        layout=logical_cells(logical);atlas=output/f'map{sid:02}.png'
-        atlas_image(graphics,layout,map_textures(graphics,layout)).save(atlas)
+        from tools.school_adventure_scene_rules import source_filenames
+        _, filenames = source_filenames(image,sid)
+        logical=(GAME/'DATA/TACTICS/MAP'/filenames[0]).read_bytes()
+        graphics=(GAME/'DATA/TACTICS/MAP'/filenames[1]).read_bytes()
+        layout=logical_cells(logical);atlas=output/(Path(filenames[0]).stem.lower()+'.png')
+        if 53 <= january_floor <= 67:
+            atlas = OUT.parent / f'school_january_{48+(sid-48)%5}' / atlas.name
+        else:
+            atlas_image(graphics,layout,map_textures(graphics,layout)).save(atlas)
         config=image[0x6ad1d0-BASE+sid*42:0x6ad1d0-BASE+(sid+1)*42]
         scenes[str(sid)]={'scene_id':sid,'configuration_hex':config.hex(),'origin':list(config[7:9]),
             'formation_radius':config[15],'formation_grid':grid,'initial_rotation':0,'permutation_size':5,'rotation_multiplier':3,
             'cells':layout['cells'],'passability':[[int(mode==4 or struct.unpack_from('<i',terrain,c[0]*76+mode*16+12)[0]!=0) for c in layout['cells']] for mode in range(5)],
-            'actors':actors,'atlas':'res://assets/'+output.name+'/'+atlas.name,'atlas_sha256':digest(atlas.read_bytes()),
+            'actors':actors,'atlas':'res://assets/'+atlas.parent.name+'/'+atlas.name,'atlas_sha256':digest(atlas.read_bytes()),
             'interaction':{'logic_hz':30,'move_interval':12,'delta_cap':0.2},'player_skins':{}}
         if early_scene in (1,2):
             scenes[str(sid)]['regions']={str(n):[i for i in range(len(layout['cells'])) if logical[18+i*6]==n] for n in ((1,2,3) if early_scene==1 else (1,2))}
@@ -234,7 +262,9 @@ def export(seven=False, four=False, six=False, ten=False, thirteen=False, eighte
         players += tuple((role, struct.unpack_from('<H',image,0x6f5088-BASE+role*1184+6)[0])
                          for role in ((19,20,21) if winter==32 else (4,19,20,21,22,23,24) if winter in (44,29) else (4,10,12,19,20,21,22,23,24,25,26,27,29,30,31,33)) if role not in existing)
     if standalone_scene:
-        if tutorial:
+        if january_floor:
+            school_roster = tuple(range(1,34))
+        elif tutorial:
             # 452CF0 copies one 176-byte player record for scene 80.
             school_roster = (struct.unpack_from('<H', image, 0x607708-BASE+2)[0],)
         elif september_eleven or october_thirty_three:
@@ -269,7 +299,7 @@ def export(seven=False, four=False, six=False, ten=False, thirteen=False, eighte
     result={'schema_version':1,'source_image_sha256':SOURCE_SHA256,'scenes':scenes,'skins':skins,'attack_rules':attack}
     if seven or four or six or ten or thirteen or eighteen or nine or fourteen or late:
         from tools.school_adventure_scene_rules import catalog as scene_rules
-        rules=scene_rules((sid,),(112,146,159,161) if winter or september_eleven else (146,) if forty_one or thirty_one else (112,146,159) if twenty_four else (146,161) if twenty_one else (146,) if fourteen else (112,146) if ten else (130,146,161) if eighteen else ())['scenes'][str(sid)]
+        rules=scene_rules((sid,),(112,146,159,161) if january_floor or winter or september_eleven else (146,) if forty_one or thirty_one else (112,146,159) if twenty_four else (146,161) if twenty_one else (146,) if fourteen else (112,146) if ten else (130,146,161) if eighteen else ())['scenes'][str(sid)]
         scene=scenes[str(sid)]
         if tutorial:
             raw_player = image[0x607708-BASE:0x607708-BASE+176]
@@ -358,6 +388,10 @@ def export(seven=False, four=False, six=False, ten=False, thirteen=False, eighte
             x,y,wait,link=struct.unpack_from('<BB2xIb3x',image,ptr-BASE)
             assert (count,wait,link)==(1,0,-1)
             scene['patrol_goals'].append([x,y])
+    if january_floor:
+        scene['regions']={'1':[i for i in range(len(layout['cells'])) if logical[18+i*6]==1]}
+        scene['patrol_routes']=winter_patrol_routes(image,sid,actors)
+        scene['dimensions']=list(struct.unpack_from('<HH',logical,4))
     if dungeon_floor:
         scene['patrol_routes'] = winter_patrol_routes(image,sid,actors)
         if sid == 16:
@@ -398,6 +432,26 @@ def export(seven=False, four=False, six=False, ten=False, thirteen=False, eighte
         scene['bow189_hex']=image[0x6d5118-BASE+189*56:0x6d5118-BASE+190*56].hex()
     if winter:
         share_winter_frames(winter, skins)
+    if january_floor and sid not in (37,48):
+        parent_id = 37 if sid < 48 else 48
+        parent = json.loads((OUT.parent/f'school_january_{parent_id}'/'catalog.json').read_bytes())
+        result['shared_catalog'] = parent_id
+        assert result['attack_rules'] == parent['attack_rules']
+        del result['attack_rules']
+        for key in list(skins):
+            if skins[key] == parent['skins'].get(key):
+                del skins[key]
+        common_scene = parent['scenes'][str(parent_id)]
+        for key in ('spells','bow189_hex','formation_grid','player_skins','interaction'):
+            assert scene[key] == common_scene[key]
+            del scene[key]
+        if 53 <= sid <= 67:
+            terrain_id = 48+(sid-48)%5
+            terrain = json.loads((OUT.parent/f'school_january_{terrain_id}'/'catalog.json').read_bytes())['scenes'][str(terrain_id)]
+            scene['terrain_scene'] = terrain_id
+            for key in ('cells','passability','regions','dimensions','atlas','atlas_sha256'):
+                assert scene[key] == terrain[key]
+                del scene[key]
     target=output/'catalog.json';target.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf8',newline='\n')
     print(target.stat().st_size,digest(target.read_bytes()),'actors',[(s,len(v['actors'])) for s,v in scenes.items()])
 
@@ -476,6 +530,7 @@ if __name__=='__main__':
     parser.add_argument('--october-thirty-three',action='store_true')
     parser.add_argument('--tutorial',action='store_true')
     parser.add_argument('--september-eleven',action='store_true')
+    parser.add_argument('--january-floor',type=int,choices=(*range(37,41),*range(48,69)))
     parser.add_argument('--dungeon-floor',type=int,choices=(15,16))
     parser.add_argument('--fourteen',action='store_true')
     parser.add_argument('--nine',action='store_true')
@@ -496,6 +551,10 @@ if __name__=='__main__':
         export_october_search()
     elif args.tutorial: export(tutorial=True)
     elif args.september_eleven: export(september_eleven=True)
+    elif args.january_floor:
+        export(january_floor=args.january_floor)
+        if args.january_floor in (40,68):
+            print(january_manifest(37 if args.january_floor==40 else 48,args.january_floor))
     elif args.dungeon_floor: export(dungeon_floor=args.dungeon_floor)
     elif args.early_scene: export(early_scene=args.early_scene)
     elif args.winter: export(winter=args.winter)

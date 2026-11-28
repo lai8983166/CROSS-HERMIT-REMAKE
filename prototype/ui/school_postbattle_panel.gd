@@ -181,7 +181,8 @@ func show_state(view: Dictionary, names: Dictionary, message: String) -> void:
 				change.disabled=picker.get_selected_id()==students[0].job or picker.item_count==0
 				picker.item_selected.connect(func(_index):change.disabled=picker.get_selected_id()==students[0].job)
 				choices.add_child(change)
-				if view.has("planning"):_skill_options(students[0])
+				if view.has("planning"):_skill_options(students[0],[school.month,school.week]==[13,5])
+				if view.has("planning") and [school.month,school.week]==[13,5]:_gear_options(view.bundle,students[0])
 		var waiting := _label(17);waiting.text="待命："+", ".join((school["idle_teacher_ids"]+school["idle_student_ids"]).map(func(id):return names.get(id,str(id))))
 		assignments.add_child(waiting)
 		var to_wait := _button("移到待命",func():_move(-1,-1,_is_teacher(_selected)))
@@ -268,6 +269,9 @@ func _show_plan(view: Dictionary) -> void:
 	if (school.month>=12 and not mandatory) or school.month==9 and school.week in [1,2,5] or school.month==10 or (school.month==11 and school.week in [1,2,4,5]):
 		dialogue.text="核对五个班的课表后，确认本周授课即可结算并进入下周剧情。"
 		progress.text="可调整编班和课程，保存后继续。"
+	if [school.month,school.week]==[13,5]:
+		dialogue.text="本周可选冒险 37 或 48。选择任务后，可将有学生的班设为冒险。"
+		progress.text="确认出击前可以调整队伍；留校的班可按课表授课。"
 	elif [school.month,school.week]==[8,5]:
 		dialogue.text="选择冒险 35，把要出击的班设为冒险。其他班按课表授课。"
 	elif school.month==8 and school.week==1:
@@ -329,8 +333,8 @@ func _show_plan(view: Dictionary) -> void:
 	plans.add_child(ready)
 
 
-func _skill_options(student: Dictionary) -> void:
-	var available: Array=PersonalSkills.available(student)
+func _skill_options(student: Dictionary,january:bool) -> void:
+	var available: Array=PersonalSkills.available(student,january)
 	if available.is_empty():return
 	var row := HBoxContainer.new()
 	assignments.add_child(row)
@@ -348,6 +352,32 @@ func _skill_options(student: Dictionary) -> void:
 		var slot := slots.get_selected_id()
 		_confirm("return_skill","将%s装入第%d槽？" % [PersonalSkills.skill_name(skill),slot+1],
 			{"member_id":student.character_id,"skill":skill,"slot":slot})))
+
+
+func _gear_options(bundle:Dictionary,student:Dictionary) -> void:
+	var gear=preload("res://sim/school_january_gear.gd")
+	var row:=HBoxContainer.new()
+	assignments.add_child(row)
+	var slots:=OptionButton.new()
+	var items:=OptionButton.new()
+	for i in gear.slot_count(student.job):
+		var current:int=student.equipped_items[i]
+		slots.add_item("第%d物品槽 · %s"%[i+1,"空" if current==0 else "道具%d"%current],i)
+	var apply:=_button("更换装备",func():
+		var item:=items.get_selected_id()
+		var slot:=slots.get_selected_id()
+		_confirm("return_gear","%s第%d物品槽？"%["清空" if item==0 else "将道具%d装入"%item,slot+1],{"member_id":student.character_id,"item":item,"slot":slot}))
+	var refresh:=func(_index:int):
+		items.clear()
+		var slot:=slots.get_selected_id()
+		for item in gear.available(bundle,student,slot):items.add_item("道具%d · %s"%[item,gear.LABELS[item]],item)
+		if slot>=0 and student.equipped_items[slot]!=0:items.add_item("卸下当前装备",0)
+		apply.disabled=items.item_count==0
+	slots.item_selected.connect(refresh)
+	row.add_child(slots)
+	row.add_child(items)
+	row.add_child(apply)
+	refresh.call(0)
 
 
 func _confirm(op: String, message: String, fields: Dictionary = {}) -> void:

@@ -8,7 +8,7 @@ const SortieSettlement := preload("res://sim/school_sortie_settlement.gd")
 const SortieWeek := preload("res://sim/school_sortie_week.gd")
 const JobEligibility := preload("res://sim/school_job_eligibility.gd")
 const PersonalSkills := preload("res://sim/school_personal_skills.gd")
-const PLAN_OPS := ["return_plan","return_job","return_skill","return_mode","return_course","return_select","return_settle","return_depart"]
+const PLAN_OPS := ["return_plan","return_job","return_skill","return_gear","return_mode","return_course","return_select","return_settle","return_depart"]
 const STORY_PATH := "res://data/school_postbattle_story.json"
 const STORY_SHA := "7810a795b702e90cd439e3916e03ecaf824646c9f09db93c5ba6e1c7a5be1aaf"
 var bundle: Dictionary = {}
@@ -332,6 +332,7 @@ func _plan(command: Dictionary) -> Dictionary:
 	if planning.is_empty():return _failure("return_plan_not_open")
 	var result: Dictionary
 	match op:
+		"return_gear":result=preload("res://sim/school_january_gear.gd").equip(bundle,command.member_id,command.item,command.slot)
 		"return_skill":result=PersonalSkills.equip(bundle,command.member_id,command.skill,command.slot)
 		"return_job":result=JobEligibility.change_job(bundle,command["member"],command["job"])
 		"return_mode":result=Courses.set_mode(bundle,command["group"],command["teaching"])
