@@ -45,6 +45,7 @@ func acquire_students(s) -> void:
 				unit.target=notified.instance_id
 				unit.student_guard_target=unit.target
 				unit.notification_clock=s.elapsed
+				if s.departure.native_movement_version>=68:unit.notified_enemy=unit.target
 				continue
 		if s._normal_healer(unit):continue
 		if s.elapsed<unit.get("next_student_search",244):continue

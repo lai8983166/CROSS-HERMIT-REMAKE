@@ -7,6 +7,27 @@ const COMPLETION_TICK := 41
 var releases: Array = []
 const Motion := preload("res://sim/school_heavy_hit_motion.gd")
 var reactions := {}
+var staggers := {}
+
+func stagger(s,unit:Dictionary) -> void:
+	var id:int=unit.instance_id
+	if staggers.has(id) or reactions.has(id):return
+	unit.heavy_hit_active=true
+	staggers[id]=s.elapsed+1
+
+func advance_staggers(s) -> void:
+	for id in staggers.keys():
+		var unit:Dictionary=s.find_unit(id)
+		var age:int=s.elapsed-staggers[id]
+		if unit.limits.hp<=0 or reactions.has(id):
+			if not reactions.has(id):unit.erase("heavy_hit_active")
+			staggers.erase(id)
+		elif age in [0,1]:
+			# 478850 action 8 chooses one of two flinch animations on entry.
+			s.rng.randi()
+		elif age>=61:
+			unit.erase("heavy_hit_active")
+			staggers.erase(id)
 
 func _fixed_position(unit:Dictionary) -> Vector2i:
 	var center:Vector2i=(unit.cell*Vector2i(32,16)+Vector2i(16,8))*65536

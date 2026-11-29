@@ -557,6 +557,12 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 		if unit.notification_clock==elapsed:phase.deadline+=1
 		phase.notified_attack=true
 		unit.erase("notification_clock")
+	if opening_patrol and departure.native_movement_version>=68 and unit.get("notified_enemy",-1)==target.instance_id:
+		phase.notified_attack=true
+		# Native phase 22 ends 26 clocks after skill 108, 47 after 109/110.
+		match unit.combat.attack_id:
+			108:phase.release_frames=13
+			109,110:phase.release_frames=24
 	if opening_patrol and departure.native_movement_version>=25 and unit.combat.attack_id==442 and opening_patrol.next_search.has(unit.instance_id) and not Map44Patrol.PERIODS.has(unit.instance_id):
 		# The in-range transition and the return to guard each pause the search counter.
 		opening_patrol.next_search[unit.instance_id]+=2
@@ -1665,6 +1671,12 @@ func _packet(unit: Dictionary) -> Dictionary:
 
 	return result
 
+func tick() -> void:
+	var before:=elapsed
+	super.tick()
+	if elapsed!=before and map44_attack and not map44_attack.staggers.is_empty():
+		map44_attack.advance_staggers(self)
+
 
 func _hit(unit: Dictionary, target: Dictionary) -> void:
 	if map44_attack and unit.combat.attack_id==442 and unit.side==5:
@@ -1688,6 +1700,10 @@ func _hit(unit: Dictionary, target: Dictionary) -> void:
 		var event:Dictionary=events.back()
 		if event.frame==frame and event.attacker==unit.instance_id and event.target==target.instance_id and event.damage>=0:
 			rng.randi() # 482E4F chooses the impact effect variant.
+			if departure.native_movement_version>=68 and phases.get(unit.instance_id,{}).get("notified_attack",false) and unit.combat.attack_class==2 and target.limits.hp>0:
+				var mental:int=_packet(target).mental
+				if event.damage>3*mental:map44_attack.interrupt(self,unit,target,elapsed)
+				elif event.damage>mental:map44_attack.stagger(self,target)
 
 
 func _training_objectives() -> Array:
