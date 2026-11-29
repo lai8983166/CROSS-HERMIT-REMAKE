@@ -1,0 +1,67 @@
+{
+  "departure_and_command": "m3-adventure44-early-summon-window.json",
+  "native_source_sha256": "82253845755b9e2d36e218dd974049825cf5bb37497fb2ce2fe6915dba45929d",
+  "local_probe_sha256": "1787a3832add94409ee14993d8bbf8156400575e2f19815edf284e2d2fa62e91",
+  "slot_131": {
+    "at_1540": "both in blocked-ray wait",
+    "at_1578": {
+      "native": "4771D0 phase 2, ray accepted",
+      "remake": "blocked again at (33,103), retry at 1759"
+    },
+    "native_later": [
+      [
+        2046,
+        "ray blocked"
+      ],
+      [
+        2228,
+        "ray accepted"
+      ]
+    ],
+    "remake_later": [
+      [
+        2076,
+        "ray blocked"
+      ],
+      [
+        2258,
+        "ray accepted"
+      ]
+    ]
+  },
+  "slot_132_at_2234": {
+    "native": "ray blocked, 2 draws",
+    "remake": "east ray accepted toward (31,91), 1 draw"
+  },
+  "rejected_experiment": {
+    "change": "advance summon idle epoch one tactical clock",
+    "draw_count_clock_native_candidate": [
+      [
+        1540,
+        936,
+        936
+      ],
+      [
+        1560,
+        1058,
+        1058
+      ],
+      [
+        1578,
+        1146,
+        1147
+      ],
+      [
+        1600,
+        1158,
+        1165
+      ],
+      [
+        2640,
+        1198,
+        1206
+      ]
+    ],
+    "disposition": "reverted; isolate prior patrol end/facing and order of draws at slot 131 before changing summon epoch"
+  }
+}
