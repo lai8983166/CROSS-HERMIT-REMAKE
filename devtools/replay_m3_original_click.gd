@@ -8,7 +8,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() not in [3,5] or FileAccess.get_sha256(args[1])!=args[2]:
+	if args.size() not in [3,5,6] or FileAccess.get_sha256(args[1])!=args[2]:
 		quit(2)
 		return
 	var receipt: Dictionary = Campaign.Sortie.Limits._source_numbers(JSON.parse_string(FileAccess.get_file_as_string(args[1])))
@@ -41,8 +41,14 @@ func _run() -> void:
 	if clock<0 or packet[0]!=1 or packet[2]!=255 or not battle.select(receipt.role):
 		quit(2)
 		return
-	while battle.elapsed<clock and battle._ending_phase=="active":battle.tick()
-	if battle.elapsed!=clock:
+	var replay_clock := clock
+	if args.size()==6:
+		if args[3]!="return" or args[4] not in ["floor","ceil"] or not DirAccess.dir_exists_absolute(args[5]) or not DirAccess.get_files_at(args[5]).is_empty():
+			quit(2)
+			return
+		if clock%2==1:replay_clock+=-1 if args[4]=="floor" else 1
+	while battle.elapsed<replay_clock and battle._ending_phase=="active":battle.tick()
+	if battle.elapsed!=replay_clock:
 		quit(1)
 		return
 	trial._refresh()
@@ -58,6 +64,18 @@ func _run() -> void:
 	print(JSON.stringify({"original_clock":clock,"original_packet":packet.hex_encode(),"remake_commands":rows,"expected":expected,"status":trial.status.text}))
 	if rows!=[expected]:
 		quit(1)
+		return
+	if args.size()==6:
+		var deadline:int=battle._trace_clock+maxi(0,battle.remaining_ticks)+4
+		while battle._ending_phase=="active" and battle._trace_clock<deadline:battle.tick()
+		for step in range(4):
+			if battle._ending_phase=="summary":break
+			battle.advance_exit()
+		if battle._ending_phase!="summary" or not campaign.finish(battle,args[5]):
+			quit(1)
+			return
+		print(JSON.stringify({"original_clock":clock,"replay_clock":replay_clock,"returned_save":campaign.save_path,"result":battle.result_inputs()}))
+		quit()
 		return
 	if args.size()==5:
 		if FileAccess.get_sha256(args[3])!=args[4]:

@@ -1,0 +1,234 @@
+{
+  "native_directory": ".venv-audit/native-worker/m3-new-baseline",
+  "native_command": {
+    "clock": 345,
+    "role": 28,
+    "ground_cell": [
+      68,
+      115
+    ]
+  },
+  "native_result": {
+    "experience": 288547,
+    "grade": 5,
+    "participant_count": 19,
+    "defeated_count": 19
+  },
+  "bounds": {
+    "floor": {
+      "clock": 344,
+      "checked": 3000,
+      "different": 11,
+      "first": "result.experience"
+    },
+    "ceil": {
+      "clock": 346,
+      "checked": 3000,
+      "different": 11,
+      "first": "result.experience"
+    }
+  },
+  "scope": "Original dispatch occurred between two remake ticks. Both neighboring ticks were replayed through school return and the persisted saves independently reopened. This isolates one tactical input, not the full 482-row history.",
+  "files": {
+    "school-13-2-sortie44.sav": {
+      "bytes": 198356,
+      "sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec"
+    },
+    "single-click-return-13-3.sav": {
+      "bytes": 198356,
+      "sha256": "98ff19d24da191ad7bf2ccd3ad63c5b1ee7659fd2a5d77c47e1b48bd83125e15"
+    },
+    "original-third-hit-click-44.json": {
+      "bytes": 1572,
+      "sha256": "dd0c366f5c5c9ca9771bf527cc88e2dc5b1717c2dc526af6f5152d7a1c007358"
+    },
+    "single-click-original-result-44.png": {
+      "bytes": 525232,
+      "sha256": "9075d9085933046bbfdfcfc1ad7b6f946bf6c2ccc25e6e4c57853a1deebca70c"
+    },
+    "single-return-345-floor/january-3-d092dd78c422532ccdda9d5d9b832ddd90f48dd6fd936ed0be5de90282caf89d.chschool": {
+      "bytes": 419,
+      "sha256": "d092dd78c422532ccdda9d5d9b832ddd90f48dd6fd936ed0be5de90282caf89d"
+    },
+    "single-return-345-floor/state.json": {
+      "bytes": 119533,
+      "sha256": "10f4bf2bc21bc3d1b9238cfd48e4d560af92f1dbfc19b4730931bd050233f086"
+    },
+    "single-return-345-ceil/january-3-c75f48d19fb77145ff7095896db1d1d4a1b758d18320f06967186de36ff0eab6.chschool": {
+      "bytes": 419,
+      "sha256": "c75f48d19fb77145ff7095896db1d1d4a1b758d18320f06967186de36ff0eab6"
+    },
+    "single-return-345-ceil/state.json": {
+      "bytes": 119533,
+      "sha256": "10f4bf2bc21bc3d1b9238cfd48e4d560af92f1dbfc19b4730931bd050233f086",
+      "identical_bytes_retained_at": "single-return-345-floor/state.json"
+    }
+  },
+  "shared_differences": {
+    "result.experience": {
+      "original": 288547,
+      "remake": 280731
+    },
+    "school.score": {
+      "original": 2383065,
+      "remake": 2375249
+    },
+    "school.item_flags": [
+      {
+        "index": 34,
+        "original": 257,
+        "remake": 0
+      },
+      {
+        "index": 54,
+        "original": 257,
+        "remake": 0
+      },
+      {
+        "index": 61,
+        "original": 0,
+        "remake": 257
+      },
+      {
+        "index": 86,
+        "original": 257,
+        "remake": 0
+      },
+      {
+        "index": 88,
+        "original": 0,
+        "remake": 257
+      }
+    ],
+    "member[8].skill_statuses": [
+      {
+        "index": 39,
+        "original": 0,
+        "remake": 2
+      }
+    ],
+    "member[14].level": {
+      "original": 43,
+      "remake": 42
+    },
+    "member[14].attributes": [
+      {
+        "index": 2,
+        "original": 93,
+        "remake": 92
+      },
+      {
+        "index": 3,
+        "original": 31,
+        "remake": 30
+      },
+      {
+        "index": 4,
+        "original": 32,
+        "remake": 31
+      },
+      {
+        "index": 5,
+        "original": 71,
+        "remake": 70
+      },
+      {
+        "index": 6,
+        "original": 75,
+        "remake": 74
+      }
+    ],
+    "member[14].growth_pools": [
+      {
+        "index": 0,
+        "original": 99415,
+        "remake": 94465
+      },
+      {
+        "index": 1,
+        "original": 296853,
+        "remake": 286953
+      },
+      {
+        "index": 2,
+        "original": 1628656,
+        "remake": 1570906
+      },
+      {
+        "index": 3,
+        "original": 84015,
+        "remake": 79065
+      },
+      {
+        "index": 4,
+        "original": 89415,
+        "remake": 84465
+      },
+      {
+        "index": 5,
+        "original": 758954,
+        "remake": 717704
+      },
+      {
+        "index": 6,
+        "original": 885754,
+        "remake": 844504
+      }
+    ],
+    "member[14].staged_package": [
+      {
+        "index": 0,
+        "original": 12510,
+        "remake": 7560
+      },
+      {
+        "index": 1,
+        "original": 25020,
+        "remake": 15120
+      },
+      {
+        "index": 2,
+        "original": 145950,
+        "remake": 88200
+      },
+      {
+        "index": 3,
+        "original": 12510,
+        "remake": 7560
+      },
+      {
+        "index": 4,
+        "original": 12510,
+        "remake": 7560
+      },
+      {
+        "index": 5,
+        "original": 104250,
+        "remake": 63000
+      },
+      {
+        "index": 6,
+        "original": 104250,
+        "remake": 63000
+      }
+    ],
+    "member[14].staged_total": {
+      "original": 417000,
+      "remake": 252000
+    },
+    "member[14].unlock_flags": [
+      {
+        "index": 24,
+        "original": 1,
+        "remake": 0
+      }
+    ],
+    "member[28].skill_statuses": [
+      {
+        "index": 49,
+        "original": 2,
+        "remake": 0
+      }
+    ]
+  }
+}
