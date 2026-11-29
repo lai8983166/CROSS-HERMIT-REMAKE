@@ -555,6 +555,11 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 	if opening_patrol and departure.native_movement_version>=25 and unit.combat.attack_id==442 and opening_patrol.next_search.has(unit.instance_id) and not Map44Patrol.PERIODS.has(unit.instance_id):
 		# The in-range transition and the return to guard each pause the search counter.
 		opening_patrol.next_search[unit.instance_id]+=2
+		if opening_patrol.range_entry.has(unit.instance_id):
+			var entry:Array=opening_patrol.range_entry[unit.instance_id]
+			opening_patrol.range_entry.erase(unit.instance_id)
+			if entry[0]==target.instance_id and absi(elapsed-entry[1])<=3:
+				phase.animation_clock=entry[1]
 		if opening_patrol.close_request.has(unit.instance_id):
 			# Action 6 enters phase 10, then 20, then the release animation.
 			var start:int=opening_patrol.close_request[unit.instance_id]+3+prepare

@@ -23,6 +23,7 @@ var summon_idle_from:Dictionary={}
 var next_search:Dictionary={}
 var locked:Dictionary={}
 var close_request:Dictionary={}
+var range_entry:Dictionary={}
 const SEARCH_PERIOD:=60 # MAP44 attack-442 templates, AI record +0Ch
 
 func acquire_students(s) -> void:
@@ -130,7 +131,24 @@ func search_due(id:int,elapsed:int) -> bool:
 	next_search[id]=clock+SEARCH_PERIOD*(1+int(overdue/SEARCH_PERIOD))
 	return overdue%SEARCH_PERIOD<2
 
+# Stationary guards see earlier student slots on each native clock.
+func observe_range_entry(s) -> void:
+	for id in locked:
+		var guard:Dictionary=s.find_unit(id)
+		if guard.is_empty() or guard.combat.attack_id!=442 or PERIODS.has(id):continue
+		var target:Dictionary=s.find_unit(locked[id])
+		if target.is_empty() or not target.controllable or not s._admitted(guard,target):continue
+		if s._distance(guard,target)<=guard.combat.attack_range:continue
+		range_entry.erase(id)
+		for sub in [1,2]:
+			var preview:=target.duplicate()
+			preview.cell=s.map44_movement.position_at_search(s,target,sub)/65536/Vector2i(32,16)
+			if s._distance(guard,preview)<=guard.combat.attack_range:
+				range_entry[id]=[target.instance_id,s.elapsed+sub+1]
+				break
+
 func advance(s) -> void:
+	if s.departure.native_movement_version>=42:observe_range_entry(s)
 	if s.elapsed==0:
 		for unit in s.units:
 			if unit.controllable or unit.source_state!=1 or unit.character_id in range(411,415):continue
