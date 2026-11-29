@@ -551,6 +551,8 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 	# Original January role 14 action 6 stays in phase 22 for 53 tactical ticks.
 	if opening_patrol and departure.native_movement_version>=34 and unit.controllable and unit.combat.attack_id==105:
 		phase.release_frames=ceili(53/2.0)
+	if opening_patrol and departure.native_movement_version>=80 and unit.controllable and unit.combat.attack_id==106:
+		phase.release_frames=6 # Phase 22 lasts twelve native clocks.
 	phase.committed_action=true
 	phase.deadline=frame+maxi(1,ceili(prepare/2.0))
 	if unit.has("notification_clock"):
@@ -558,6 +560,8 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 		if unit.notification_clock==elapsed:phase.deadline+=1
 		if unit.has("notified_clock"):
 			phase.notified_release_clock=unit.notified_clock+3
+			if departure.native_movement_version>=80 and unit.combat.attack_id==106:
+				phase.notified_release_clock=maxi(phase.notified_release_clock,unit.get("next_notified_release",-1))
 			phase.deadline=maxi(phase.deadline,frame+1+ceili((phase.notified_release_clock-elapsed)/2.0))
 			unit.erase("notified_clock")
 		phase.notified_attack=true
@@ -1725,6 +1729,10 @@ func _hit(unit: Dictionary, target: Dictionary) -> void:
 			return
 		target["limits"]["hp"]=mini(target["limits"]["hp"]+amount,target["limits"]["hp_max"])
 		return
+	if opening_patrol and departure.native_movement_version>=80 and unit.controllable and unit.combat.attack_id==106:
+		# 12 release, 100 recovery and four return-to-guard clocks precede
+		# acceptance of a pending target; three more clocks reach phase 22.
+		unit.next_notified_release=elapsed+12+2*int(phases[unit.instance_id].recover_frames)+7
 	if opening_patrol and departure.native_movement_version>=76 and unit.controllable and unit.combat.attack_id==105:
 		# The 53-clock release reaches its damage event 41 clocks after entry.
 		phases[unit.instance_id].signal_hit_clock=elapsed+41

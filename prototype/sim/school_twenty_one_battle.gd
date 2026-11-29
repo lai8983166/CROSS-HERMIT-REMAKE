@@ -158,6 +158,11 @@ func _advance_units(s) -> void:
 				if allied_sentry and notification_clock>=0 and notified==closest.instance_id:
 					# Action 19 accepts the message, then phases 18 and 20 precede release.
 					var phase:Dictionary=s.phases[u.instance_id]
+					if s.departure.native_movement_version>=80:
+						# A pending notification waits for phases 24, 0 and action 15
+						# to return to action 19 after the preceding release and recovery.
+						notification_clock=maxi(notification_clock,u.get("sentry_ready_clock",-1))
+						u.sentry_ready_clock=notification_clock+3+2*(phase.release_frames+phase.recover_frames)+3
 					phase.erase("release_clock")
 					phase.deadline=s.frame+1+maxi(0,ceili((notification_clock+3-s.elapsed)/2.0))
 
