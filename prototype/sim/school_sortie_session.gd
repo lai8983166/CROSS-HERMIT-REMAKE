@@ -1112,7 +1112,21 @@ func _advance_manual_move(unit:Dictionary) -> bool:
 
 
 
+func _map44_party_sees(cell: Vector2i) -> bool:
+	for spotter in units:
+		if spotter.side!=0 or spotter.source_state!=1:continue
+		var radius:int=spotter.combat.attack_rate if spotter.controllable else _summon_view(spotter)
+		var delta:Vector2i=(spotter.cell-cell).abs()
+		if delta.x>radius or delta.y>radius:continue
+		var mask:PackedByteArray=weapon_masks[radius]
+		if mask[(radius+delta.y)*(2*radius+1)+radius+delta.x]!=0:return true
+	return false
+
+
 func command_attack(id: int, target: int) -> bool:
+	if map44_movement and departure.native_movement_version>=14:
+		var object:=find_unit(target)
+		if not object.is_empty() and object.side==5 and not _map44_party_sees(object.cell):return false
 	if field_spell.get("caster",-1)==id or healing_spell.get("caster",-1)==id or aimed_skills.has(id) or other_field_casts.has(id):return false
 	var accepted:=super.command_attack(id,target)
 	if accepted and map44_attack and map44_attack.reactions.has(id):map44_attack.reactions[id].goal=Vector2i(-1,-1)

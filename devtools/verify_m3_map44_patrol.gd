@@ -9,6 +9,10 @@ func _initialize():
 		quit(2)
 		return
 	var cases=JSON.parse_string(FileAccess.get_file_as_string(args[1]))
+	if s._map44_party_sees(Vector2i(68,117)) or not s._map44_party_sees(Vector2i(63,60)) or not s._map44_party_sees(Vector2i(73,99)):
+		push_error("original opening sight mismatch")
+		quit(1)
+		return
 	for row in cases:
 		var u:=s.find_unit(1000+int(row[1]))
 		var start:=Vector2i(row[2][0],row[2][1])
@@ -18,6 +22,10 @@ func _initialize():
 			quit(1)
 			return
 	while s._ending_phase=="opening":s.advance_opening(true)
+	if s.command_attack(28,1134):
+		push_error("hidden target accepted as a direct attack")
+		quit(1)
+		return
 	for row in cases:
 		while s.elapsed<int(row[0]):s.tick()
 		var u:=s.find_unit(1000+int(row[1]))
