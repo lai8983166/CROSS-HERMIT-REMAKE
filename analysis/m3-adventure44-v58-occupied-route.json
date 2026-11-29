@@ -1,0 +1,77 @@
+{
+  "scope": "Original January week 2 adventure 44, slot 191 local movement. Diagnostic only.",
+  "departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "dispatch_clock": 452,
+  "observed_clocks": [
+    3754,
+    3825
+  ],
+  "primary": {
+    "clock": 3762,
+    "cursor": 1,
+    "points": [
+      [
+        92,
+        11
+      ],
+      [
+        79,
+        24
+      ],
+      [
+        79,
+        43
+      ],
+      [
+        65,
+        56
+      ],
+      [
+        62,
+        56
+      ],
+      [
+        65,
+        58
+      ]
+    ]
+  },
+  "secondary": {
+    "clock": 3763,
+    "points": [
+      [
+        91,
+        11
+      ],
+      [
+        92,
+        11
+      ]
+    ],
+    "cursor_at_3808": 1,
+    "cursor_at_3809": 2
+  },
+  "observation": "At 3809 the primary cursor stays at 1. The secondary cursor advances to 2. Both its next tile and its goal (92,11) are occupied. The working goal changes to (92,15), movement phase returns to 4, and the unit stays at (91,11) through 3825. This matches the occupied-next-tile reroute and faction cooldown in tools/battle_nearest_free.py. The previous comparison against a search toward (79,24) used the wrong goal.",
+  "local_sources": [
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/original-route-v58-44.json",
+      "bytes": 22845,
+      "sha256": "e0dff7e5dcfbda63409fd634f3da1128c83a5c185ca64d33b623249c8017ae97"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/original-route-v58-click-44.json",
+      "bytes": 1597,
+      "sha256": "8682c98f38fc7784905a6c7e2440ce2eb726d4c71f914a83097ad90a1e38d918"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v58-reader.py",
+      "bytes": 13940,
+      "sha256": "d749910c5990072a369d358afae3c709918e0d3216a3c52967f251c99c8412fd"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v58-run.py",
+      "bytes": 1932,
+      "sha256": "72f3e63a1d006c27f096f3d9d7b0fe66d0f0edafd12945d9c6c55e6ef01efd0e"
+    }
+  ]
+}
