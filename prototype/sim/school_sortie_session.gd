@@ -699,6 +699,9 @@ func _guard_target(unit: Dictionary) -> int:
 		var scan:int=opening_patrol.next_search.get(unit.instance_id,elapsed)
 		var target:int=opening_patrol.guard_target(self,unit)
 		if departure.native_movement_version>=55 and target>=0 and unit.target<0 and Map44Patrol.FIRST_WAVE_PERIODS.has(unit.instance_id):
+			# A search on the second clock leaves the first patrol step intact.
+			if departure.native_movement_version>=73 and posmod(elapsed-scan,Map44Patrol.SEARCH_PERIOD)==0:
+				map44_movement._advance(self,unit,map44_movement.orders,1)
 			unit.path=[]
 			# Action 23 requests 6, enters phases 11 and 12, then takes its first step six clocks after acquisition.
 			unit.chase_delay=7-posmod(elapsed-scan,Map44Patrol.SEARCH_PERIOD)
