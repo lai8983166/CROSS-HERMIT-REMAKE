@@ -129,7 +129,9 @@ func waits_after_target_loss(s,unit:Dictionary) -> bool:
 		loss_clock+=2
 		if s.departure.native_movement_version>=48:
 			loss_clock=clampi(previous.get("defeat_impact_clock",s.elapsed),s.elapsed-1,s.elapsed)+2
-	if s.departure.native_movement_version>=46 and unit.character_id==324 and next_search.has(id):
+	var keep_search:bool=s.departure.native_movement_version>=46 and unit.character_id==324
+	if s.departure.native_movement_version>=64 and PERIODS.has(id):keep_search=true
+	if keep_search and next_search.has(id):
 		# 47A920 increments the search counter only while its action calls it.
 		remaining_search[id]=posmod(int(next_search[id])-loss_clock-1,SEARCH_PERIOD)+1
 	lost_target_idle[id]=true
@@ -350,7 +352,9 @@ func advance(s) -> void:
 					next_search[id]=clock+(2 if s.departure.native_movement_version>=22 else 1)+int(remaining_search.get(id,SEARCH_PERIOD))
 					remaining_search.erase(id)
 				if unit.side==5 and unit.combat.attack_id in [442,489]:next_search[id]=clock+1+SEARCH_PERIOD
-				if s.departure.native_movement_version>=16 and PERIODS.has(id):next_search[id]=clock+3+SEARCH_PERIOD
+				if s.departure.native_movement_version>=16 and PERIODS.has(id):
+					next_search[id]=clock+3+int(remaining_search.get(id,SEARCH_PERIOD))
+					remaining_search.erase(id)
 				if lost_target_idle.has(id):
 					lost_target_idle.erase(id)
 					if s.departure.native_movement_version>=19 and periods.has(id):due[id]=clock+2

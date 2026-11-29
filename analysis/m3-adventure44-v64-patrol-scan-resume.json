@@ -1,0 +1,283 @@
+{
+  "parent": "m3-adventure44-v63-patrol-pursuit.json",
+  "version": 64,
+  "departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "original_return_sha256": "9b5a5c855f32b2f1558c00c7e2a277c950a644eda88db0c2b93e6b0b25e1a8aa",
+  "dispatch_clock": 452,
+  "party": {
+    "matched": 19,
+    "scope": "slot, role, side, active state, work ID, HP/MP and caps, cell against native-opening-44; action 2 against native v56 clock 0. Earlier opening snapshot sampled action 25."
+  },
+  "original_lifetimes": {
+    "previous_pid": 1184,
+    "restarted_pid": 9192,
+    "before_restart": "At 452 dispatch the damage packet at slot 0 +E8 contains 24008600ba01030200007aff, delay 36, attacker slot 134, skill 442, kind 3, delta -134. Effect-child pointer +C0 stays zero through clock 2800; HP remains 326.",
+    "after_restart": "First receipt clock 454 was tested separately. Second receipt exactly 452; at 2736 the same packet has a nonzero child pointer, and at 2772 HP is 192. Slot 139 matches v56 at 3100 (patrol to 76,107); RNG 1302. Only the latter capture is used for 452 validation.",
+    "pool": "2048 animation slots; 2011 free at 2736 in the new process. Prior free count was not measured; cause of missing child is unproven."
+  },
+  "scan": {
+    "native_request": 2895,
+    "remake_next_even": 2896,
+    "native_and_remake_fixed_at_2936": [
+      141783241,
+      122317192
+    ],
+    "native_heading_degrees": 296,
+    "native_local_segment_end_pixels": [
+      2256,
+      1768
+    ],
+    "return_to_patrol": "The search timer carries its remaining phase across idle. The earlier remake restarted a full period and reacquired at 2936."
+  },
+  "following_turns": {
+    "native": [
+      5953,
+      6135
+    ],
+    "remake": [
+      5954,
+      6136
+    ],
+    "rng_calls_at_6200": 2072
+  },
+  "remaining": {
+    "clock": 6259,
+    "original_guard245_target": -1,
+    "remake_guard245_target": 188,
+    "original_cells_188_192": [
+      [
+        78,
+        30
+      ],
+      [
+        79,
+        30
+      ]
+    ],
+    "remake_cells_188_192": [
+      [
+        79,
+        29
+      ],
+      [
+        78,
+        30
+      ]
+    ]
+  },
+  "return_comparison": {
+    "fields": 3000,
+    "different": 19,
+    "first_difference": [
+      "result.experience",
+      320592,
+      297784
+    ],
+    "different_fields": [
+      "result.experience",
+      "school.score",
+      "school.item_flags",
+      "member[1].level",
+      "member[1].attributes",
+      "member[1].growth_pools",
+      "member[1].staged_package",
+      "member[1].staged_total",
+      "member[7].attributes",
+      "member[7].growth_pools",
+      "member[7].staged_package",
+      "member[7].staged_total",
+      "member[11].mvp_count",
+      "member[14].growth_pools",
+      "member[14].staged_package",
+      "member[14].staged_total",
+      "member[20].skill_statuses",
+      "member[21].skill_statuses",
+      "member[32].skill_statuses"
+    ],
+    "original_kills": 14,
+    "remake_kills": 9
+  },
+  "legacy_v63_export_sha256": "513144692b3de1e9a4d33ba70f5f02682faa6c8b52eb21af87b73e5df695cbb9",
+  "local_evidence": [
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/original-actions-v67-click-44.json",
+      "bytes": 1597,
+      "sha256": "ab094b4813e8f14778acb702bffa6765c61c78a95b1865e7e5e067cac7c2b282"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/original-actions-v68-click-44.json",
+      "bytes": 1572,
+      "sha256": "c484e0bc3bdce397e66a32d3b8eb9f9abac7f9f6c464fdfd28ae4b1213bc07da"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/original-actions-v69-44.json.zlib",
+      "bytes": 5634,
+      "sha256": "1d7e187a8f594f7ae19ee18a56d97a16ffd25e3dd7abefea17bc6e1e8411bdfb"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/original-actions-v69-click-44.json",
+      "bytes": 1572,
+      "sha256": "6cf35ce5f7c6a1eb5831d6faaee0895978273cda34d3175ab50bbd3de2096980"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/original-actions-v70-44.json.zlib",
+      "bytes": 18438,
+      "sha256": "4f557d64538a407a65b068038d7e889ca6ac78f6c71756cdb5e0c21be3d9b8b1"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/original-actions-v70-click-44.json",
+      "bytes": 1518,
+      "sha256": "b8b9c21292a6a3a6ad14beb0d8ac3a6b15bbeed83ea39979c8585a60427cbd5f"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/original-actions-v71-44.json.zlib",
+      "bytes": 18424,
+      "sha256": "ab4ff135f5898756c8ca2f62090d4bfffd13c2da6cd3fd446e4329cbd69edd89"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/original-actions-v71-click-44.json",
+      "bytes": 1572,
+      "sha256": "7a54aef8fd502177a0ad7341adc29f0a2564584ac08454c2904bba87c052c7b7"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v64-scan-resume-return/january-3-f53cb385856a4486af2f06c71af16201bc7823df20e910f9b9296fd49c46195a.chschool",
+      "bytes": 459,
+      "sha256": "f53cb385856a4486af2f06c71af16201bc7823df20e910f9b9296fd49c46195a"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v64-scan-resume-return/state.json",
+      "bytes": 119547,
+      "sha256": "46a84752685f7dca0b7d227b8df08b8839f197ba20ef9d6a3d068cf7cf675ebd"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v67-139.gd",
+      "bytes": 8019,
+      "sha256": "6521241af3fa2c9df7414344321c35e0992c3eb51744486685782fad0ade42f7"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v67-139.log.zlib",
+      "bytes": 5582,
+      "sha256": "75004906b6f86a0ec9fbf5a3a7dd6f59b216af571b675da00a8dc292b35f7711"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v67-139.py",
+      "bytes": 805,
+      "sha256": "8a16a506104a0bc581100d5e4ab8a7571645ef84b5afaae3c44864e50525566c"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v69-reader.py",
+      "bytes": 14151,
+      "sha256": "4a80b0553931951e9d69a8de1c8ee9547ae2c2ebe32050ae99c578a1d5f7aa6a"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v69-run.py",
+      "bytes": 1980,
+      "sha256": "90624fb6d115e6be855f21a7bc5e612f6a954ce676371e1cf9e324608056a8e6"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v70-onset.py",
+      "bytes": 1092,
+      "sha256": "39eccd27d3176452d4811c5a9f97f749899bed1143f0fe3811f1de3e84530ea9"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v70-pool-run.py",
+      "bytes": 889,
+      "sha256": "0ee0dddb2239ab213708864a2bd2d257b6f4170019719180781c72b268df9462"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v70-pool.json",
+      "bytes": 182,
+      "sha256": "a402e252721973ff97129b87c4c14dbea638be3ba73d85cc4465e6b3da77dd45"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v70-pool.py",
+      "bytes": 12961,
+      "sha256": "ce0781ca753506c3538f8e755d502da06c3791aa5e2b3e6430dbe3b25f12f6a5"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v70-reader.py",
+      "bytes": 14328,
+      "sha256": "1d807c1039723925d6026f79cbdea03094a03ac938c862ccd4834d641a25ac0d"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v70-remake.log.zlib",
+      "bytes": 5584,
+      "sha256": "9956be1727253a50399afcaf32b19beb11e4e40e8ab14f97e2a60016cf361de0"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v70-remake.py",
+      "bytes": 809,
+      "sha256": "62e256de898e57c54b33026f9831984231edabd6eedf699ce954c438f4d493af"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v70-run.py",
+      "bytes": 1820,
+      "sha256": "6cf20bbfd07889fdd3ca504921f7cad9fdb62a8da710a0c62b72a45987fafba6"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v71-452.log.zlib",
+      "bytes": 5766,
+      "sha256": "df0aa3ad743e71b1b202c2f8198c92bad78a936dc19d8a7f6fef9f2d2b070d90"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v71-454.log.zlib",
+      "bytes": 5788,
+      "sha256": "41a4d719e531165c906212bd675ecf1f5722edf90d7550142030f6ecf3678de5"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v71-cleaned.json",
+      "bytes": 410,
+      "sha256": "26a1a868857ff341db6f0c15e287e5d3658fa53f0d7fbc8e71f44f25857061e4"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v71-cleanup-run.py",
+      "bytes": 733,
+      "sha256": "618dc94e1b826099c5a9d2c8e8e075b352b9bbe0c3fcea8d55a013aad1d83ec4"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v71-cleanup.py",
+      "bytes": 1712,
+      "sha256": "86bc0dbef4191abd482bc4e61bd92be393844f38d3a4f1759932771de708afc5"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v71-due.log.zlib",
+      "bytes": 296,
+      "sha256": "eb88db3ab25df92f5ba032495a9fbf8d4984587df01c255bf6d99e94984c34b0"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v71-final.py",
+      "bytes": 826,
+      "sha256": "d5c17a2caec92fc42b9d9c8b7c34f0e8acffc83f28f87812347c4f79bec819f9"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v71-late.log.zlib",
+      "bytes": 7388,
+      "sha256": "6c83661e944d8a8ce2d6f4d44d27d0373c02a47a5613e6956b0de83aa397e86a"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v71-legacy.py",
+      "bytes": 838,
+      "sha256": "cc0eac2dbdae1d08e3c82e76f46d84d4c9531c58daf725f6603477fa0d15ac96"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v71-onset.py",
+      "bytes": 1092,
+      "sha256": "904740135fb4afb639934d8feaf30ebd6e2bfc427b59626dc6dfe12981dc5a5b"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v71-reader.py",
+      "bytes": 14474,
+      "sha256": "37e4024af832ee5bf52eae4567837e5ca39d55c9f59d9283566b12def98e11a4"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v71-return.log.zlib",
+      "bytes": 603,
+      "sha256": "920ee35b0ff7391e5900366fddf1cff2e29583e08c56792ddc7f8ef321bd07de"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v71-run.py",
+      "bytes": 2009,
+      "sha256": "a49e55c85e01510798cbfbf9f01ef6f4ed9cc99537a06914e405a6edd72b7547"
+    }
+  ]
+}
