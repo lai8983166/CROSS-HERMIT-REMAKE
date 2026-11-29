@@ -662,5 +662,30 @@
       }
     ],
     "scope": "Isolated experiment. Both summoners return through action 2 after casting. A smaller draw-count difference alone does not imply closer damage."
+  },
+  "attack_442_animation": {
+    "skin": "job342_v6",
+    "action": 5,
+    "asset": "09e.bin",
+    "asset_sha256": "0ee0cd9baee9dd84fdc1e484a58ede8eb73eb4e83002ba006e7fb831a7674dae",
+    "directions_verified": 8,
+    "hit_flag": 4,
+    "hit_signal_tick": 23,
+    "completion_tick": 41,
+    "observed_starts": [
+      2605,
+      2805
+    ],
+    "computed_packet_clocks": [
+      2628,
+      2828
+    ],
+    "verified_damage_clocks": [
+      2675,
+      2867
+    ],
+    "normal_entry_first_observed_hp_change": 2682,
+    "normal_entry_hp_after": 235,
+    "scope": "Production dispatch tested with original phase entry and pre-impact RNG. Full simulation still diverges before phase entry."
   }
 }

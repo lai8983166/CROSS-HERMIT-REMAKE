@@ -1,7 +1,7 @@
 extends SceneTree
 ## Locally replay the original 442 effect packet from the observed pre-impact RNG state.
 const Campaign := preload("res://sim/school_native_campaign.gd")
-const Inputs := preload("res://sim/school_attack_inputs.gd")
+const Attack := preload("res://sim/school_map44_attack.gd")
 
 const CombatRolls := preload("res://sim/school_native_battle_rng.gd")
 
@@ -25,6 +25,7 @@ func _initialize() -> void:
 	var pending: Dictionary={}
 	var verified:=0
 	var stream:=CombatRolls.new()
+	var attack:=Attack.new()
 	if prior[0]!=0 or prior[22]!=0:
 		quit(2)
 		return
@@ -36,6 +37,8 @@ func _initialize() -> void:
 		if stream.state!=row[21]:
 			quit(1)
 			return
+		if row[17]==22 and prior[17]!=22 and row[18]==0:
+			attack.begin(attacker,row[0])
 		if row.slice(23)!=prior.slice(23) and row[23]!=0:
 			var owner:int=(row[23]>>16)&255
 			var receiver:int=row[23]>>24
@@ -46,8 +49,20 @@ func _initialize() -> void:
 			victim.cell=Vector2i(row[1],row[2])
 			var rolls:=CombatRolls.new()
 			rolls.state=prior[21]
-			var damage:=Inputs.damage(battle._packet(attacker),battle._packet(victim),rolls,false)
-			var delay:=10+rolls.randi()%50
+			battle.elapsed=row[0]-1
+			attack.advance(battle,rolls)
+			if not battle.january_strike_impacts.is_empty() or rolls.state!=prior[21]:
+				quit(1)
+				return
+			battle.elapsed=row[0]
+			attack.advance(battle,rolls)
+			var impacts:=battle.january_strike_impacts.filter(func(hit):return hit[2]==victim.instance_id)
+			if impacts.size()!=1 or impacts[0][1]!=attacker.instance_id:
+				quit(1)
+				return
+			var damage:int=impacts[0][3]
+			var delay:int=impacts[0][0]-row[0]
+			battle.january_strike_impacts.clear()
 			if damage!=65536-(row[25]>>16) or delay!=(row[23]&65535):
 				quit(1)
 				return

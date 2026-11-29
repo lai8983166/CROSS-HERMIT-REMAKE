@@ -24,6 +24,8 @@ const January := preload("res://sim/school_january_dungeon.gd")
 var january_active:=false
 var january_native_path:=true
 const Map44Move := preload("res://sim/school_map44_move.gd")
+const Map44Attack := preload("res://sim/school_map44_attack.gd")
+var map44_attack:Map44Attack
 var map44_movement:Map44Move
 var planning_move:=-1
 var planned_move:Dictionary={}
@@ -278,6 +280,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	january_active=january
 	if native_january and handoff.get("native_movement_version",1)>=3:
 		map44_movement=Map44Move.new()
+		if handoff.native_movement_version>=5:map44_attack=Map44Attack.new()
 		if not map44_movement.regions.load_map44():return false
 	if early_id==1:one_mission=OneBattle.new()
 	if early_id==2:two_mission=TwoBattle.new()
@@ -523,6 +526,8 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 	var phase: Dictionary=phases[unit.instance_id]
 	# 477980 only rechecks the target before phase 14h; the started action
 	# proceeds through release and recovery even when its hit defeats the target.
+	if map44_attack and unit.combat.attack_id==442 and unit.side==5:
+		phase.release_frames=ceili(Map44Attack.COMPLETION_TICK/2.0)
 	phase.committed_action=true
 	phase.deadline=frame+maxi(1,ceili(prepare/2.0))
 	phase.recover_frames=maxi(1,ceili(unit.combat.cast_ticks/2.0))
@@ -924,6 +929,7 @@ var january_strike_impacts: Array=[]
 
 
 func _update_aimed_skills() -> void:
+	if map44_attack:map44_attack.advance(self,rng)
 	if not january_strike_impacts.is_empty():preload("res://sim/school_january_strike.gd").advance(self)
 	for id in aimed_skills.keys():
 		var cast: Dictionary=aimed_skills[id]
@@ -1442,6 +1448,9 @@ func _packet(unit: Dictionary) -> Dictionary:
 
 
 func _hit(unit: Dictionary, target: Dictionary) -> void:
+	if map44_attack and unit.combat.attack_id==442 and unit.side==5:
+		map44_attack.begin(unit,elapsed)
+		return
 	if (_normal_healer(unit) and _support_target(target)) or (scene_id in [20,21,22,24,29,31,32,33,41,44,45] and unit.character_id in [393,394,395,398] and unit.side==target.side):
 		if not _admitted(unit,target) or _distance(unit,target)>unit["combat"]["attack_range"]:return
 		# 48AAE0 category 5 allied branch -> 48B1B0 -> 482810 (positive HP).
@@ -1554,4 +1563,6 @@ func ending_snapshot() -> Dictionary:
 
 func close() -> void:
 	map44_movement=null
+	map44_attack=null
+	january_strike_impacts.clear()
 	super.close();january_active=false;january_deep=null;completed_floor_traces.clear();completed_floor_facts.clear();eleven_mission=null;one_mission=null;two_mission=null;native_score.clear();three_held.clear();winter_attack_paths.clear();aimed_skills.clear();poisoned_statues.clear();siege=null;weapon_masks.clear();weapon_distances.clear();dungeon=null;knight_released=false;castle=null;prayer=null;escort_route=null;field_spell.clear();healing_spell.clear();other_field_casts.clear();healing_impacts.clear();recurring_events.clear();rendezvous=false;attack_paths=null;scene_id=0;elapsed=0;departure.clear();scene_scripts.clear();timers.clear();ambushed.clear();spawn_points.clear();ending_sub=-1
