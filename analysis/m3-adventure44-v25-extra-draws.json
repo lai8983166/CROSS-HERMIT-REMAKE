@@ -1,0 +1,78 @@
+{
+  "parent": "m3-adventure44-v25-paired-hits.json",
+  "native_click": 343,
+  "remake_boundary": 342,
+  "scope": "The input falls between the supported boundaries. This diagnostic uses the earlier one.",
+  "columns": [
+    "clock",
+    "native_rng_count",
+    "remake_rng_count",
+    "remake_slot",
+    "remake_cell",
+    "remake_facing",
+    "turn_draw",
+    "extra_blocked_delay_draw"
+  ],
+  "differences": [
+    [
+      2722,
+      1242,
+      1243,
+      139,
+      [
+        67,
+        116
+      ],
+      "NE",
+      1242,
+      1243
+    ],
+    [
+      2762,
+      1243,
+      1245,
+      136,
+      [
+        65,
+        122
+      ],
+      "SW",
+      1244,
+      1245
+    ]
+  ],
+  "aligned_before_first_retry": [
+    2720,
+    1241,
+    1241
+  ],
+  "observed_native_deltas": [
+    [
+      2722,
+      1
+    ],
+    [
+      2762,
+      1
+    ]
+  ],
+  "remake_call_sites": [
+    "4771D0 turn selection",
+    "4771D0 blocked ray delay"
+  ],
+  "other_click_corroboration": {
+    "click": 350,
+    "scope": "native action-state observations from a separate run",
+    "phase2_slots_accepted": [
+      [
+        2736,
+        139
+      ],
+      [
+        2768,
+        136
+      ]
+    ]
+  },
+  "next_check": "Compare facing, tile, immediately adjacent occupancy and native ray acceptance for slots 139 and 136. The first local extra draw also changes the random value used to pick the second ray."
+}
