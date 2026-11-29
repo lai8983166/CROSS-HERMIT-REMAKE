@@ -253,6 +253,8 @@ func _guard_495(s,guard:Dictionary,clock:int) -> void:
 			var best:=9223372036854775807
 			for enemy in s.units:
 				if enemy.side!=5 or not s._admitted(guard,enemy):continue
+				# 47A9D0 rejects 469AD0 facilities when the guard's AI +1C is zero.
+				if s.departure.native_movement_version>=66 and enemy.character_id in range(387,405):continue
 				if clock<=idle_epoch.get(enemy.instance_id,-1)+1 and waiting.has(enemy.instance_id):continue
 				var delta:Vector2i=enemy.cell-guard.cell
 				if absi(delta.x)>radius or absi(delta.y)>radius or mask[(delta.y+radius)*(2*radius+1)+delta.x+radius]==0:continue

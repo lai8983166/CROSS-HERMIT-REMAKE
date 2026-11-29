@@ -1,0 +1,167 @@
+{
+  "parent": "m3-adventure44-v65-occupied-leg.json",
+  "version": 66,
+  "departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "original_return_sha256": "9b5a5c855f32b2f1558c00c7e2a277c950a644eda88db0c2b93e6b0b25e1a8aa",
+  "original_receipt_clock": 452,
+  "guard_filter": {
+    "source": [
+      "47A9D0",
+      "469AD0"
+    ],
+    "native_config_capture": "original-event-v61-44.json frame 5155 (separate lifetime, used only for configuration)",
+    "ai_facilities_enabled_at_245_246": [
+      0,
+      0
+    ],
+    "character_ids_at_192_245_246": [
+      304,
+      395,
+      395
+    ],
+    "source_facility_ids_inclusive": [
+      387,
+      404
+    ],
+    "original_6292_and_remake_target_slot": 192,
+    "original_and_remake_rng_at_7500": [
+      2132,
+      2130
+    ]
+  },
+  "remaining": {
+    "original_first_notification_wave_at_6843": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      154
+    ],
+    "original_next_wave_at_6844": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "remake_students_targeting_189_at_6846": [
+      13,
+      14
+    ],
+    "original_and_remake_hp189_at_6848": [
+      4,
+      70
+    ],
+    "native_students_ai_notification_mode_and_group_filter_bytes_at_13": [
+      1,
+      1
+    ]
+  },
+  "return_comparison": {
+    "fields": 3000,
+    "different": 19,
+    "first_difference": [
+      "result.experience",
+      320592,
+      301337
+    ],
+    "different_fields": [
+      "result.experience",
+      "school.score",
+      "school.item_flags",
+      "member[1].level",
+      "member[1].attributes",
+      "member[1].growth_pools",
+      "member[1].staged_package",
+      "member[1].staged_total",
+      "member[7].attributes",
+      "member[7].growth_pools",
+      "member[7].staged_package",
+      "member[7].staged_total",
+      "member[20].skill_statuses",
+      "member[28].skill_statuses",
+      "member[32].skill_statuses",
+      "member[4].attributes",
+      "member[4].growth_pools",
+      "member[4].staged_package",
+      "member[4].staged_total"
+    ],
+    "original_kills": 14,
+    "remake_kills": 11
+  },
+  "legacy_v65_export_sha256": "692a8defe568de06d2a689877d2d63493a41aa956979a0853ac5ccb7fffeb5c9",
+  "retired": [
+    [
+      "v74-legacy-state.json",
+      119559,
+      "692a8defe568de06d2a689877d2d63493a41aa956979a0853ac5ccb7fffeb5c9"
+    ],
+    [
+      "v74-export.log",
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    [
+      "v74-late.log",
+      38582,
+      "24f67afbfcc8fbb72eb6c6d24ae0ad73846feb174c6514577f5497d8a199ad40"
+    ],
+    [
+      "v74-legacy.log",
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    [
+      "v74-return.log",
+      2329,
+      "a489ad03e2798fd4f140ec1e17ef537db2c76eaeb3b81f54d59ccf03ddc53405"
+    ]
+  ],
+  "local_evidence": [
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-guard-facility-return/january-3-072f3598aa16556ff54be0067e27e8d5da5381776fa03aec57a08c34b91a6e85.chschool",
+      "bytes": 459,
+      "sha256": "072f3598aa16556ff54be0067e27e8d5da5381776fa03aec57a08c34b91a6e85"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-guard-facility-return/state.json",
+      "bytes": 119558,
+      "sha256": "b5cf91ff173391e02799da88eb77471a085d7aa36ae07c04c684996cba1504c5"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v74-final.py",
+      "bytes": 835,
+      "sha256": "3b6598bf8310dc94a9735f0f3253c5dd7aa44d438ce5b7cfe93f43fefa9d02d0"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v74-late.log.zlib",
+      "bytes": 7341,
+      "sha256": "531cc3915834d801d5178ec8ee072dd7bff290e77db7db23e6ed5eb89b84c168"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v74-legacy.py",
+      "bytes": 843,
+      "sha256": "f258df454e3aa4f30a14f7fa498fb0cad792c98f80a2d5a8a93bded270553960"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v74-report.py",
+      "bytes": 2739,
+      "sha256": "5208c979bd5f82085ccb6d44dddbec9bf3baf441d057714461a626761d07e42c"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v74-return.log.zlib",
+      "bytes": 607,
+      "sha256": "5ab588fec7d57287731ee01bf8ef039983c0e45a43d7aa71346bd112a467cf75"
+    }
+  ],
+  "local_bytes": 132382
+}
