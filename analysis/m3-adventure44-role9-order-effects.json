@@ -1,0 +1,249 @@
+{
+  "directory": ".venv-audit/native-worker/m3-new-baseline",
+  "original_departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "original_return_sha256": "156b44aee8ecb995a62e494dac0f8c0e12e2c3636d7e61bcf38d44226963ff04",
+  "input_log_sha256": "fb30486c4ed5794c7e9048ecf69c47adefc2df080b9cac7b42004ad0a237c030",
+  "changed_receipts": [
+    {
+      "trace_command": [
+        1920,
+        3,
+        9,
+        62,
+        111
+      ],
+      "v35": {
+        "accepted": false,
+        "actual_frame": 1920,
+        "elapsed": 3840,
+        "expected_frame": 1920,
+        "sequence": 179
+      },
+      "v36": {
+        "accepted": true,
+        "actual_frame": 1920,
+        "elapsed": 3840,
+        "expected_frame": 1920,
+        "sequence": 179
+      },
+      "original_attempt": {
+        "sequence": 179,
+        "scheduled": 3840,
+        "before": 14610,
+        "error": "Requested student is unavailable"
+      }
+    },
+    {
+      "trace_command": [
+        1980,
+        3,
+        9,
+        57,
+        109
+      ],
+      "v35": {
+        "accepted": false,
+        "actual_frame": 1980,
+        "elapsed": 3960,
+        "expected_frame": 1980,
+        "sequence": 182
+      },
+      "v36": {
+        "accepted": true,
+        "actual_frame": 1980,
+        "elapsed": 3960,
+        "expected_frame": 1980,
+        "sequence": 182
+      },
+      "original_attempt": {
+        "sequence": 182,
+        "scheduled": 3960,
+        "before": 14610,
+        "error": "Requested student is unavailable"
+      }
+    }
+  ],
+  "first_observed_v35_v36_differences": {
+    "rng_count": [
+      3332,
+      1229,
+      1230
+    ],
+    "role9_hp": [
+      3552,
+      100,
+      240
+    ],
+    "summon_targets_slots146_to151": [
+      3450,
+      [
+        -1,
+        -1,
+        9,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        -1,
+        9,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    ]
+  },
+  "counterfactual_returns": {
+    "v35fp-final-482": {
+      "attempts": 482,
+      "accepted": 68,
+      "experience": 280731,
+      "native_experience": 288547,
+      "different": 11,
+      "checked": 3000,
+      "credited": {}
+    },
+    "v36-scan-final-482": {
+      "attempts": 482,
+      "accepted": 70,
+      "experience": 317260,
+      "native_experience": 288547,
+      "different": 31,
+      "checked": 3000,
+      "credited": {
+        "17": 2,
+        "20": 2,
+        "6": 1,
+        "14": 1
+      }
+    },
+    "v36-omit-179": {
+      "attempts": 481,
+      "accepted": 69,
+      "experience": 317260,
+      "native_experience": 288547,
+      "different": 31,
+      "checked": 3000,
+      "credited": {
+        "17": 2,
+        "20": 2,
+        "6": 1,
+        "14": 1
+      }
+    },
+    "v36-omit-182": {
+      "attempts": 481,
+      "accepted": 69,
+      "experience": 280731,
+      "native_experience": 288547,
+      "different": 11,
+      "checked": 3000,
+      "credited": {}
+    },
+    "v36-omit-179-182": {
+      "attempts": 480,
+      "accepted": 68,
+      "experience": 312997,
+      "native_experience": 288547,
+      "different": 25,
+      "checked": 3000,
+      "credited": {
+        "17": 3,
+        "20": 2,
+        "14": 1
+      }
+    }
+  },
+  "files": {
+    "v36-omit-179/export_m3_native_school.log": [
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    "v36-omit-179/january-3-b4b89fd092ee0695b0ebed3291107efb16bce159b8c2395def05fd3292c3e263.chschool": [
+      1508,
+      "b4b89fd092ee0695b0ebed3291107efb16bce159b8c2395def05fd3292c3e263"
+    ],
+    "v36-omit-179/orders.json": [
+      100822,
+      "c896d94f7953dbe8317cf9f28add77fb1bc4eaef1513d4c259ab324d5dc6ba40"
+    ],
+    "v36-omit-179/state.json": [
+      119542,
+      "13924bd26da1301945ea756dba7a35577ac2f49b9e078c79766d78f7bcfab563"
+    ],
+    "v36-omit-179/v36-omit-179.log": [
+      217,
+      "67b0b24ee76cb6f579bedfcd12dc527582abf23a168d7da41c3c28732c7d36f1"
+    ],
+    "v36-omit-179-182/export_m3_native_school.log": [
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    "v36-omit-179-182/january-3-b325fe94f7dcbc8fabd762d14fdc9199dadaf67a6e937a1d10f313b2b58fc245.chschool": [
+      1490,
+      "b325fe94f7dcbc8fabd762d14fdc9199dadaf67a6e937a1d10f313b2b58fc245"
+    ],
+    "v36-omit-179-182/orders.json": [
+      100732,
+      "1cf42a1ca0d699bc690bf899e42ba0dd6d4a60b9454f02c2264a8fc3afd0d515"
+    ],
+    "v36-omit-179-182/state.json": [
+      119543,
+      "cde54b6779a92a679caae4be5d1b744d1edf9d51ba21dff51c3d6c4ffb382a93"
+    ],
+    "v36-omit-179-182/v36-omit-179-182.log": [
+      217,
+      "4b8705565cda453cb874aa55fd2a925fbbc50c1c0d9a30b882afd9e2fabb65b1"
+    ],
+    "v36-omit-179-182.gd": [
+      3821,
+      "e4b24d7ad63317fefcaab864098135823082729aeb011c38bb15c6292ea72a0a"
+    ],
+    "v36-omit-179.gd": [
+      3816,
+      "7bdc4742b0fa5601504abc8b71ac5f5d18f7da1bcc01ac04eca833cd08f36447"
+    ],
+    "v36-omit-182/export_m3_native_school.log": [
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    "v36-omit-182/january-3-fa772cdf70f3242c502ee3adac081ab5ba68908ea5e9f52d09188863c57d7457.chschool": [
+      1508,
+      "fa772cdf70f3242c502ee3adac081ab5ba68908ea5e9f52d09188863c57d7457"
+    ],
+    "v36-omit-182/orders.json": [
+      101384,
+      "6f8a287968b17d5d2c93dae2a2947d1c03d124c6b0f8a92dd24542005810be4a"
+    ],
+    "v36-omit-182/state.json": [
+      119533,
+      "10f4bf2bc21bc3d1b9238cfd48e4d560af92f1dbfc19b4730931bd050233f086"
+    ],
+    "v36-omit-182/v36-omit-182.log": [
+      217,
+      "c9dfdae66e050ef0a86482ba3a881ce2476419d44fa25f18f0c040aa6461d52a"
+    ],
+    "v36-omit-182.gd": [
+      3816,
+      "308cf57012e286a770ecf5e6ec9723ae7e25f42ebb8ffeb73bfef2634bc2b76a"
+    ],
+    "v35-role9.gd": [
+      2618,
+      "4129818f33d0ac8809bd16642657671327ffe291224209fa4852676bface51cc"
+    ],
+    "v35-role9.log.gz": [
+      5947,
+      "e5ad4490b99f066165290e17aa6357ee55be105aff7da0e64ac119dc9d78b2d6"
+    ],
+    "v36-role9.gd": [
+      2618,
+      "9dbf92244ee64f270aa2c94f414db3ee4785dd8e2422ecfe7cfb7d9ff4fa60a4"
+    ],
+    "v36-role9.log.gz": [
+      5937,
+      "9148d2878a8c2ad4679fec3d9206ba71cc6577a727f38a74e61b450f6876ed2f"
+    ]
+  },
+  "role9_first_v35_zero_hp": 3800
+}
