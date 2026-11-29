@@ -207,6 +207,9 @@ func advance(s) -> void:
 					# The blocked-ray branch draws a delay then clears its timer.
 					rolls.randi()
 					due[id]=clock+182
+					# Action 23 phase 1 waits for the retry without calling 47A920.
+					if s.departure.native_movement_version>=52 and FIRST_WAVE_PERIODS.has(id) and next_search.has(id):
+						next_search[id]+=182
 			if not waiting.has(id):continue
 			var unit:Dictionary=s.find_unit(id)
 			if unit.is_empty() or unit.source_state!=1 or unit.limits.hp<=0:

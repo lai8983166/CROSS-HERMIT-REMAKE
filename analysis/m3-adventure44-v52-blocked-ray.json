@@ -1,0 +1,63 @@
+{
+  "parent": "m3-adventure44-v51-patrol-clock.json",
+  "native_phase1_timer_branch": "4773D3..4773E7 exits directly to 477658; search call 477494 is on the movement branch",
+  "comparison": {
+    "rng_conditioned_at": [
+      3598,
+      3690
+    ],
+    "interval": [
+      3700,
+      3820
+    ],
+    "step": 2,
+    "slots": [
+      187,
+      188,
+      189,
+      190,
+      191,
+      192
+    ],
+    "fields": [
+      "cell_x",
+      "cell_y",
+      "target_role"
+    ],
+    "samples": 366,
+    "first_mismatch_by_slot": {
+      "191": [
+        3760,
+        [
+          90,
+          10,
+          -1
+        ],
+        [
+          90,
+          10,
+          11
+        ]
+      ],
+      "189": [
+        3766,
+        [
+          92,
+          12,
+          -1
+        ],
+        [
+          92,
+          12,
+          11
+        ]
+      ]
+    },
+    "mismatch_order": [
+      "clock",
+      "remake",
+      "original"
+    ]
+  },
+  "natural_parity_verified": false
+}
