@@ -617,6 +617,9 @@ func _attack_path(unit: Dictionary, target: Dictionary) -> Array[Vector2i]:
 		# Action 6 phase 12 shares the patrol's 476680 movement and rest cycle.
 		var order:=map44_movement.plan(self,unit,goal,_blocked(id))
 		if order.is_empty():return []
+		if wave_chase and departure.native_movement_version>=62:
+			# Action 6 selects its first local route after the entry delay.
+			order.transitions[0]=map44_movement.regions.goals(unit.cell,goal,unit.movement_type,catalog.passability[unit.movement_type])
 		order.merge({"pursuit":target.instance_id,"period":opening_patrol.periods[id],"walked":0,"rest":0})
 		if unit.has("chase_delay"):
 			order.delay=unit.chase_delay
