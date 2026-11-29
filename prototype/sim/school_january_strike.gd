@@ -36,4 +36,8 @@ static func advance(s) -> void:
 		if s.elapsed<impact[0]:continue
 		s.january_strike_impacts.erase(impact)
 		var target:Dictionary=s.find_unit(impact[2])
-		if target.source_state==1 and target.limits.hp>0:s._statue_damage(s.find_unit(impact[1]),target,impact[3])
+		if target.is_empty() or target.source_state!=1 or target.limits.hp<=0:continue
+		var caster:Dictionary=s.find_unit(impact[1])
+		s._statue_damage(caster,target,impact[3])
+		if impact.size()==5 and impact[4]==3 and target.limits.hp>0 and s.departure.get("native_movement_version",0)>=7:
+			s.map44_attack.interrupt(s,caster,target,impact[0])

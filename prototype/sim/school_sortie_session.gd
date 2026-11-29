@@ -931,6 +931,7 @@ var january_strike_impacts: Array=[]
 func _update_aimed_skills() -> void:
 	if map44_attack:map44_attack.advance(self,rng)
 	if not january_strike_impacts.is_empty():preload("res://sim/school_january_strike.gd").advance(self)
+	if map44_attack and not map44_attack.reactions.is_empty():map44_attack.advance_reactions(self)
 	for id in aimed_skills.keys():
 		var cast: Dictionary=aimed_skills[id]
 		var caster:=find_unit(id)
@@ -1074,6 +1075,7 @@ func command_move(id: int, cell: Vector2i) -> bool:
 	planning_move=id
 	planned_move={}
 	var accepted:=super.command_move(id,cell)
+	if accepted and map44_attack and map44_attack.reactions.has(id):map44_attack.reactions[id].goal=cell
 	if accepted and not planned_move.is_empty():map44_movement.orders[id]=planned_move
 	planning_move=-1
 	planned_move={}
@@ -1092,12 +1094,16 @@ func _advance_manual_move(unit:Dictionary) -> bool:
 
 func command_attack(id: int, target: int) -> bool:
 	if field_spell.get("caster",-1)==id or healing_spell.get("caster",-1)==id or aimed_skills.has(id) or other_field_casts.has(id):return false
-	return super.command_attack(id,target)
+	var accepted:=super.command_attack(id,target)
+	if accepted and map44_attack and map44_attack.reactions.has(id):map44_attack.reactions[id].goal=Vector2i(-1,-1)
+	return accepted
 
 
 func stop(id: int) -> bool:
 	if field_spell.get("caster",-1)==id or healing_spell.get("caster",-1)==id or aimed_skills.has(id) or other_field_casts.has(id):return false
-	return super.stop(id)
+	var accepted:=super.stop(id)
+	if accepted and map44_attack and map44_attack.reactions.has(id):map44_attack.reactions[id].goal=Vector2i(-1,-1)
+	return accepted
 
 
 func _repeat_seven_group() -> void:

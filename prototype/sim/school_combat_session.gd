@@ -350,6 +350,7 @@ func tick() -> void:
 	if remaining_ticks > 0: remaining_ticks = maxi(0,remaining_ticks-2)
 	# Local targeting decisions. Source immobile actors never become chasing units.
 	for unit in units:
+		if unit.get("heavy_hit_active",false):continue
 		if unit["limits"]["hp"] <= 0 or (not unit["controllable"] and unit["category"] != 5): continue
 		if unit.get("summon_phase","") != "": continue
 		var identity := unit_key(unit)

@@ -182,6 +182,7 @@ func tick() -> void:
 	frame += 1
 	var interval: int = catalog["interaction"]["move_interval"]
 	for unit in units:
+		if unit.get("heavy_hit_active",false):continue
 		if unit["path"].is_empty():
 			if frame-unit["move_started_frame"] >= interval: _visual(unit,"idle")
 			continue

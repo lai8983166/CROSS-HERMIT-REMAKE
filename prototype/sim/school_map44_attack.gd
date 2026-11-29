@@ -5,6 +5,54 @@ const Inputs := preload("res://sim/school_attack_inputs.gd")
 const HIT_TICK := 23
 const COMPLETION_TICK := 41
 var releases: Array = []
+const Motion := preload("res://sim/school_heavy_hit_motion.gd")
+var reactions := {}
+
+func _fixed_position(unit:Dictionary) -> Vector2i:
+	var center:Vector2i=(unit.cell*Vector2i(32,16)+Vector2i(16,8))*65536
+	var fixed:Vector2i=unit.get("native_pixel_fp",center)
+	return fixed if fixed/65536/Vector2i(32,16)==unit.cell else center
+
+func interrupt(s, caster:Dictionary, unit:Dictionary, clock:int) -> void:
+	var id:int=unit.instance_id
+	var goal:Vector2i=reactions.get(id,{}).get("goal",Vector2i(-1,-1))
+	if s.map44_movement.orders.has(id):goal=unit.destination
+	unit.native_pixel_fp=_fixed_position(unit)
+	s.map44_movement.orders.erase(id)
+	unit.path.clear()
+	s.phases.erase(id)
+	unit.heavy_hit_active=true
+	reactions[id]={"begin":clock,"last":0,"goal":goal,"caster":caster.instance_id}
+
+func advance_reactions(s) -> void:
+	for id in reactions.keys():
+		var state:Dictionary=reactions[id]
+		var unit:Dictionary=s.find_unit(id)
+		if unit.is_empty() or unit.limits.hp<=0:
+			unit.erase("heavy_hit_active")
+			reactions.erase(id)
+			continue
+		var age:int=s.elapsed-state.begin
+		var caster:Dictionary=s.find_unit(state.caster)
+		if not caster.is_empty():
+			var source:=_fixed_position(caster)
+			for timer in range(maxi(1,state.last),mini(age,Motion.STEPS.size())):
+				var candidate:=Motion.next_position(unit.native_pixel_fp,source,timer)
+				var cell:=candidate/65536/Vector2i(32,16)
+				if cell.x>=1 and cell.y>=1 and s.walkable(cell,unit.movement_type) and not s._blocked(id).has(cell):
+					unit.from_cell=unit.cell
+					unit.cell=cell
+					unit.native_pixel_fp=candidate
+		state.last=age
+		if age<92:continue
+		unit.erase("heavy_hit_active")
+		reactions.erase(id)
+		if state.goal==Vector2i(-1,-1) or unit.cell==state.goal:continue
+		var order:Dictionary=s.map44_movement.plan(s,unit,state.goal,s._blocked(id))
+		if not order.is_empty():
+			unit.path=order.path
+			unit.destination=state.goal
+			s.map44_movement.orders[id]=order
 
 func begin(unit: Dictionary, clock: int) -> void:
 	releases.append({"caster":unit.instance_id,"clock":clock+HIT_TICK})
