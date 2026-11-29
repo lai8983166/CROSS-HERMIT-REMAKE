@@ -628,5 +628,39 @@
     "candidate_impact_clock": 2652,
     "original_impact_clock": 2675,
     "scope": "Isolated candidate. Six slot/cell pairs match on the first comparable even clock. Subsequent AI, damage timing and RNG consumption diverge."
+  },
+  "post_summon_idle": {
+    "original_slot_247_wait_ended": 1511,
+    "original_slot_248_wait_ended": 1508,
+    "before_fix_first_damage_draw": 1130,
+    "after_fix_first_damage_draw": 1160,
+    "original_first_damage_draw": 1199,
+    "candidate_first_damage_clock": 2628,
+    "original_first_damage_clock": 2675,
+    "candidate_hp": 196,
+    "original_hp": 164,
+    "checkpoints": [
+      {
+        "clock": 1500,
+        "original_draws": 908,
+        "candidate_draws": 894
+      },
+      {
+        "clock": 1538,
+        "original_draws": 927,
+        "candidate_draws": 909
+      },
+      {
+        "clock": 1600,
+        "original_draws": 1158,
+        "candidate_draws": 1143
+      },
+      {
+        "clock": 2600,
+        "original_draws": 1197,
+        "candidate_draws": 1159
+      }
+    ],
+    "scope": "Isolated experiment. Both summoners return through action 2 after casting. A smaller draw-count difference alone does not imply closer damage."
   }
 }
