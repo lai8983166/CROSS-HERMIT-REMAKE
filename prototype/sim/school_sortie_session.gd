@@ -568,6 +568,8 @@ func _january_range_path(unit: Dictionary,goal: Vector2i,reach: int,mask: Packed
 
 
 func _attack_path(unit: Dictionary, target: Dictionary) -> Array[Vector2i]:
+	# Original action 6 phase 18 holds position for MAP44 summon record +9F = 2.
+	if opening_patrol and departure.native_movement_version>=21 and unit.character_id==324:return []
 	var reach: int=unit.combat.attack_range
 	var mask := weapon_masks[reach] if (january_active or scene_id in [1,2,3,11,15,16,20,21,22,24,29,31,32,33,35,41,44,45]) and reach<weapon_masks.size() else PackedByteArray()
 	if _uses_projected_movement():return _january_range_path(unit,target.cell,reach,mask)
@@ -616,6 +618,7 @@ func advance_opening(confirmed := false) -> bool:
 
 func _guard_target(unit: Dictionary) -> int:
 	if opening_patrol and departure.native_movement_version>=15 and unit.side==5 and opening_patrol.waits_after_target_loss(self,unit):return -1
+	if opening_patrol and departure.native_movement_version>=21 and unit.character_id==324:return opening_patrol.summon_target(self,unit)
 	if opening_patrol and departure.native_movement_version>=16 and Map44Patrol.PERIODS.has(unit.instance_id):
 		return opening_patrol.guard_target(self,unit)
 	if opening_patrol and departure.native_movement_version>=9 and unit.side==5 and unit.combat.attack_id==442 and unit.instance_id in opening_patrol.ordered:
@@ -1432,6 +1435,8 @@ func _native_map44_targeting() -> bool:
 
 
 func _admitted(unit: Dictionary, target: Dictionary) -> bool:
+	if opening_patrol and departure.native_movement_version>=21 and unit.get("character_id")==324 and target.get("character_id")==413:
+		return _ending_phase=="active" and unit.side==5 and target.side==0 and unit.source_state==1 and target.source_state==1 and unit.limits.hp>0 and target.limits.hp>0
 	if _native_map44_targeting() and unit.get("character_id")==389 and target.get("character_id")==413:
 		return _ending_phase=="active" and unit.side!=target.side and target.side in [0,5] and unit.source_state==1 and target.source_state==1 and unit.limits.hp>0 and target.limits.hp>0
 	if (january_active or scene_id in Winter.DATES) and unit.get("controllable",false) and not target.is_empty() and unit.side==target.side:

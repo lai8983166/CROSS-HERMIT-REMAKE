@@ -34,6 +34,26 @@ func guard_target(s,unit:Dictionary) -> int:
 	if target>=0:locked[id]=target
 	return target
 
+func summon_target(s,unit:Dictionary) -> int:
+	var id:int=unit.instance_id
+	if waiting.has(id):return -1
+	if not search_due(id,s.elapsed):return unit.target
+	var nearest:=-1
+	var best:=0x7fffffff
+	var origin:Vector2i=s.map44_attack._fixed_position(unit)/65536
+	for target in s.units:
+		if not s._admitted(unit,target):continue
+		var point:Vector2i=s.map44_attack._fixed_position(target)/65536
+		var delta:Vector2i=(origin-point).abs()
+		var distance:=delta.x+delta.y
+		if distance<best:
+			best=distance
+			nearest=target.instance_id
+	# 47B210 accepts the first target freely. AI byte +13h is 50 for these summons.
+	if nearest>=0 and unit.target>=0 and nearest!=unit.target:
+		if s.rng.randi()%100>=50:return unit.target
+	return nearest
+
 func waits_after_target_loss(s,unit:Dictionary) -> bool:
 	var id:int=unit.instance_id
 	if lost_target_idle.has(id):return true
@@ -104,6 +124,7 @@ func advance(s) -> void:
 			if age>threshold:
 				waiting.erase(id)
 				if unit.life_kind==2:summon_idle_from[id]=clock+2
+				if s.departure.native_movement_version>=21 and unit.character_id==324:next_search[id]=clock+1+SEARCH_PERIOD
 				if unit.side==5 and unit.combat.attack_id in [442,489]:next_search[id]=clock+1+SEARCH_PERIOD
 				if s.departure.native_movement_version>=16 and PERIODS.has(id):next_search[id]=clock+3+SEARCH_PERIOD
 				if lost_target_idle.has(id):
