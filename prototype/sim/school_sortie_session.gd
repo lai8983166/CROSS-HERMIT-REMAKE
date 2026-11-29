@@ -1698,6 +1698,12 @@ func _packet(unit: Dictionary) -> Dictionary:
 func tick() -> void:
 	var before:=elapsed
 	super.tick()
+	if elapsed!=before and opening_patrol and departure.native_movement_version>=76:
+		for id in phases.keys():
+			var phase:Dictionary=phases.get(id,{})
+			if phase.get("signal_hit_clock",-1) in [elapsed-1,elapsed]:
+				phase.erase("signal_hit_clock")
+				_apply_attack_hit(find_unit(id),find_unit(phase.target))
 	if elapsed!=before and map44_attack and not map44_attack.staggers.is_empty():
 		map44_attack.advance_staggers(self)
 
@@ -1719,6 +1725,14 @@ func _hit(unit: Dictionary, target: Dictionary) -> void:
 			return
 		target["limits"]["hp"]=mini(target["limits"]["hp"]+amount,target["limits"]["hp_max"])
 		return
+	if opening_patrol and departure.native_movement_version>=76 and unit.controllable and unit.combat.attack_id==105:
+		# The 53-clock release reaches its damage event 41 clocks after entry.
+		phases[unit.instance_id].signal_hit_clock=elapsed+41
+		return
+	_apply_attack_hit(unit,target)
+
+
+func _apply_attack_hit(unit:Dictionary,target:Dictionary) -> void:
 	super._hit(unit,target)
 	if opening_patrol and departure.native_movement_version>=11 and (unit.combat.attack_id==489 or (departure.native_movement_version>=56 and unit.combat.attack_id==495) or phases.get(unit.instance_id,{}).get("notified_attack",false)) and not events.is_empty():
 		var event:Dictionary=events.back()
