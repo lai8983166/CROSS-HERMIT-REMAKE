@@ -17,6 +17,7 @@ var ordered:Array=[]
 var waiting:Dictionary={}
 var lost_target_idle:Dictionary={}
 var due:Dictionary={}
+var started_rays:Dictionary={}
 var idle_epoch:Dictionary={}
 var summon_idle_from:Dictionary={}
 var next_search:Dictionary={}
@@ -106,6 +107,9 @@ func advance(s) -> void:
 					var path:=Move.Fine.raster(mover.cell,goal)
 					s.map44_movement.orders[id]={"path":path,"length":path.size(),"switches":{},"delay":3,
 						"period":PERIODS[id],"walked":0,"rest":0}
+					if s.departure.native_movement_version>=22:
+						if started_rays.has(id):s.map44_movement.orders[id].delay=clock-s.elapsed+1
+						started_rays[id]=true
 					if s.departure.native_movement_version>=18:s.map44_movement.orders[id].patrol_facing=direction
 					mover.path=path
 					mover.destination=goal
@@ -124,7 +128,8 @@ func advance(s) -> void:
 			if age>threshold:
 				waiting.erase(id)
 				if unit.life_kind==2:summon_idle_from[id]=clock+2
-				if s.departure.native_movement_version>=21 and unit.character_id==324:next_search[id]=clock+1+SEARCH_PERIOD
+				if s.departure.native_movement_version>=21 and unit.character_id==324:
+					next_search[id]=clock+(2 if s.departure.native_movement_version>=22 else 1)+SEARCH_PERIOD
 				if unit.side==5 and unit.combat.attack_id in [442,489]:next_search[id]=clock+1+SEARCH_PERIOD
 				if s.departure.native_movement_version>=16 and PERIODS.has(id):next_search[id]=clock+3+SEARCH_PERIOD
 				if lost_target_idle.has(id):
@@ -175,7 +180,7 @@ func update_summoner(s,boss:Dictionary,group:int,limit:int,interval:int) -> void
 					if s._activate(id,boss.cell,s._summon_view(boss),occupied):
 						available-=1
 						# Job 324 appearance action 18 lasts 64 ticks before idle entry.
-						_wait_again(id,clock+67)
+						_wait_again(id,clock+(66 if s.departure.native_movement_version>=22 else 67))
 				boss.summon_phase=""
 				s._visual(boss,"idle")
 				summon_idle_from.erase(boss.instance_id)

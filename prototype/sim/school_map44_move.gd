@@ -75,6 +75,13 @@ func advance(s,unit:Dictionary) -> bool:
 			unit.path=order.path
 			continue
 		var remaining:=next*TILE+TILE/2-fixed/65536
+		if s.departure.native_movement_version>=22 and order.has("period") and unit.path.size()==1 and unit.cell==next and absi(remaining.x)<=2 and absi(remaining.y)<=2:
+			# The terminal movement phase exits before applying another pixel step.
+			unit.path.pop_front()
+			orders.erase(id)
+			unit.native_pixel_fp=fixed
+			if unit.target<0:s.opening_patrol.due[id]=s.elapsed-1+count+2
+			return true
 		var mode:int=0 if unit.movement_type==4 else unit.movement_type
 		var rate:int=s.January.terrain_rates[s.catalog.cells[unit.cell.y*s.field_width+unit.cell.x][0]][mode]
 		var speed:float=unit.combat.movement_rate*(rate if rate else 50)/10000.0
@@ -101,7 +108,8 @@ func advance(s,unit:Dictionary) -> bool:
 		if facing!=Vector2i.ZERO:
 			unit.facing=("S" if facing.y>0 else "N" if facing.y<0 else "")+("E" if facing.x>0 else "W" if facing.x<0 else "")
 			s._visual(unit,"move")
-		if unit.cell==next and (unit.path.size()>1 or (absi(remaining.x)<=2 and absi(remaining.y)<=2)):
+		var legacy_end:bool=s.departure.native_movement_version<22 or not order.has("period")
+		if unit.cell==next and (unit.path.size()>1 or (legacy_end and absi(remaining.x)<=2 and absi(remaining.y)<=2)):
 			unit.path.pop_front()
 			order.delay=1+int(order.switches.get(order.length-unit.path.size(),0))
 	unit.native_pixel_fp=fixed
