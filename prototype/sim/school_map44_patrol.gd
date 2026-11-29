@@ -39,8 +39,14 @@ func waits_after_target_loss(s,unit:Dictionary) -> bool:
 	if lost_target_idle.has(id):return true
 	if unit.target<0:return false
 	var previous:Dictionary=s.find_unit(unit.target)
-	if not previous.is_empty() and previous.source_state==1 and previous.limits.hp>0:return false
+	if not previous.is_empty() and previous.source_state==1 and previous.limits.hp>0:
+		if s.departure.native_movement_version<19 or not PERIODS.has(id):return false
+		# 477980 rechecks the chasing actor's sight mask through 47C210.
+		var radius:int=s.reserves[id].vision
+		var delta:Vector2i=(previous.cell-unit.cell).abs()
+		if delta.x<=radius and delta.y<=radius and s.weapon_masks[radius][(radius+delta.y)*(2*radius+1)+radius+delta.x]!=0:return false
 	locked.erase(id)
+	if s.departure.native_movement_version>=19:due.erase(id)
 	lost_target_idle[id]=true
 	_wait_again(id,s.elapsed)
 	unit.path=[]
@@ -100,7 +106,9 @@ func advance(s) -> void:
 				if unit.life_kind==2:summon_idle_from[id]=clock+2
 				if unit.side==5 and unit.combat.attack_id in [442,489]:next_search[id]=clock+1+SEARCH_PERIOD
 				if s.departure.native_movement_version>=16 and PERIODS.has(id):next_search[id]=clock+3+SEARCH_PERIOD
-				if lost_target_idle.has(id):lost_target_idle.erase(id)
+				if lost_target_idle.has(id):
+					lost_target_idle.erase(id)
+					if s.departure.native_movement_version>=19 and PERIODS.has(id):due[id]=clock+2
 				elif PERIODS.has(id):due[id]=clock+2
 
 func _wait_again(id:int,epoch:int) -> void:
