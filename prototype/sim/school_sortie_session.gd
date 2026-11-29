@@ -683,7 +683,13 @@ func _guard_target(unit: Dictionary) -> int:
 		return target
 	if opening_patrol and departure.native_movement_version>=21 and unit.character_id==324:return opening_patrol.summon_target(self,unit)
 	if opening_patrol and departure.native_movement_version>=16 and Map44Patrol.PERIODS.has(unit.instance_id):
-		return opening_patrol.guard_target(self,unit)
+		var scan:int=opening_patrol.next_search.get(unit.instance_id,elapsed)
+		var target:int=opening_patrol.guard_target(self,unit)
+		if departure.native_movement_version>=63 and target>=0 and unit.target<0:
+			# Action 23 leaves the current patrol rest as soon as it requests action 6.
+			unit.path=[]
+			unit.chase_delay=7-posmod(elapsed-scan,Map44Patrol.SEARCH_PERIOD)
+		return target
 	if opening_patrol and departure.native_movement_version>=9 and unit.side==5 and unit.combat.attack_id==442 and unit.instance_id in opening_patrol.ordered:
 		return opening_patrol.guard_target(self,unit)
 	if _uses_projected_movement() and not _native_map44_targeting():return January.guard_target(self,unit)
