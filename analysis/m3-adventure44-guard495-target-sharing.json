@@ -1,0 +1,116 @@
+{
+  "parent": "m3-adventure44-v55-wave-chase.json",
+  "dispatch": 452,
+  "source_sha256": {
+    "original-actions-v56-44.json": "42fd61c2a7777d3a2fb4df77b883ae8bb793c1a3f3944327b444493194a38454",
+    "sight-opening-44.json": "a8a7945a6904cdbcb53712f8b160ce03de258ffa99c9fe1ed7354093f8064671"
+  },
+  "job": 395,
+  "attack": 495,
+  "attack_category": 5,
+  "observed_side": 0,
+  "vision_radius": 11,
+  "attack_range": 13,
+  "native_candidate_costs_inside_vision": {
+    "245": [],
+    "246": [
+      [
+        189,
+        400
+      ],
+      [
+        190,
+        384
+      ],
+      [
+        191,
+        368
+      ]
+    ]
+  },
+  "native_candidate_costs_inside_attack_range": {
+    "245": [
+      [
+        187,
+        352
+      ],
+      [
+        189,
+        304
+      ],
+      [
+        190,
+        288
+      ],
+      [
+        191,
+        272
+      ]
+    ]
+  },
+  "cost_unit": "L1 distance in pixels at spawn centers",
+  "native_requests": [
+    [
+      3663,
+      246,
+      191
+    ],
+    [
+      3664,
+      245,
+      191
+    ]
+  ],
+  "code_paths": {
+    "47A920": "attempts healing scan 47AC80 before ordinary 47A9D0; calls 47B2C0 on a successful ordinary scan",
+    "47B340": "recipient loop calls 492E20 to assign work+4FC the shared target slot"
+  },
+  "inference": "246 can see 191; 245 can receive an ally target and attack from outside its own sight mask. The receipt does not sample +4FC directly.",
+  "native_hp_191": [
+    [
+      3662,
+      138
+    ],
+    [
+      3668,
+      118
+    ]
+  ],
+  "diagnostic_extra_draw_numbers": [
+    1692,
+    1693,
+    1700,
+    1701
+  ],
+  "diagnostic_slot191_columns": [
+    "clock",
+    "rng count",
+    "cell x",
+    "cell y",
+    "target role"
+  ],
+  "diagnostic_slot191": [
+    [
+      3690,
+      1841,
+      90,
+      11,
+      -1
+    ],
+    [
+      3742,
+      1911,
+      90,
+      10,
+      -1
+    ],
+    [
+      3758,
+      1915,
+      90,
+      10,
+      11
+    ]
+  ],
+  "scope": "Natural input and RNG until 3662, then four extra draws in a temporary diagnostic RNG. No guard attack, HP write or campaign acceptance claimed."
+}
