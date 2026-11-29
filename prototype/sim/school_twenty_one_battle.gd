@@ -136,6 +136,11 @@ func _advance_units(s) -> void:
 			if not closest.is_empty():
 				u.target=closest.instance_id
 				s._start_attack(u,closest)
+				if s.scene_id==44 and s.departure.get("native_movement_version",0)>=13 and u.combat.attack_id==489 and s.opening_patrol.next_search.has(u.instance_id):
+					# Original 389 returns to its search loop three native clocks later
+					# after a completed acquisition. Keep odd clocks between Godot ticks.
+					s.opening_patrol.next_search[u.instance_id]+=3 if u.has("native_turret_rearmed") else 2
+					u.native_turret_rearmed=true
 
 
 func _wave(s) -> void:
