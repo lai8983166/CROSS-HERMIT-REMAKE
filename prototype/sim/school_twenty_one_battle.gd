@@ -128,6 +128,7 @@ func _advance_units(s) -> void:
 				nearby[u.instance_id]=s.units.filter(func(t):var offset: Vector2i=(t.cell-u.cell).abs();return offset.x<=reach and offset.y<=reach)
 			for target in nearby[u.instance_id]:
 				var d: Vector2i=(target.cell-u.cell).abs()
+				if s.scene_id==44 and s.departure.get("native_movement_version",0)>=56 and u.combat.attack_id==495 and target.side!=u.side:continue
 				if d.x>=best or d.y>=best or not s._admitted(u,target):continue
 				var distance: int=s._distance(u,target)
 				if distance<best:

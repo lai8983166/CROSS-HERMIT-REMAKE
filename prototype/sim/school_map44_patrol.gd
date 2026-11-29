@@ -18,6 +18,7 @@ var periods := PERIODS.duplicate()
 var rolls:=Rolls.new()
 var ordered:Array=[]
 var waiting:Dictionary={}
+var shared_targets:Dictionary={}
 var lost_target_idle:Dictionary={}
 var due:Dictionary={}
 var started_rays:Dictionary={}
@@ -162,6 +163,43 @@ func observe_range_entry(s) -> void:
 				range_entry[id]=[target.instance_id,s.elapsed+sub+1]
 				break
 
+# 47A920 scans with the sight mask. 47B2C0 sends a successful target to
+# the nearby allied guard, whose next slot update can consume it (+4FCh).
+func _guard_495(s,guard:Dictionary,clock:int) -> void:
+	var id:int=guard.instance_id
+	if guard.source_state!=1 or guard.limits.hp<=0 or s.phases.has(id) or waiting.has(id):return
+	var target:Dictionary={}
+	if shared_targets.has(id):
+		target=s.find_unit(shared_targets[id])
+		shared_targets.erase(id)
+	elif next_search.has(id) and clock>=next_search[id]:
+		next_search[id]=clock+30
+		var radius:int=s.reserves[id].vision
+		var mask:PackedByteArray=s.weapon_masks[radius]
+		var best:=9223372036854775807
+		for enemy in s.units:
+			if enemy.side!=5 or not s._admitted(guard,enemy):continue
+			if clock<=idle_epoch.get(enemy.instance_id,-1)+1 and waiting.has(enemy.instance_id):continue
+			var delta:Vector2i=enemy.cell-guard.cell
+			if absi(delta.x)>radius or absi(delta.y)>radius or mask[(delta.y+radius)*(2*radius+1)+delta.x+radius]==0:continue
+			var offset:Vector2i=(s.map44_attack._fixed_position(enemy)-s.map44_attack._fixed_position(guard)).abs()
+			var cost:int=offset.x+offset.y
+			if cost<best:
+				best=cost
+				target=enemy
+		if not target.is_empty():
+			for ally_id in [1245,1246]:
+				if ally_id==id:continue
+				var ally:Dictionary=s.find_unit(ally_id)
+				if not ally.is_empty() and ally.side==guard.side and s._distance(guard,ally)<=radius:
+					shared_targets[ally_id]=target.instance_id
+	if target.is_empty() or not s._admitted(guard,target) or s._distance(guard,target)>guard.combat.attack_range:return
+	guard.target=target.instance_id
+	s._start_attack(guard,target)
+	s.phases[id].release_clock=clock+3
+	s.phases[id].deadline=s.frame+3
+	next_search[id]=clock+30
+
 func advance(s) -> void:
 	if s.departure.native_movement_version>=42:observe_range_entry(s)
 	if s.elapsed==0:
@@ -170,10 +208,11 @@ func advance(s) -> void:
 			ordered.append(unit.instance_id)
 			waiting[unit.instance_id]=true
 		ordered.sort()
-	if waiting.is_empty() and due.is_empty() and (s.departure.native_movement_version<23 or s.phases.is_empty()):return
+	if s.departure.native_movement_version<56 and waiting.is_empty() and due.is_empty() and (s.departure.native_movement_version<23 or s.phases.is_empty()):return
 	for clock in range(s.elapsed+1,s.elapsed+3):
 		if clock<=1:continue
 		for id in ordered:
+			if s.departure.native_movement_version>=56 and id in [1245,1246]:_guard_495(s,s.find_unit(id),clock)
 			if s.departure.native_movement_version>=29 and not s.map44_attack.releases.is_empty():
 				s.map44_attack.advance(s,rolls,clock,id)
 			if s.departure.native_movement_version>=23 and s.phases.has(id):
@@ -226,6 +265,7 @@ func advance(s) -> void:
 			if age<=0:continue
 			var threshold:int=60 if unit.side<4 else 30+20*(rolls.randi()%10)
 			if age>threshold:
+				if s.departure.native_movement_version>=56 and unit.combat.attack_id==495:next_search[id]=clock+31
 				waiting.erase(id)
 				if unit.life_kind==2:summon_idle_from[id]=clock+2
 				if s.departure.native_movement_version>=49 and unit.character_id==304:

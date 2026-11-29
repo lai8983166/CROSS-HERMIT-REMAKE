@@ -1599,6 +1599,7 @@ func _admitted(unit: Dictionary, target: Dictionary) -> bool:
 	if scene_id in [20,21,22,24,29,31,32,33,41,44,45] and not unit.is_empty() and not target.is_empty():
 		if unit.character_id in [388,389,393,394,395,399] or (scene_id==45 and unit.character_id in [392,398]):
 			if _ending_phase!="active" or unit.source_state!=1 or target.source_state!=1 or unit.limits.hp<=0 or target.limits.hp<=0:return false
+			if opening_patrol and departure.native_movement_version>=56 and unit.combat.attack_id==495 and unit.side==0 and target.side==5:return true
 			if unit.character_id in [393,394,395,398]:return target.side==unit.side and target.limits.hp*100<91*target.limits.hp_max
 			return target.side in [0,5] and target.side!=unit.side and (target.controllable or target.category==5 or target.character_id==412)
 		if unit.side==5 and unit.category==5 and target.character_id==412:
@@ -1652,7 +1653,7 @@ func _hit(unit: Dictionary, target: Dictionary) -> void:
 		target["limits"]["hp"]=mini(target["limits"]["hp"]+amount,target["limits"]["hp_max"])
 		return
 	super._hit(unit,target)
-	if opening_patrol and departure.native_movement_version>=11 and unit.combat.attack_id==489 and not events.is_empty():
+	if opening_patrol and departure.native_movement_version>=11 and (unit.combat.attack_id==489 or (departure.native_movement_version>=56 and unit.combat.attack_id==495)) and not events.is_empty():
 		var event:Dictionary=events.back()
 		if event.frame==frame and event.attacker==unit.instance_id and event.target==target.instance_id and event.damage>=0:
 			rng.randi() # 482E4F chooses the impact effect variant.
