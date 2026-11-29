@@ -260,7 +260,8 @@ func update_summoner(s,boss:Dictionary,group:int,limit:int,interval:int) -> void
 				boss.summon_phase=""
 				s._visual(boss,"idle")
 				summon_idle_from.erase(boss.instance_id)
-				_wait_again(boss.instance_id,clock+3)
+				# The summoner resumes action 2 and rolls its idle threshold three clocks after placement.
+				_wait_again(boss.instance_id,clock+(1 if s.departure.native_movement_version>=45 else 3))
 
 func _active_count(s,group:int) -> int:
 	var count:=0
