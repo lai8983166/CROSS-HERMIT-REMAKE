@@ -44,6 +44,7 @@ def replay(sample, clocks, roam_entry=False):
     rows = []
     for clock in range(1, clocks+1):
         changes = []
+        roam_inputs = []
         for slot in pending.copy():
             unit = work+slot*0x520
             current, _, request, _ = machine.mem_read(unit+0x290, 4)
@@ -57,6 +58,11 @@ def replay(sample, clocks, roam_entry=False):
             elif current == 23:
                 # Stop at path selection after the original direction draw.
                 invoke(0x4771d0, 0x438ba0, unit)
+                sp = machine.reg_read(UC_X86_REG_ESP)
+                x, y, direction, _, movement, occupied = struct.unpack("<6I", machine.mem_read(sp+4,24))
+                dx, dy = struct.unpack_from("<hh",image,0x1ff95c+direction*4)
+                roam_inputs.append(dict(slot=slot,cell=[x&65535,y&65535],direction=direction,
+                                        step=[dx,dy],movement=movement,occupancy_argument=occupied))
                 pending.remove(slot)
                 continue
             else:
@@ -71,6 +77,8 @@ def replay(sample, clocks, roam_entry=False):
                     pending.remove(slot)
         state, count = struct.unpack("<II", machine.mem_read(ctrl+0x2e70c, 8))
         rows.append({"clock": clock, "rng_state": state, "draws": count, "requests": changes})
+        if roam_inputs:
+            rows[-1]["roam_inputs"] = roam_inputs
     return rows
 
 
