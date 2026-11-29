@@ -4,6 +4,11 @@ const Fine := preload("res://sim/school_january_path.gd")
 const Regions := preload("res://sim/school_region_route.gd")
 const TILE := Vector2i(32,16)
 const SOURCE_PERCENT := 0.009999999776482582 # float at 59AC28
+# 47DEF1 uses 11-degree buckets and selects the diagonal table for 30..60
+# degrees in each quadrant. Both tables contain native keypad directions.
+const AXIAL := [6,6,6,3,3,2,2,2,2,2,2,1,1,4,4,4,4,4,4,7,7,8,8,8,8,8,8,9,9,6,6,6,6,6]
+const DIAGONAL := [6,3,3,3,3,3,3,2,2,1,1,1,1,1,1,4,4,7,7,7,7,7,7,8,8,9,9,9,9,9,9,6,6,6]
+const DIRECTIONS := ["","SW","S","SE","W","","E","NW","N","NE"]
 var regions:=Regions.new()
 var orders:Dictionary={}
 
@@ -28,6 +33,7 @@ func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary) -> Dictionary:
 	var current:Vector2i=unit.cell
 	var path:Array[Vector2i]=[]
 	var switches:Dictionary={}
+	var segment_facings:Dictionary={}
 	for i in goals.size():
 		var segments:Array[Vector2i]=[]
 		# 47D570 tests the direct local segment before invoking the fine search.
@@ -41,13 +47,18 @@ func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary) -> Dictionary:
 			if final_segment and current.distance_squared_to(goals[i])<9:
 				switches[path.size()]=3
 				break
+			if s.departure.get("native_movement_version",0)>=41 and current!=segments[j]:
+				var delta:=segments[j]-current
+				var degrees:=int(fposmod(rad_to_deg(atan2(delta.y,delta.x)),360.0))
+				var table:=DIAGONAL if degrees%90 in range(30,61) else AXIAL
+				segment_facings[path.size()]=DIRECTIONS[table[degrees/11]]
 			for cell in Fine.raster(current,segments[j]):
 				current=cell
 				path.append(cell)
 				if final_segment and cell.distance_squared_to(goals[i])<9:
 					switches[path.size()]=2
 					break
-	return {"path":path,"length":path.size(),"switches":switches,"delay":3}
+	return {"path":path,"length":path.size(),"switches":switches,"segment_facings":segment_facings,"delay":3}
 
 # The native slot loop moves a student before a later summon reads the position.
 # Preview only the clocks up to that search, without consuming the live path.
@@ -136,6 +147,10 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 		var facing:Vector2i=order.get("patrol_facing",step.sign())
 		if facing!=Vector2i.ZERO:
 			unit.facing=("S" if facing.y>0 else "N" if facing.y<0 else "")+("E" if facing.x>0 else "W" if facing.x<0 else "")
+			if order.has("segment_facings"):
+				var index:int=order.length-unit.path.size()
+				if order.segment_facings.has(index):order.segment_facing=order.segment_facings[index]
+				if order.has("segment_facing"):unit.facing=order.segment_facing
 			s._visual(unit,"move")
 		var legacy_end:bool=s.departure.native_movement_version<22 or not order.has("period")
 		if unit.cell==next and (unit.path.size()>1 or (legacy_end and absi(remaining.x)<=2 and absi(remaining.y)<=2)):
