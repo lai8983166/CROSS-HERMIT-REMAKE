@@ -631,6 +631,16 @@ func _attack_path(unit: Dictionary, target: Dictionary) -> Array[Vector2i]:
 		var current:Dictionary=map44_movement.orders.get(id,{})
 		if current.get("pursuit",-1)==target.instance_id and not unit.path.is_empty():
 			return unit.path
+		if unit.has("resume_hit_candidate"):
+			var candidate:=find_unit(unit.resume_hit_candidate)
+			unit.erase("resume_hit_candidate")
+			# 47CC90 validates the attacker's slot and sight mask before 47B210.
+			# These first-wave units have AI +13h = 0, so the draw keeps their target.
+			if not candidate.is_empty() and candidate.controllable and candidate.instance_id!=target.instance_id and _admitted(unit,candidate):
+				var sight:int=reserves[id].vision
+				var delta:Vector2i=(candidate.cell-unit.cell).abs()
+				if delta.x<=sight and delta.y<=sight and weapon_masks[sight][(sight+delta.y)*(2*sight+1)+sight+delta.x]!=0:
+					rng.randi()
 		var goal:Vector2i=target.cell
 		if not wave_chase:
 			var route:=_january_range_path(unit,target.cell,reach,mask)
@@ -1713,6 +1723,11 @@ func _hit(unit: Dictionary, target: Dictionary) -> void:
 	if opening_patrol and departure.native_movement_version>=11 and (unit.combat.attack_id==489 or (departure.native_movement_version>=56 and unit.combat.attack_id==495) or phases.get(unit.instance_id,{}).get("notified_attack",false)) and not events.is_empty():
 		var event:Dictionary=events.back()
 		if event.frame==frame and event.attacker==unit.instance_id and event.target==target.instance_id and event.damage>=0:
+			if departure.native_movement_version>=75 and Map44Patrol.FIRST_WAVE_PERIODS.has(target.instance_id):
+				var hit_clock:int=clampi(phases.get(unit.instance_id,{}).get("notified_release_clock",elapsed),elapsed-1,elapsed)
+				if target.get("candidate_hit_clock",-1)!=hit_clock:
+					target.last_hit_candidate=unit.instance_id
+					target.candidate_hit_clock=hit_clock
 			if departure.native_movement_version>=72 and unit.combat.attack_id==108:
 				var due:int=phases[unit.instance_id].get("notified_release_clock",elapsed)
 				unit.last_release_clock=due if due in [elapsed-1,elapsed] else elapsed

@@ -37,6 +37,9 @@ func advance_staggers(s) -> void:
 						unit.path.clear()
 						s.map44_movement.orders.erase(id)
 						unit.chase_delay=4
+						if s.departure.native_movement_version>=75 and unit.has("last_hit_candidate"):
+							unit.resume_hit_candidate=unit.last_hit_candidate
+							unit.erase("last_hit_candidate")
 					else:order.delay+=4
 			staggers.erase(id)
 
