@@ -517,6 +517,7 @@ static func _attach_personal_actions(skin: Dictionary,unit: Dictionary) -> bool:
 
 
 func _start_attack(unit: Dictionary,target: Dictionary) -> void:
+	if opening_patrol:opening_patrol.locked.erase(unit.instance_id)
 	super._start_attack(unit,target)
 	if not january_active and scene_id not in Winter.DATES:return
 	# 477980 phase 20 gets preparation and recovery from record +32h/+34h.
@@ -607,6 +608,8 @@ func advance_opening(confirmed := false) -> bool:
 
 
 func _guard_target(unit: Dictionary) -> int:
+	if opening_patrol and departure.native_movement_version>=9 and unit.side==5 and unit.combat.attack_id==442 and unit.instance_id in opening_patrol.ordered:
+		return opening_patrol.guard_target(self,unit)
 	if _uses_projected_movement() and not _native_map44_targeting():return January.guard_target(self,unit)
 	if scene_id==11:return eleven_mission.guards.guard_target(self,unit)
 	if scene_id==1 and one_mission.retreating and unit.side==5:return -1

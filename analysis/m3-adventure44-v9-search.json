@@ -1,0 +1,221 @@
+{
+  "version": 9,
+  "inputs": {
+    "original-reaction-44.json": {
+      "bytes": 561408,
+      "sha256": "5875349e8859da9d650145deeae52855f8e66be4789cfb034d56dea92049af6b"
+    },
+    "v9-search.log": {
+      "bytes": 1422,
+      "sha256": "224f617ce74b9632928c740b0159fcefce903ee1d7d89eda18e2fd841f755fa0"
+    },
+    "original-reaction-click-44.json": {
+      "bytes": 1572,
+      "sha256": "48676440039cefd63a37cd95d65a5aa47c527459b323a5b424deb398e05a7fd8"
+    }
+  },
+  "original_hp_changes": [
+    [
+      2675,
+      164
+    ],
+    [
+      2867,
+      56
+    ],
+    [
+      2887,
+      57
+    ],
+    [
+      3062,
+      0
+    ]
+  ],
+  "remake_442_packets": [
+    {
+      "observed": 2640,
+      "impact_due": 2681,
+      "caster": 1134,
+      "actor": 28,
+      "damage": 91,
+      "kind": 2
+    },
+    {
+      "observed": 2824,
+      "impact_due": 2853,
+      "caster": 1134,
+      "actor": 28,
+      "damage": 161,
+      "kind": 3
+    },
+    {
+      "observed": 3004,
+      "impact_due": 3062,
+      "caster": 1134,
+      "actor": 28,
+      "damage": 140,
+      "kind": 3
+    }
+  ],
+  "remake_search_and_phase_changes": [
+    [
+      0,
+      1134,
+      68,
+      117,
+      -1,
+      ""
+    ],
+    [
+      2500,
+      1134,
+      68,
+      117,
+      28,
+      ""
+    ],
+    [
+      2582,
+      1134,
+      68,
+      116,
+      28,
+      ""
+    ],
+    [
+      2616,
+      1134,
+      68,
+      116,
+      28,
+      "attack"
+    ],
+    [
+      2658,
+      1134,
+      68,
+      116,
+      28,
+      "recover"
+    ],
+    [
+      2758,
+      1134,
+      68,
+      116,
+      28,
+      ""
+    ],
+    [
+      2760,
+      1134,
+      68,
+      116,
+      -1,
+      ""
+    ],
+    [
+      2800,
+      1134,
+      68,
+      116,
+      28,
+      "attack"
+    ],
+    [
+      2842,
+      1134,
+      68,
+      116,
+      28,
+      "recover"
+    ],
+    [
+      2942,
+      1134,
+      68,
+      116,
+      28,
+      ""
+    ],
+    [
+      2944,
+      1134,
+      68,
+      116,
+      -1,
+      ""
+    ],
+    [
+      2980,
+      1134,
+      68,
+      116,
+      28,
+      "attack"
+    ],
+    [
+      3022,
+      1134,
+      68,
+      116,
+      28,
+      "recover"
+    ],
+    [
+      3122,
+      1134,
+      68,
+      116,
+      28,
+      ""
+    ],
+    [
+      3124,
+      1134,
+      68,
+      116,
+      -1,
+      ""
+    ]
+  ],
+  "comparison": {
+    "checked_ticks": 2068,
+    "first_difference": {
+      "clock": 916,
+      "original": [
+        77,
+        51,
+        326
+      ],
+      "remake": [
+        77,
+        52,
+        326
+      ]
+    },
+    "first_hp_difference": {
+      "clock": 2676,
+      "original": 164,
+      "remake": 326
+    },
+    "first_sample_at_zero_hp": {
+      "original": 3062,
+      "remake": 3062
+    },
+    "first_sample_below_initial_hp": {
+      "original": 2676,
+      "remake": 2682
+    },
+    "last_equal": 914,
+    "remake_path": [
+      "(63, 59)",
+      "(64, 58)",
+      "(63, 57)",
+      "(64, 56)",
+      "(65, 56)",
+      "(66, 55)"
+    ]
+  }
+}
