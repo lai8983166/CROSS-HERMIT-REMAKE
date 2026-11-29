@@ -116,11 +116,15 @@ func waits_after_target_loss(s,unit:Dictionary) -> bool:
 		if delta.x<=radius and delta.y<=radius and s.weapon_masks[radius][(radius+delta.y)*(2*radius+1)+radius+delta.x]!=0:return false
 	locked.erase(id)
 	if s.departure.native_movement_version>=19:due.erase(id)
+	# A defeated target enters its inactive state on the following battle update.
+	var loss_clock:int=s.elapsed
+	if s.departure.native_movement_version>=47 and not previous.is_empty() and previous.limits.hp==0 and previous.source_state==1:
+		loss_clock+=2
 	if s.departure.native_movement_version>=46 and unit.character_id==324 and next_search.has(id):
 		# 47A920 increments the search counter only while its action calls it.
-		remaining_search[id]=posmod(int(next_search[id])-int(s.elapsed)-1,SEARCH_PERIOD)+1
+		remaining_search[id]=posmod(int(next_search[id])-loss_clock-1,SEARCH_PERIOD)+1
 	lost_target_idle[id]=true
-	_wait_again(id,s.elapsed)
+	_wait_again(id,loss_clock)
 	unit.path=[]
 	unit.destination=Vector2i(-1,-1)
 	s.map44_movement.orders.erase(id)
