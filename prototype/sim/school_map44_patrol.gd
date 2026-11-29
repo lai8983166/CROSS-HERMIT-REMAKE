@@ -87,6 +87,7 @@ func advance(s) -> void:
 				waiting.erase(id)
 				if unit.life_kind==2:summon_idle_from[id]=clock+2
 				if unit.side==5 and unit.combat.attack_id in [442,489]:next_search[id]=clock+1+SEARCH_PERIOD
+				if s.departure.native_movement_version>=16 and PERIODS.has(id):next_search[id]=clock+3+SEARCH_PERIOD
 				if lost_target_idle.has(id):lost_target_idle.erase(id)
 				elif PERIODS.has(id):due[id]=clock+2
 

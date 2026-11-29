@@ -616,6 +616,8 @@ func advance_opening(confirmed := false) -> bool:
 
 func _guard_target(unit: Dictionary) -> int:
 	if opening_patrol and departure.native_movement_version>=15 and unit.side==5 and opening_patrol.waits_after_target_loss(self,unit):return -1
+	if opening_patrol and departure.native_movement_version>=16 and Map44Patrol.PERIODS.has(unit.instance_id):
+		return opening_patrol.guard_target(self,unit)
 	if opening_patrol and departure.native_movement_version>=9 and unit.side==5 and unit.combat.attack_id==442 and unit.instance_id in opening_patrol.ordered:
 		return opening_patrol.guard_target(self,unit)
 	if _uses_projected_movement() and not _native_map44_targeting():return January.guard_target(self,unit)
