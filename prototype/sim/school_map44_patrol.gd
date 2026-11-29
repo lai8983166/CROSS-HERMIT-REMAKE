@@ -120,6 +120,8 @@ func waits_after_target_loss(s,unit:Dictionary) -> bool:
 	var loss_clock:int=s.elapsed
 	if s.departure.native_movement_version>=47 and not previous.is_empty() and previous.limits.hp==0 and previous.source_state==1:
 		loss_clock+=2
+		if s.departure.native_movement_version>=48:
+			loss_clock=clampi(previous.get("defeat_impact_clock",s.elapsed),s.elapsed-1,s.elapsed)+2
 	if s.departure.native_movement_version>=46 and unit.character_id==324 and next_search.has(id):
 		# 47A920 increments the search counter only while its action calls it.
 		remaining_search[id]=posmod(int(next_search[id])-loss_clock-1,SEARCH_PERIOD)+1
