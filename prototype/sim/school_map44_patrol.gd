@@ -12,6 +12,9 @@ const FACINGS := ["","SW","S","SE","W","","E","NW","N","NE"]
 const TURNS := [[0,4,1,2,7,0,3,8,9,6],[0,2,3,6,1,0,9,4,7,8],[0,9,8,7,6,0,4,3,2,1]]
 const STEPS := [Vector2i.ZERO,Vector2i(-1,1),Vector2i.DOWN,Vector2i(1,1),Vector2i.LEFT,
 	Vector2i.ZERO,Vector2i.RIGHT,Vector2i(-1,-1),Vector2i.UP,Vector2i(1,-1)]
+const FIRST_WAVE_PERIODS := {1187:Vector2i(500,45),1188:Vector2i(600,30),1189:Vector2i(500,45),
+	1190:Vector2i(600,30),1191:Vector2i(500,45),1192:Vector2i(600,30)}
+var periods := PERIODS.duplicate()
 var rolls:=Rolls.new()
 var ordered:Array=[]
 var waiting:Dictionary={}
@@ -64,7 +67,7 @@ func guard_target(s,unit:Dictionary) -> int:
 	var target:int=s.siege.guard_target(s,unit)
 	if target>=0:
 		locked[id]=target
-		if s.departure.native_movement_version>=25 and unit.combat.attack_id==442 and not PERIODS.has(id):
+		if s.departure.native_movement_version>=25 and unit.combat.attack_id==442 and not periods.has(id):
 			# The transition from search to action 6 skips one search-counter increment.
 			next_search[id]+=1
 			if s._distance(unit,s.find_unit(target))<=unit.combat.attack_range:
@@ -104,12 +107,12 @@ func waits_after_target_loss(s,unit:Dictionary) -> bool:
 	var previous:Dictionary=s.find_unit(unit.target)
 	# Stationary 442 guards return to action 19 after the victim drops.
 	# Their search phase does not roll the roaming action-2 idle threshold.
-	if s.departure.native_movement_version>=31 and unit.combat.attack_id==442 and not PERIODS.has(id) and id in ordered:
+	if s.departure.native_movement_version>=31 and unit.combat.attack_id==442 and not periods.has(id) and id in ordered:
 		if previous.is_empty() or previous.source_state!=1 or previous.limits.hp<=0:
 			locked.erase(id)
 			return false
 	if not previous.is_empty() and previous.source_state==1 and previous.limits.hp>0:
-		if s.departure.native_movement_version<19 or not PERIODS.has(id):return false
+		if s.departure.native_movement_version<19 or not periods.has(id):return false
 		# 477980 rechecks the chasing actor's sight mask through 47C210.
 		var radius:int=s.reserves[id].vision
 		var delta:Vector2i=(previous.cell-unit.cell).abs()
@@ -145,7 +148,7 @@ func search_due(id:int,elapsed:int) -> bool:
 func observe_range_entry(s) -> void:
 	for id in locked:
 		var guard:Dictionary=s.find_unit(id)
-		if guard.is_empty() or guard.combat.attack_id!=442 or PERIODS.has(id):continue
+		if guard.is_empty() or guard.combat.attack_id!=442 or periods.has(id):continue
 		var target:Dictionary=s.find_unit(locked[id])
 		if target.is_empty() or not target.controllable or not s._admitted(guard,target):continue
 		if s._distance(guard,target)<=guard.combat.attack_range:continue
@@ -192,7 +195,7 @@ func advance(s) -> void:
 				if goal!=mover.cell:
 					var path:=Move.Fine.raster(mover.cell,goal)
 					s.map44_movement.orders[id]={"path":path,"length":path.size(),"switches":{},"delay":3,
-						"period":PERIODS[id],"walked":0,"rest":0}
+						"period":periods[id],"walked":0,"rest":0}
 					if s.departure.native_movement_version>=22:
 						if started_rays.has(id):s.map44_movement.orders[id].delay=clock-s.elapsed+1
 						started_rays[id]=true
@@ -223,8 +226,8 @@ func advance(s) -> void:
 				if s.departure.native_movement_version>=16 and PERIODS.has(id):next_search[id]=clock+3+SEARCH_PERIOD
 				if lost_target_idle.has(id):
 					lost_target_idle.erase(id)
-					if s.departure.native_movement_version>=19 and PERIODS.has(id):due[id]=clock+2
-				elif PERIODS.has(id):due[id]=clock+2
+					if s.departure.native_movement_version>=19 and periods.has(id):due[id]=clock+2
+				elif periods.has(id):due[id]=clock+2
 
 func _wait_again(id:int,epoch:int) -> void:
 	if id not in ordered:

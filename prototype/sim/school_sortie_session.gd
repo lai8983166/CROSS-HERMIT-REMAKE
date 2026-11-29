@@ -784,6 +784,8 @@ func _spawn_group(group: int, center: Vector2i, radius: int, ai_parameter := -1,
 				if _activate(id,center,radius,occupied) and wave_clock>=0 and departure.native_movement_version>=49:
 					var actor:=find_unit(id)
 					if actor.side==5 and actor.character_id==304:
+						if departure.native_movement_version>=50 and Map44Patrol.FIRST_WAVE_PERIODS.has(id):
+							opening_patrol.periods[id]=Map44Patrol.FIRST_WAVE_PERIODS[id]
 						opening_patrol._wait_again(id,wave_clock+60)
 		if ai_parameter>=0:_set_group_ai(group,ai_parameter)
 		return
