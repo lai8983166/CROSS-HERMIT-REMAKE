@@ -28,7 +28,12 @@ func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary) -> Dictionary:
 	var path:Array[Vector2i]=[]
 	var switches:Dictionary={}
 	for i in goals.size():
-		var segments:=Fine.find(terrain,s.field_width,s.field_height,current,goals[i],occupied,true)
+		var segments:Array[Vector2i]=[]
+		# 47D570 tests the direct local segment before invoking the fine search.
+		if s.departure.get("native_movement_version",0)>=10 and Fine._clear(Fine.raster(current,goals[i]),terrain,s.field_width,occupied):
+			segments.append(goals[i])
+		else:
+			segments=Fine.find(terrain,s.field_width,s.field_height,current,goals[i],occupied,true)
 		if segments.is_empty() and current!=goals[i]:return {}
 		for j in segments.size():
 			var final_segment:bool=j==segments.size()-1 and i+1<goals.size()
