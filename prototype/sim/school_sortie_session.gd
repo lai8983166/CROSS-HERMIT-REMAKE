@@ -744,6 +744,26 @@ func _activate(identity: int, center: Vector2i, radius: int,placement:Variant=nu
 
 
 func _spawn_group(group: int, center: Vector2i, radius: int, ai_parameter := -1) -> void:
+	if scene_id==44 and departure.get("native_movement_version",0)>=32:
+		# 47FC60 clears the placement reservations once. 47FE70 visits the
+		# reserve list in work-slot order within each faction (4 through 15).
+		var occupied:Dictionary={}
+		for unit in units:
+			if unit.source_state==1:occupied[unit.cell]=true
+		var slots_by_side:Dictionary={}
+		for id in reserves:
+			var record:=String(reserves[id].record_hex).hex_decode()
+			if record[0x98]!=group:continue
+			var old:=find_unit(id)
+			var side:int=record[0xa4] if old.is_empty() else old.side
+			if not slots_by_side.has(side):slots_by_side[side]=[]
+			slots_by_side[side].append(id)
+		for side in range(4,16):
+			if not slots_by_side.has(side):continue
+			slots_by_side[side].sort()
+			for id in slots_by_side[side]:_activate(id,center,radius,occupied)
+		if ai_parameter>=0:_set_group_ai(group,ai_parameter)
+		return
 	for id in reserves:
 		var raw := String(reserves[id]["record_hex"]).hex_decode()
 		if raw[0x98]==group and not _activate(id,center,radius):

@@ -188,7 +188,46 @@ def first_score_credit(read, ctrl, task):
     raise TimeoutError("No player credit within score observation budget")
 
 
-def observe(pid, scene, game, include_commands=False, at_clock=None, timeout=60, sight=False, track=None, score_credit=False):
+def wave_positions(read, ctrl, task):
+    """Observe group 12 and the credited student without retaining full work tables."""
+    slots = [14,*range(173,179)]
+    last = {}
+    rows = []
+    previous_clock = -1
+    deadline = time.monotonic()+380
+    while time.monotonic()<deadline:
+        if struct.unpack("<I",read(0x7A49F4,4))[0]!=task:
+            raise ValueError("MAP44 ended during wave observation")
+        stamp = read(ctrl+0x2E6F8,4)
+        clock, = struct.unpack("<i",stamp)
+        if previous_clock<0 and clock!=0:
+            raise ValueError("Opening clock missed")
+        if clock!=previous_clock:
+            current = {}
+            for slot in slots:
+                address = ctrl+0xD0C2C+slot*176
+                record = read(address,176)
+                if slot!=14 and record[15]!=1:continue
+                work = read(ctrl+0x80AEC+slot*0x520,0x520)
+                role, = struct.unpack_from("<H",record,2)
+                if role!=(14 if slot==14 else 305) or struct.unpack_from("<I",work,600)[0]!=address:
+                    raise ValueError("Unexpected MAP44 unit identity")
+                hp, = struct.unpack_from("<h",record,0x16)
+                target, = struct.unpack_from("<h",work,0x4ee)
+                current[slot] = [role,hp,record[15],*work[1255:1257],work[0x290],work[0x293],target]
+            if read(ctrl+0x2E6F8,4)!=stamp:continue
+            for slot,row in current.items():
+                if last.get(slot)!=row:rows.append([clock,slot,*row])
+            last,previous_clock=current,clock
+            progress_at=time.monotonic()
+        elif clock>10000 and time.monotonic()-progress_at>8:break
+        if clock>=16000:break
+        time.sleep(.012)
+    if previous_clock<10000:raise ValueError("Wave observation too short")
+    return {"last_clock":previous_clock,"columns":["clock","slot","role","hp","state","x","y","action","phase","target_slot"],"rows":rows}
+
+
+def observe(pid, scene, game, include_commands=False, at_clock=None, timeout=60, sight=False, track=None, score_credit=False, track_wave=False):
     kernel = ctypes.windll.kernel32
     kernel.OpenProcess.restype = wintypes.HANDLE
     handle = kernel.OpenProcess(0x1010, False, pid)
@@ -223,6 +262,8 @@ def observe(pid, scene, game, include_commands=False, at_clock=None, timeout=60,
             return {"scene":scene,"date":list(struct.unpack("<hh",read(0x7A528E,4))),**track_member(read,ctrl,task,*track)}
         if score_credit:
             return {"scene":scene,"date":list(struct.unpack("<hh",read(0x7A528E,4))),**first_score_credit(read,ctrl,task)}
+        if track_wave:
+            return {"scene":scene,"date":list(struct.unpack("<hh",read(0x7A528E,4))),**wave_positions(read,ctrl,task)}
         deadline = time.monotonic() + timeout
         if at_clock is not None:
             while True:
@@ -291,9 +332,11 @@ if __name__=='__main__':
     parser.add_argument("--clock-series",type=int,nargs="+",help="capture party slots at successive command clocks into a new JSONL file")
     parser.add_argument("--track-member",nargs=3,type=int,metavar=("SLOT","ROLE","LAST_CLOCK"))
     parser.add_argument("--first-score-credit",action="store_true",help="capture the first observed MAP44 player credit and preceding HP changes")
+    parser.add_argument("--group12-positions",action="store_true",help="track MAP44 group 12 and student 14 through their combat window")
     args=parser.parse_args()
-    if args.first_score_credit and (args.scene!=44 or not args.departure_sha256 or args.track_member or args.clock_series or args.at_clock is not None or args.commands or args.sight):
-        parser.error("score tracking requires a pinned MAP44 departure and exclusive observation")
+    if args.first_score_credit or args.group12_positions:
+        if args.first_score_credit and args.group12_positions or args.scene!=44 or not args.departure_sha256 or args.track_member or args.clock_series or args.at_clock is not None or args.commands or args.sight:
+            parser.error("wave and score tracking require a pinned MAP44 departure and exclusive observation")
     if args.track_member and (not args.departure_sha256 or args.clock_series or args.at_clock is not None or args.commands or args.sight or not 0<=args.track_member[0]<250 or not 0<args.track_member[2]<=4500):
         parser.error("member tracking requires a pinned departure and a bounded interval")
     if args.clock_series and (args.at_clock is not None or args.sight or args.commands or not args.departure_sha256
@@ -316,10 +359,10 @@ if __name__=='__main__':
                 stream.write(json.dumps(sample,separators=(",",":"))+"\n")
                 stream.flush()
         sys.exit(0)
-    if args.first_score_credit:
-        output=root/'m3-first-credit-44.json'
+    if args.first_score_credit or args.group12_positions:
+        output=root/('m3-first-credit-44.json' if args.first_score_credit else 'm3-group12-positions.json')
         if output.exists():raise FileExistsError(output)
-    sample=observe(args.pid,args.scene,game,args.commands,args.at_clock,sight=args.sight,track=args.track_member,score_credit=args.first_score_credit)
+    sample=observe(args.pid,args.scene,game,args.commands,args.at_clock,sight=args.sight,track=args.track_member,score_credit=args.first_score_credit,track_wave=args.group12_positions)
     if args.departure_sha256:
         sample['exported_school_sha256']=digest
     output.write_text(json.dumps(sample,separators=(',',':')),encoding='utf8')

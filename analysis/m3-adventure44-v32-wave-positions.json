@@ -1,0 +1,195 @@
+{
+  "local_directory": ".venv-audit/native-worker/m3-new-baseline",
+  "source_checks": {
+    "original_image": "588b4288e4c737dc489d2b9bc0652cca85e3d668b1784942ef4b4bda916f1005",
+    "reserve_list": "46E730 builds the slot lists in ascending work order; 47FC60 visits sides 4..15 after clearing placement reservations. 47FE70 traverses the list, tests side/group and requests a placement before queuing appearance."
+  },
+  "single_input_clock": 316,
+  "group12_first_sample": {
+    "173": {
+      "original_clock": 10804,
+      "original_cell": [
+        67,
+        73
+      ],
+      "remake_clock": 13090,
+      "remake_cell": [
+        67,
+        73
+      ]
+    },
+    "174": {
+      "original_clock": 10804,
+      "original_cell": [
+        66,
+        74
+      ],
+      "remake_clock": 13090,
+      "remake_cell": [
+        67,
+        75
+      ]
+    },
+    "175": {
+      "original_clock": 10804,
+      "original_cell": [
+        67,
+        75
+      ],
+      "remake_clock": 13090,
+      "remake_cell": [
+        66,
+        74
+      ]
+    },
+    "176": {
+      "original_clock": 10804,
+      "original_cell": [
+        65,
+        73
+      ],
+      "remake_clock": 13090,
+      "remake_cell": [
+        65,
+        73
+      ]
+    },
+    "177": {
+      "original_clock": 10804,
+      "original_cell": [
+        67,
+        77
+      ],
+      "remake_clock": 13090,
+      "remake_cell": [
+        67,
+        77
+      ]
+    },
+    "178": {
+      "original_clock": 10804,
+      "original_cell": [
+        69,
+        75
+      ],
+      "remake_clock": 13090,
+      "remake_cell": [
+        68,
+        76
+      ]
+    }
+  },
+  "original_last_clock": 16000,
+  "role14": {
+    "original_first_target_clock": 9453,
+    "original_target_slot": 186,
+    "original_cell": [
+      59,
+      60
+    ],
+    "remake_observed_targets": [
+      -1
+    ]
+  },
+  "v31_route_diagnosis": {
+    "clock": 15000,
+    "slot": 178,
+    "target_role": 21,
+    "distance": 12,
+    "range": 7,
+    "movement_rate": 0,
+    "available_route_length": 48
+  },
+  "returns": {
+    "v32-return344": {
+      "native_sha256": "031353a45822b1cf50f195de01851e8a4177341436756cb3163357df2291a570",
+      "checked": 3000,
+      "differences": [
+        "result.experience",
+        "school.score",
+        "school.item_flags",
+        "member[8].skill_statuses",
+        "member[14].level",
+        "member[14].attributes",
+        "member[14].growth_pools",
+        "member[14].staged_package",
+        "member[14].staged_total",
+        "member[14].unlock_flags",
+        "member[32].skill_statuses"
+      ],
+      "experience": [
+        288547,
+        280731
+      ],
+      "state_sha256": "10f4bf2bc21bc3d1b9238cfd48e4d560af92f1dbfc19b4730931bd050233f086",
+      "identical_state_at": "single-return-345-floor/state.json"
+    },
+    "v32-full": {
+      "native_sha256": "156b44aee8ecb995a62e494dac0f8c0e12e2c3636d7e61bcf38d44226963ff04",
+      "checked": 3000,
+      "differences": [
+        "result.experience",
+        "school.score",
+        "school.item_flags",
+        "member[1].skill_statuses",
+        "member[8].skill_statuses",
+        "member[28].skill_statuses",
+        "member[32].attributes",
+        "member[32].growth_pools",
+        "member[32].staged_package",
+        "member[32].staged_total",
+        "member[32].skill_statuses"
+      ],
+      "experience": [
+        288547,
+        280731
+      ],
+      "state_sha256": "10f4bf2bc21bc3d1b9238cfd48e4d560af92f1dbfc19b4730931bd050233f086",
+      "identical_state_at": "single-return-345-floor/state.json",
+      "accepted": 68,
+      "attempted": 482
+    }
+  },
+  "files": {
+    "original-group12-positions.json": {
+      "bytes": 15679,
+      "sha256": "a7bf5d793c36eca8bb2366395f752440c27b452fec8eea22b0b113767ad55824"
+    },
+    "group12-positions-click.json": {
+      "bytes": 1514,
+      "sha256": "ae608f0328deb9b5a75ade22a56623538504202587155429ae516093ea0f4dde"
+    },
+    "v32-wave-positions.log": {
+      "bytes": 1780,
+      "sha256": "5781fcbbbd4a7608c6544e02e00c6056b0640c3cd6c6e1863f4621953c0ee403"
+    },
+    "v32-wave-positions.gd": {
+      "bytes": 2765,
+      "sha256": "a9f77123355c412222c0340792dba847a41c918f2513b70f172ed186f252da64"
+    },
+    "track-group12-positions.py": {
+      "bytes": 697,
+      "sha256": "2674391c1e5be76b99bf7a7db28535fd7a6319409c0154f9d3d1a52bd4018c10"
+    },
+    "v31-slot178-route.gd": {
+      "bytes": 2831,
+      "sha256": "4c7e198d6088e4b056d9ad14d7a4ea401c01f1107dc8f1ac019b0a36b6b65fbe"
+    },
+    "v31-slot178-route.log": {
+      "bytes": 1637,
+      "sha256": "183116c436ac994757579bb89453d73b2b11615563e2313a663b050026a44e06"
+    },
+    "v32-return344/january-3-056424f58e6d829e34980e85523785c81afc44548eb30904f7c5990fc189099f.chschool": {
+      "bytes": 419,
+      "sha256": "056424f58e6d829e34980e85523785c81afc44548eb30904f7c5990fc189099f"
+    },
+    "v32-full/january-3-302f95a889e1a14325daaecfc9e459a493c1c3c6bdaa730f7f896180065a6247.chschool": {
+      "bytes": 1490,
+      "sha256": "302f95a889e1a14325daaecfc9e459a493c1c3c6bdaa730f7f896180065a6247"
+    },
+    "v32-full/orders.json": {
+      "bytes": 101491,
+      "sha256": "9b78918600e3185c9c1e9c7a89de7dad8dd1177ed4ccc581415ecbfc7e5a44ed"
+    }
+  }
+}
