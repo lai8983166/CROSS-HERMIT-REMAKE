@@ -19,6 +19,7 @@ var rolls:=Rolls.new()
 var ordered:Array=[]
 var waiting:Dictionary={}
 var shared_targets:Dictionary={}
+var guard_recovery:Dictionary={}
 var lost_target_idle:Dictionary={}
 var due:Dictionary={}
 var started_rays:Dictionary={}
@@ -167,9 +168,20 @@ func observe_range_entry(s) -> void:
 # the nearby allied guard, whose next slot update can consume it (+4FCh).
 func _guard_495(s,guard:Dictionary,clock:int) -> void:
 	var id:int=guard.instance_id
-	if guard.source_state!=1 or guard.limits.hp<=0 or s.phases.has(id) or waiting.has(id):return
+	if guard.source_state!=1 or guard.limits.hp<=0 or waiting.has(id):return
 	var target:Dictionary={}
-	if shared_targets.has(id):
+	if guard_recovery.has(id):
+		if clock<guard_recovery[id]:return
+		guard_recovery.erase(id)
+		s.phases.erase(id)
+		target=s.find_unit(guard.target)
+		# Phase 24 restarts action 6 while the victim remains in sight.
+		if target.is_empty() or not s._admitted(guard,target) or s._distance(guard,target)>s.reserves[id].vision:
+			guard.target=-1
+			next_search[id]=clock+31
+			return
+	elif s.phases.has(id):return
+	elif shared_targets.has(id):
 		target=s.find_unit(shared_targets[id])
 		shared_targets.erase(id)
 	elif next_search.has(id) and clock>=next_search[id]:
@@ -198,6 +210,10 @@ func _guard_495(s,guard:Dictionary,clock:int) -> void:
 	s._start_attack(guard,target)
 	s.phases[id].release_clock=clock+3
 	s.phases[id].deadline=s.frame+3
+	if s.departure.native_movement_version>=57:
+		# The attack clip takes 59 clocks, then record +34h supplies the recovery.
+		s.phases[id].release_frames=30
+		guard_recovery[id]=clock+3+59+guard.combat.cast_ticks+1
 	next_search[id]=clock+30
 
 func advance(s) -> void:
