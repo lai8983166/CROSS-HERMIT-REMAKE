@@ -8,6 +8,14 @@ import sys
 import time
 
 
+def confirm_tactical_control(snapshot, click, limit):
+    clocks = [snapshot()["elapsed"]]
+    while clocks[-1] == 0 and len(clocks) <= limit:
+        click()
+        clocks.append(snapshot()["elapsed"])
+    return clocks
+
+
 def main():
     root = Path("C:/ChaomofaWorker")
     sys.path[:0] = [str(root), str(root / "project")]
@@ -20,6 +28,9 @@ def main():
     if hashlib.sha256(raw).hexdigest() != sys.argv[2]:
         raise ValueError("Unexpected order list")
     plan = json.loads(raw)
+    confirm_opening = sys.argv[3:] == ["--confirm-opening"]
+    if sys.argv[3:] and not confirm_opening:
+        raise ValueError("Unexpected replay option")
     sha = plan["departure_sha256"]
     if hashlib.sha256((root / "m3-export.sav").read_bytes()).hexdigest() != sha:
         raise ValueError("Original school export differs from the order list")
@@ -47,7 +58,8 @@ def main():
         time.sleep(.30)
     if snapshot()["elapsed"] != 0:
         raise ValueError("Expected original tactical clock zero")
-    output = root / "m3-native44-inputs.jsonl"
+    output = root / ("m3-native44-confirmed-inputs.jsonl" if confirm_opening else "m3-native44-inputs.jsonl")
+    control_checked = False
     with output.open("x",encoding="utf8") as stream:
         for order in plan["orders"]:
             sequence = order["sequence"]
@@ -64,6 +76,17 @@ def main():
                     row["dialogue_click"] = True
                     row["after"] = snapshot()["elapsed"]
                 else:
+                    if confirm_opening and not control_checked:
+                        # The original may still show dialogue after the three trace clicks.
+                        # Preserve every extra confirmation separately from tactical orders.
+                        clocks = confirm_tactical_control(snapshot, click_dialogue, 7)
+                        row["opening_confirmation_clocks"] = clocks
+                        if clocks[-1] == 0:
+                            row["error"] = "Tactical control unavailable after opening confirmations"
+                            stream.write(json.dumps(row,separators=(",",":"))+"\n")
+                            stream.flush()
+                            raise SystemExit(1)
+                        control_checked = True
                     cell = order.get("cell",[0,0])
                     argv = [pid,44,13,2,order["actor_slot"],order["actor_role"],*cell,sha]
                     if "target_slot" in order:
