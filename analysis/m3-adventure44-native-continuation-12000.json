@@ -1,0 +1,155 @@
+{
+  "parent": "m3-adventure44-v71-stagger-replan.json",
+  "scope": "Separate read-only observer capture from a new January load inside the existing guest game PID 9192. Same VM and same process as the prior v71 native probe, not a fresh original process lifetime.",
+  "departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "command": [
+    [
+      452,
+      "0100ff4473cdcdcdcdcdcdcdcdcdcdcd"
+    ]
+  ],
+  "opening_party_equal_to_v60": "19/19 observed slot rows (actions, tile, target, goal, HP); role, MP and caps are covered separately by the parent baseline.",
+  "native_overlap": {
+    "common_sample_clocks": 200,
+    "equal_live_slot_tuples_and_rng": 180,
+    "equal_rng_state_and_count": 200,
+    "first_intra_clock_difference": {
+      "clock": 6810,
+      "new_rng": [
+        1324993804,
+        2091
+      ],
+      "old_rng": [
+        1324993804,
+        2091
+      ],
+      "slots": [
+        "191"
+      ]
+    },
+    "endpoint_7500": true,
+    "scope": "Unpaused captures only check the outer clock before and after reading; samples can straddle slot updates. The two captures are not identical at every common clock."
+  },
+  "native_trace": {
+    "through": 12000,
+    "observed_end_rng_count": 3315,
+    "raw_bytes": 219494,
+    "raw_sha256": "796ffdec7462d42b5a319a1d2278f07da0a36cb8517f700836426beaae9dd217",
+    "packed_sha256": "91b9db603dbbf9ef48201cc6b94c768c01888e91b6e6f5df54c204e5eeab575d"
+  },
+  "remake_v71": {
+    "first_sampled_rng_difference_after_7500": [
+      7522,
+      7522,
+      2132,
+      2133
+    ],
+    "first_sampled_hp_difference_after_7500": [
+      7538,
+      7533,
+      [
+        [
+          "191",
+          138,
+          85
+        ]
+      ]
+    ],
+    "original_slot5_then_later_students_notify": 7540,
+    "remake_equivalent_group": 7536,
+    "original_slots15_16_154_release": 7543,
+    "native_hp191_at_7544": 63,
+    "remake_hp191_at_7544": 58
+  },
+  "retired": [
+    [
+      "original-actions-v80-44.json",
+      219494,
+      "796ffdec7462d42b5a319a1d2278f07da0a36cb8517f700836426beaae9dd217"
+    ],
+    [
+      "v80-compare.log",
+      662,
+      "a2b504dc9c184a031b1fe3078404058afa51b97a37508985c27bf2c03a01290c"
+    ],
+    [
+      "v80-remake188.log",
+      13600,
+      "b50be2a0a42906508eb25fadac456c2641ae7539b31fbaf598f5d9ef2159cc1c"
+    ],
+    [
+      "v80-run.log",
+      257,
+      "4577e91df661f0a72f689967bd7cc76d6dbb692928c41649e871567781be02cd"
+    ]
+  ],
+  "local_evidence": [
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/original-actions-v80-44.json.zlib",
+      "bytes": 33866,
+      "sha256": "91b9db603dbbf9ef48201cc6b94c768c01888e91b6e6f5df54c204e5eeab575d"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/original-actions-v80-click-44.json",
+      "bytes": 1572,
+      "sha256": "476a96c42980fefae193e35a989d58276983a9ea3b51030e107645bae813b92f"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v80-compare.log.zlib",
+      "bytes": 349,
+      "sha256": "0333a0542e13c953ab28bd517046b6a49b8659d316573e4a2538d9f052fceb44"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v80-compare.py",
+      "bytes": 2578,
+      "sha256": "3368697ba6ae7981b23f56c2e6b1f1d2cafd44387d29a173dec97f28e26f62c0"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v80-onset.py",
+      "bytes": 1092,
+      "sha256": "966a6ca5581cf21fc9bd84a8b789dc464099ec6b2e75c203226a6788288b99c2"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v80-reader.py",
+      "bytes": 14929,
+      "sha256": "d0ab2a639b69c0ce49c3b43c2ef8cc6af1886e0dc3182e424c1056bdec8789fe"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v80-remake188.gd",
+      "bytes": 8165,
+      "sha256": "d00f0900ab58d3f9cf0731d9a6ea3a23e1fc8e7a866ab7ef06fcc4094ac0090a"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v80-remake188.log.zlib",
+      "bytes": 2931,
+      "sha256": "1f5174100f6f051b2d12da464f8c9bdac747e816a0463060f26a67a09fd84057"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v80-remake188.py",
+      "bytes": 813,
+      "sha256": "9e9cf3c991dafcd571f9345d9f0a5427e4b0d8b985174cd919919445749153b4"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v80-report.py",
+      "bytes": 3159,
+      "sha256": "559e9535060edf5fd48879926162abcbe3de4ad1c8d9d6f9d4112a380a5d23eb"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v80-run.log.zlib",
+      "bytes": 101,
+      "sha256": "25311292652b52452247548108c825728d0ffea21a85bfa6222618f0b6af95e4"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v80-run.py",
+      "bytes": 1972,
+      "sha256": "0866eb82e965b4bae0094617d7d0442649488133706dabfa13d38e53c2ae4af7"
+    }
+  ],
+  "local_bytes": 71527,
+  "guest_temporary_files_removed": [
+    "C:/ChaomofaWorker/v80-actions.json",
+    "C:/ChaomofaWorker/v80-timed-receipt.json",
+    "C:/ChaomofaWorker/v80-reader.py",
+    "C:/ChaomofaWorker/v80-onset.py"
+  ]
+}
