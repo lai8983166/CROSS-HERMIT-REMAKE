@@ -544,6 +544,45 @@
     ],
     "submitted_effect": 2020,
     "calculated_damage": 1,
-    "scope": "Original instruction replay through animation submission using opening units and exported MAP44 terrain. Live RNG endpoint verified. Direct target effect payload check pending."
+    "scope": "First submitted packet and HP change independently confirmed in the live original."
+  },
+  "original_opening_reinforcements": {
+    "sources": {
+      "original-gate-effects-44.json": {
+        "bytes": 148877,
+        "sha256": "feff4ac12b3a5af8b140332eb595130ad5db9ea2a06692259eed76c074f86002"
+      },
+      "original-wave-44.json": {
+        "bytes": 247705,
+        "sha256": "e42eeb8d9f35f76384b343caa866b18ba6d0f27a89bbea9a5a2f864368063a42"
+      },
+      "original-gate-effects-click-44.json": {
+        "bytes": 1572,
+        "sha256": "1844f2bbbe2ed0c8e475afb0df8b702a96e54fc3988cad3406e10a21daa35a23"
+      }
+    },
+    "first_gate_packet": "000098efe90101000000ffff",
+    "first_gate_hp": 945,
+    "second_turret_target_slot": 244,
+    "arrivals": [
+      {
+        "clock": 1471,
+        "slots": [
+          149,
+          150,
+          151
+        ]
+      },
+      {
+        "clock": 1472,
+        "slots": [
+          146,
+          147,
+          148
+        ]
+      }
+    ],
+    "rng_draws_at_1400": 855,
+    "rng_draws_at_1600": 1158
   }
 }
