@@ -31,7 +31,11 @@ func advance_staggers(s) -> void:
 				var order:Dictionary=s.map44_movement.orders.get(id,{})
 				if order.has("pursuit"):
 					# Restored action 6 initializes phases 10, 11 and 12 before stepping.
-					order.delay+=4
+					if s.departure.native_movement_version>=71:
+						unit.path.clear()
+						s.map44_movement.orders.erase(id)
+						unit.chase_delay=4
+					else:order.delay+=4
 			staggers.erase(id)
 
 func _fixed_position(unit:Dictionary) -> Vector2i:

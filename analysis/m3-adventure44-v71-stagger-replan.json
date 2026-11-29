@@ -1,0 +1,165 @@
+{
+  "parent": "m3-adventure44-v70-sentry-vision.json",
+  "version": 71,
+  "departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "original_return_sha256": "9b5a5c855f32b2f1558c00c7e2a277c950a644eda88db0c2b93e6b0b25e1a8aa",
+  "original_receipt_clock": 452,
+  "replan": {
+    "source": [
+      "477980 pursuit initialization phases 10..12",
+      "476680 subphase 0 rebuilds the region path via 47D210"
+    ],
+    "observation": "After action 8 finishes, the native local goal at 7329 is 65,58 then becomes 65,56 at 7332. Resuming the stale route put slot 190 one tile west of native at 7424.",
+    "slot190_cell_at_7424": [
+      72,
+      47
+    ],
+    "native_and_remake_rng_after_7448": 2132,
+    "scope_at_7500": "All common surviving slots have equal HP. Cells still differ for 132 and 188. This sample does not establish continuous state equality.",
+    "cell_disagreements_original_remake": {
+      "132": [
+        [
+          35,
+          94
+        ],
+        [
+          36,
+          94
+        ]
+      ],
+      "188": [
+        [
+          75,
+          43
+        ],
+        [
+          76,
+          43
+        ]
+      ]
+    }
+  },
+  "return_comparison": {
+    "fields": 3000,
+    "different": 24,
+    "first_difference": [
+      "result.experience",
+      320592,
+      317505
+    ],
+    "different_fields": [
+      "result.experience",
+      "school.score",
+      "school.item_flags",
+      "member[1].level",
+      "member[1].attributes",
+      "member[1].growth_pools",
+      "member[1].staged_package",
+      "member[1].staged_total",
+      "member[7].attributes",
+      "member[7].growth_pools",
+      "member[7].staged_package",
+      "member[7].staged_total",
+      "member[11].attributes",
+      "member[11].growth_pools",
+      "member[11].staged_package",
+      "member[11].staged_total",
+      "member[11].mvp_count",
+      "member[14].growth_pools",
+      "member[14].staged_package",
+      "member[14].staged_total",
+      "member[17].skill_statuses",
+      "member[18].skill_statuses",
+      "member[20].skill_statuses",
+      "member[32].skill_statuses"
+    ],
+    "original_kills": 14,
+    "remake_kills": 10
+  },
+  "legacy_v70_export_sha256": "ae812438535e1b8f78405605452d8ff6148e6e38b07ce62afd214523e93419b8",
+  "retired": [
+    [
+      "v81-legacy-state.json",
+      119564,
+      "ae812438535e1b8f78405605452d8ff6148e6e38b07ce62afd214523e93419b8"
+    ],
+    [
+      "v81-export.log",
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    [
+      "v81-extended.log",
+      67246,
+      "017a1dbdd14cd55de4e9a7e2eda0f98d75d57eab6d69d0a9e3905cd686f35ae7"
+    ],
+    [
+      "v81-final.log",
+      2329,
+      "b9c7d60554cc6261df74b48ca59f89b828761bd23901e5b4a24969964306eff6"
+    ],
+    [
+      "v81-legacy.log",
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    [
+      "v81-replan.log",
+      39340,
+      "dfc7599580bb5d3fd1c62d8f0d8632a2ec2b51a4f87690051c24cff0a0ece381"
+    ]
+  ],
+  "local_evidence": [
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v71-stagger-replan-return/january-3-9ddf05cbdc4e6a2b67fb764cca4ab6e4b76ff1bc92b85a2f0051fc26f803ec9a.chschool",
+      "bytes": 459,
+      "sha256": "9ddf05cbdc4e6a2b67fb764cca4ab6e4b76ff1bc92b85a2f0051fc26f803ec9a"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v71-stagger-replan-return/state.json",
+      "bytes": 119548,
+      "sha256": "58561fd8a4a4093426d7eb788f2c3945174c4d0ac79e527b8286faaa64ee5b35"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v81-extended.gd",
+      "bytes": 7908,
+      "sha256": "941d502406fc2bee7930ac6661471819981c0caf49a0d7af7aff9a6f92dafd32"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v81-extended.log.zlib",
+      "bytes": 11338,
+      "sha256": "f34e202b1f2ad625d8b485588951586a350d02da48af18d7a423b7fc2692022b"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v81-extended.py",
+      "bytes": 812,
+      "sha256": "c27b3d89ce8e01e17aaf3e0989f23b80f5fa812f80d72f0dc4c500e9870188d5"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v81-final.log.zlib",
+      "bytes": 603,
+      "sha256": "397a25987e2be88ff7439fdd2b4e6f12f2912b4dbbbe42598d0f50bf1d9fa047"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v81-final.py",
+      "bytes": 845,
+      "sha256": "90493024fd3f4cfe16d712f89731bbe2e81dd34683ebe176ea26b21bdc7a5f61"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v81-legacy.py",
+      "bytes": 853,
+      "sha256": "7ee449c2aa570e4167c87fef12654db8fe63bef5194394e0d8a76b7c7369d830"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v81-replan.log.zlib",
+      "bytes": 7368,
+      "sha256": "c24efdcd272382b076735766a02b914f765ddf62b8cd97bf8ff507565dd96ec7"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v81-report.py",
+      "bytes": 2715,
+      "sha256": "8386f659457d92ce4f214341ba1745b7ed4399dc30c4409765ba9f2b9da2db09"
+    }
+  ],
+  "local_bytes": 152449
+}
