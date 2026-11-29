@@ -74,6 +74,10 @@ func _run() -> void:
 			var checked_ticks := 0
 			var first_difference := {}
 			var last_equal := -1
+			var first_hp_difference := {}
+			var first_damage := {"original":-1,"remake":-1}
+			var down := {"original":-1,"remake":-1}
+			var initial_hp:int=battle.find_unit(receipt.role).limits.hp
 			var first_route: Array=battle.find_unit(receipt.role).path.slice(0,6)
 			for row in original.rows:
 				var tick:int=row[0]
@@ -83,11 +87,16 @@ func _run() -> void:
 				checked_ticks+=1
 				var actor:Dictionary=battle.find_unit(receipt.role)
 				var remake:=[actor.cell.x,actor.cell.y,actor.limits.hp]
-				if remake!=row.slice(1,4):
+				for side in first_damage:
+					var hp:int=row[3] if side=="original" else actor.limits.hp
+					if hp<initial_hp and first_damage[side]<0:first_damage[side]=tick
+					if hp==0 and down[side]<0:down[side]=tick
+				if actor.limits.hp!=row[3] and first_hp_difference.is_empty():
+					first_hp_difference={"clock":tick,"original":row[3],"remake":actor.limits.hp}
+				if remake!=row.slice(1,4) and first_difference.is_empty():
 					first_difference={"clock":tick,"original":row.slice(1,4),"remake":remake}
-					break
-				last_equal=tick
-			print(JSON.stringify({"first_difference":first_difference,"last_equal":last_equal,"checked_ticks":checked_ticks,"remake_path":first_route}))
+				if first_difference.is_empty():last_equal=tick
+			print(JSON.stringify({"first_difference":first_difference,"last_equal":last_equal,"checked_ticks":checked_ticks,"remake_path":first_route,"first_hp_difference":first_hp_difference,"first_sample_below_initial_hp":first_damage,"first_sample_at_zero_hp":down}))
 			quit(0 if checked_ticks>0 and first_difference.is_empty() else 1)
 			return
 		while battle.elapsed<original.elapsed and battle._ending_phase=="active":battle.tick()
