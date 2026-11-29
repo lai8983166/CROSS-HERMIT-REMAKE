@@ -1,0 +1,286 @@
+{
+  "parent": "m3-adventure44-v66-guard-facilities.json",
+  "version": 67,
+  "departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "original_return_sha256": "9b5a5c855f32b2f1558c00c7e2a277c950a644eda88db0c2b93e6b0b25e1a8aa",
+  "original_receipt_clock": 452,
+  "notification": {
+    "source": [
+      "47B2C0",
+      "47B340",
+      "47B920",
+      "482E4F"
+    ],
+    "scope": "Direct sightings by students, same-side student recipients, mask radius 15. Facility recipients remain unimplemented.",
+    "original_first_slot_group_at_6843": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      154
+    ],
+    "original_second_group_at_6844": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "remake_at_6844": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
+    "remake_at_6846": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
+    "hp189_and_rng_original_remake": {
+      "6844": [
+        [
+          70,
+          2091
+        ],
+        [
+          70,
+          2091
+        ]
+      ],
+      "6846": [
+        [
+          23,
+          2095
+        ],
+        [
+          23,
+          2095
+        ]
+      ],
+      "6848": [
+        [
+          4,
+          2098
+        ],
+        [
+          4,
+          2097
+        ]
+      ]
+    },
+    "remake_hit_student_ids_and_damage": [
+      [
+        11,
+        23
+      ],
+      [
+        13,
+        24
+      ],
+      [
+        7,
+        19
+      ]
+    ],
+    "remaining": "Original slot 189 requests action 8 at 6846 and enters it at 6847. Remake reaction and one RNG draw remain unresolved."
+  },
+  "return_comparison": {
+    "fields": 3000,
+    "different": 33,
+    "first_difference": [
+      "result.experience",
+      320592,
+      328163
+    ],
+    "different_fields": [
+      "result.experience",
+      "school.score",
+      "school.item_flags",
+      "member[7].attributes",
+      "member[7].growth_pools",
+      "member[7].staged_package",
+      "member[7].staged_total",
+      "member[9].level",
+      "member[9].attributes",
+      "member[9].growth_pools",
+      "member[9].staged_package",
+      "member[9].staged_total",
+      "member[9].mvp_count",
+      "member[11].attributes",
+      "member[11].growth_pools",
+      "member[11].staged_package",
+      "member[11].staged_total",
+      "member[11].mvp_count",
+      "member[13].level",
+      "member[13].attributes",
+      "member[13].growth_pools",
+      "member[13].staged_package",
+      "member[13].staged_total",
+      "member[14].growth_pools",
+      "member[14].staged_package",
+      "member[14].staged_total",
+      "member[20].skill_statuses",
+      "member[28].skill_statuses",
+      "member[32].skill_statuses",
+      "member[4].attributes",
+      "member[4].growth_pools",
+      "member[4].staged_package",
+      "member[4].staged_total"
+    ],
+    "original_kills": 14,
+    "remake_kills": 9
+  },
+  "legacy_v66_export_sha256": "b5cf91ff173391e02799da88eb77471a085d7aa36ae07c04c684996cba1504c5",
+  "retired": [
+    [
+      "v76-legacy-state.json",
+      119558,
+      "b5cf91ff173391e02799da88eb77471a085d7aa36ae07c04c684996cba1504c5"
+    ],
+    [
+      "v75-late.log",
+      39538,
+      "396d1a03a4e75647567783a301c1a34ef2b07e77a4520ed3a0fd52763e3f5da1"
+    ],
+    [
+      "v76-detail.log",
+      7041,
+      "f57c6a894cfb7e3286be287ec8474298059b66cf1f0c04bffc0122cda3d10407"
+    ],
+    [
+      "v76-export-legacy.log",
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    [
+      "v76-export.log",
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    [
+      "v76-impact.log",
+      8002,
+      "a2e26581a7e74b1cd576a882fb5ed32fa02ec41904d60dfcf01709ad4f6e90a3"
+    ],
+    [
+      "v76-packet.log",
+      11277,
+      "d44ecb864b93e8290fe6c498cfa5fabe091c3b49b50be05fd4ca988cb3371c04"
+    ],
+    [
+      "v76-receivers.log",
+      7795,
+      "45885148bea6a19b058b6d1fa55f7dcba572611d07e15d0059ee7babfe355d54"
+    ],
+    [
+      "v76-return-final.log",
+      2335,
+      "96d717693d5da0c25864c2ed4a43a5907955b95f9d423db188758a137211bb23"
+    ]
+  ],
+  "local_evidence": [
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v67-student-notification-return/january-3-a2b90e3d0914dd6e4c30c584de2473cc0cfb8623b8f6401f9176249c0b196e23.chschool",
+      "bytes": 459,
+      "sha256": "a2b90e3d0914dd6e4c30c584de2473cc0cfb8623b8f6401f9176249c0b196e23"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v67-student-notification-return/state.json",
+      "bytes": 119555,
+      "sha256": "0b8aecadaea8909b70a3d92fa8f0ed9ea2036d6f05baea9344a920b8468a8b1c"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v75-late.log.zlib",
+      "bytes": 7438,
+      "sha256": "8ea340791a70db08ab96b77d07286d6ec9c0416ad9a0821c1f9de2a27e0df20c"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v76-detail.gd",
+      "bytes": 8020,
+      "sha256": "7e5faeb328c1bbad57d51201a7dd24bde9bf5b63d6cf4b3213f64b8e7f4266fb"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v76-detail.log.zlib",
+      "bytes": 1021,
+      "sha256": "0c5f4038937f347c37e5114b47837b180e0db2a8bef9db44d5fea926521c9d3d"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v76-detail.py",
+      "bytes": 810,
+      "sha256": "1e939aa5ddacc92c6cb6cc679389804a7b4075cf8d0d51142f2b5d15cfecffc7"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v76-final.py",
+      "bytes": 843,
+      "sha256": "08a5f728b9ee1b91e9863ea36830b8751b12977e80a15aff0982a078c4c053ac"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v76-impact.log.zlib",
+      "bytes": 1121,
+      "sha256": "4ebc5f315fc2c7f96271d1c5b2d36f63ef5a5b9b4b006a4537adf68fe29edbf7"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v76-legacy.py",
+      "bytes": 846,
+      "sha256": "0272fa69df2421ab808d6789a4ec9c23296362d41a91f2d20173e4b04188b753"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v76-packet.gd",
+      "bytes": 8124,
+      "sha256": "a19dc5f62bf4d20587c0ea0cde2622dc1f52478122f43c55a5e4373f284d7df2"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v76-packet.log.zlib",
+      "bytes": 1050,
+      "sha256": "db5630708eddabbb3967a04cd48eef75a730ec6727b60bb046ebcf35fb5e6294"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v76-packet.py",
+      "bytes": 812,
+      "sha256": "d3eb2d1157184df00e4e2ab2fc4d21d5ae17c0821fcbe6cfbd924c84822a9a9a"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v76-receivers.log.zlib",
+      "bytes": 1110,
+      "sha256": "0452fd2836236dd21a7fde4e11f836173c55973a820f542988c495854fa6a5c8"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v76-report.py",
+      "bytes": 2847,
+      "sha256": "8e1ca40cf7db6b40c6651073bed9fba36111e22f876206375e4d7d92d52e5196"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v76-return-final.log.zlib",
+      "bytes": 605,
+      "sha256": "ab1f2e84b7ac146a19f38c439108b93fea39a86e77e0d5b955082db11b8a5a56"
+    }
+  ],
+  "local_bytes": 154661
+}

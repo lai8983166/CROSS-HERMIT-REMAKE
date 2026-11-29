@@ -552,6 +552,11 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 		phase.release_frames=ceili(53/2.0)
 	phase.committed_action=true
 	phase.deadline=frame+maxi(1,ceili(prepare/2.0))
+	if unit.has("notification_clock"):
+		# Action 19 requests action 6 before the receiver starts its attack.
+		if unit.notification_clock==elapsed:phase.deadline+=1
+		phase.notified_attack=true
+		unit.erase("notification_clock")
 	if opening_patrol and departure.native_movement_version>=25 and unit.combat.attack_id==442 and opening_patrol.next_search.has(unit.instance_id) and not Map44Patrol.PERIODS.has(unit.instance_id):
 		# The in-range transition and the return to guard each pause the search counter.
 		opening_patrol.next_search[unit.instance_id]+=2
@@ -1679,7 +1684,7 @@ func _hit(unit: Dictionary, target: Dictionary) -> void:
 		target["limits"]["hp"]=mini(target["limits"]["hp"]+amount,target["limits"]["hp_max"])
 		return
 	super._hit(unit,target)
-	if opening_patrol and departure.native_movement_version>=11 and (unit.combat.attack_id==489 or (departure.native_movement_version>=56 and unit.combat.attack_id==495)) and not events.is_empty():
+	if opening_patrol and departure.native_movement_version>=11 and (unit.combat.attack_id==489 or (departure.native_movement_version>=56 and unit.combat.attack_id==495) or phases.get(unit.instance_id,{}).get("notified_attack",false)) and not events.is_empty():
 		var event:Dictionary=events.back()
 		if event.frame==frame and event.attacker==unit.instance_id and event.target==target.instance_id and event.damage>=0:
 			rng.randi() # 482E4F chooses the impact effect variant.

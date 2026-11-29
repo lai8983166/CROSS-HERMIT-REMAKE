@@ -36,8 +36,17 @@ func acquire_students(s) -> void:
 	# Action 19 scans on the student AI's 30-clock counter (47A920).
 	for unit in s.controlled_units():
 		if unit.side!=0 or unit.source_state!=1 or unit.limits.hp<=0 or unit.target>=0 or not unit.path.is_empty() or s.phases.has(unit.instance_id):continue
-		if s._normal_healer(unit) or s.aimed_skills.has(unit.instance_id) or s.other_field_casts.has(unit.instance_id) or unit.get("heavy_hit_active",false):continue
+		if s.aimed_skills.has(unit.instance_id) or s.other_field_casts.has(unit.instance_id) or unit.get("heavy_hit_active",false):continue
 		if s.field_spell.get("caster",-1)==unit.instance_id or s.healing_spell.get("caster",-1)==unit.instance_id:continue
+		if unit.has("notified_target"):
+			var notified:Dictionary=s.find_unit(unit.notified_target)
+			unit.erase("notified_target")
+			if s._admitted(unit,notified):
+				unit.target=notified.instance_id
+				unit.student_guard_target=unit.target
+				unit.notification_clock=s.elapsed
+				continue
+		if s._normal_healer(unit):continue
 		if s.elapsed<unit.get("next_student_search",244):continue
 		unit.next_student_search=s.elapsed+30
 		var radius:int=unit.combat.attack_rate
@@ -57,6 +66,11 @@ func acquire_students(s) -> void:
 		if chosen>=0:
 			unit.target=chosen
 			unit.student_guard_target=chosen
+			if s.departure.native_movement_version>=67:
+				# 47B340 mode 1 sends the hostile sighting to allies within mask 15.
+				for ally in s.controlled_units():
+					if ally.instance_id!=unit.instance_id and ally.side==unit.side and ally.source_state==1 and ally.limits.hp>0 and s._distance(unit,ally)<=15:
+						ally.notified_target=chosen
 
 func guard_target(s,unit:Dictionary) -> int:
 	var id:int=unit.instance_id
