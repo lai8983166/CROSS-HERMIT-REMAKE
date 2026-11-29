@@ -1,0 +1,223 @@
+{
+  "parent": "m3-adventure44-v63-patrol-pursuit.json",
+  "dispatch_clock": 452,
+  "departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "original_return_sha256": "9b5a5c855f32b2f1558c00c7e2a277c950a644eda88db0c2b93e6b0b25e1a8aa",
+  "experiment": "Change only the roaming pursuit goal from _january_range_path(...).back() to target.cell; retain v63 entry timing. Do not promote. Candidate save is diagnostic.",
+  "pinned_cell_crossings": {
+    "cells": [
+      [
+        65,
+        118
+      ],
+      [
+        64,
+        118
+      ],
+      [
+        64,
+        119
+      ],
+      [
+        63,
+        119
+      ],
+      [
+        63,
+        120
+      ]
+    ],
+    "original": [
+      4881,
+      5239,
+      5384,
+      5628,
+      5833
+    ],
+    "v63_even_sample": [
+      4864,
+      5224,
+      5368,
+      5612,
+      5818
+    ]
+  },
+  "terminal_interval": {
+    "original": 120,
+    "v63": 119
+  },
+  "candidate": {
+    "acquisition_3124": {
+      "original_local_goal_3128": [
+        71,
+        110
+      ],
+      "v63_final": [
+        70,
+        112
+      ],
+      "candidate_final": [
+        71,
+        110
+      ]
+    },
+    "acquisition_2936": {
+      "target": [
+        70,
+        110
+      ],
+      "first_segment_end": [
+        70,
+        111
+      ],
+      "candidate_facing": "NE"
+    },
+    "at_3002": {
+      "same_rng_count_before_turn": 1297,
+      "v63_facing": "N",
+      "candidate_facing": "NE"
+    },
+    "at_3100": {
+      "original_action_phase": [
+        23,
+        2
+      ],
+      "original_goal": [
+        76,
+        107
+      ],
+      "v63_goal": [
+        76,
+        107
+      ],
+      "candidate_goal": [
+        -1,
+        -1
+      ]
+    },
+    "return_comparison": {
+      "fields": 3000,
+      "different": 30,
+      "first_difference": [
+        "result.experience",
+        320592,
+        311994
+      ],
+      "original_kills": 14,
+      "candidate_kills": 11
+    }
+  },
+  "next_check": "Acquire native slot 139 and target 0 fixed positions, facing and local segment endpoints at the second acquisition near 2936. Qualify the run against the pinned action 23 phase 2 and (76,107) goal at 3100 before interpreting its route.",
+  "local_evidence": [
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v64-patrol-goal-return/january-3-b70b7fbfd1f76d9e23d37bceb0508e20d5a363419768f6c3290f93889ba145fd.chschool",
+      "bytes": 459,
+      "sha256": "b70b7fbfd1f76d9e23d37bceb0508e20d5a363419768f6c3290f93889ba145fd"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v64-patrol-goal-return/state.json",
+      "bytes": 119555,
+      "sha256": "ea67da0ad18399c2bd07e56a2abe36ae88444b89fa893dbb0f2e27b945cc126f"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-139.log.zlib",
+      "bytes": 5553,
+      "sha256": "2fbf2f11c56cd4fe51749026aac618bcc0ae2c93fe34983baa7ed034f153dd36"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-candidate.patch",
+      "bytes": 2127,
+      "sha256": "4b9fa28cbf099d6af2be466d62591709193ce0a9e37c5b711bb23e87220c8e58"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-due.log.zlib",
+      "bytes": 292,
+      "sha256": "920010e937a5b1f32a51282c31a67aadbe92933fa8349a672624e736ca01e1bb"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-edges.gd",
+      "bytes": 7838,
+      "sha256": "a530f8332aacc69cf3743b7082a3c22cbdf3c1284c15f9274485a64d12fef8d1"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-edges.log.zlib",
+      "bytes": 381,
+      "sha256": "a0d1be19353ff10c1a7e2207aeb91cff36297c2c6b6af7b00a514a12d6d2b7cc"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-edges.py",
+      "bytes": 807,
+      "sha256": "272346ac8f4f19a36e069526409a9a3b7109496c6d54c27477e018025261743a"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-final.py",
+      "bytes": 826,
+      "sha256": "88e48abf41faeb7c00d22a7a7b46a52ebbc0a637da6b72e6b69c19ef4be5fb2e"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-goal.gd",
+      "bytes": 7784,
+      "sha256": "a2eecd2757f0aaf6e98cb521908901cba51e29e8e74833c969635a102e92eeee"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-goal.log.zlib",
+      "bytes": 363,
+      "sha256": "d6d455ff846181809d8d70685abb6802959d341ee38d8d4ce707b71af5a5fbb5"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-goal.py",
+      "bytes": 806,
+      "sha256": "d259a8d3f70b2e7fe181cfb52ad45ff47ec4fd5976ac5b6db40ee41885746a9d"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-rays-63.gd",
+      "bytes": 7774,
+      "sha256": "67f0508b2efa014297001baf3db48e92dcf4fcbd2168dba902f055e0108fdf2b"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-rays-63.log.zlib",
+      "bytes": 369,
+      "sha256": "ad8282d4ff87d5d6c453da66e3ccda3fffb8dce985e80f2f9e42c72e1d5c641f"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-rays-63.py",
+      "bytes": 811,
+      "sha256": "530fcfa5bcd54c9899969b6b90764ccf3b41d4ef87f3d79258c0fae786f45391"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-rays-64.gd",
+      "bytes": 7774,
+      "sha256": "9c8d6fbb9d410ed6219b9b241f119b9afdaac3d3f33594d319f0f892c9533daf"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-rays-64.log.zlib",
+      "bytes": 371,
+      "sha256": "a885dfac169726dec7cb245efb07fcf32ae7b55cac043ffa53c7157939e52ed9"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-rays-64.py",
+      "bytes": 811,
+      "sha256": "1eec95fe1b8e18072989e843e1fe668d0e32aedbd1fd1d5ef709f5a57cedd8ff"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-return.log.zlib",
+      "bytes": 604,
+      "sha256": "2bdfbfdbdaf54f3b3312b99e29977309afae20e70a3e8b507d79a72131c34431"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-second.gd",
+      "bytes": 7810,
+      "sha256": "39f07d9cddc597813b9c9095ea6a40655c8709f19829325488ff883266c88fd3"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-second.log.zlib",
+      "bytes": 769,
+      "sha256": "7301bfab3a5401fa14fc0adccbd21fb2d836eb0b5b80185b2b5c6402ed36ac4c"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v66-second.py",
+      "bytes": 808,
+      "sha256": "6e55856fdce4b1342246b13e53e043ddd8e883ae0d9975214f2da4c989774b91"
+    }
+  ]
+}
