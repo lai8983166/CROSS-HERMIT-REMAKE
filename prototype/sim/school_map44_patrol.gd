@@ -23,6 +23,7 @@ var summon_idle_from:Dictionary={}
 var next_search:Dictionary={}
 var locked:Dictionary={}
 var close_request:Dictionary={}
+var remaining_search:Dictionary={}
 var range_entry:Dictionary={}
 const SEARCH_PERIOD:=60 # MAP44 attack-442 templates, AI record +0Ch
 
@@ -115,6 +116,9 @@ func waits_after_target_loss(s,unit:Dictionary) -> bool:
 		if delta.x<=radius and delta.y<=radius and s.weapon_masks[radius][(radius+delta.y)*(2*radius+1)+radius+delta.x]!=0:return false
 	locked.erase(id)
 	if s.departure.native_movement_version>=19:due.erase(id)
+	if s.departure.native_movement_version>=46 and unit.character_id==324 and next_search.has(id):
+		# 47A920 increments the search counter only while its action calls it.
+		remaining_search[id]=posmod(int(next_search[id])-int(s.elapsed)-1,SEARCH_PERIOD)+1
 	lost_target_idle[id]=true
 	_wait_again(id,s.elapsed)
 	unit.path=[]
@@ -205,7 +209,8 @@ func advance(s) -> void:
 				waiting.erase(id)
 				if unit.life_kind==2:summon_idle_from[id]=clock+2
 				if s.departure.native_movement_version>=21 and unit.character_id==324:
-					next_search[id]=clock+(2 if s.departure.native_movement_version>=22 else 1)+SEARCH_PERIOD
+					next_search[id]=clock+(2 if s.departure.native_movement_version>=22 else 1)+int(remaining_search.get(id,SEARCH_PERIOD))
+					remaining_search.erase(id)
 				if unit.side==5 and unit.combat.attack_id in [442,489]:next_search[id]=clock+1+SEARCH_PERIOD
 				if s.departure.native_movement_version>=16 and PERIODS.has(id):next_search[id]=clock+3+SEARCH_PERIOD
 				if lost_target_idle.has(id):
