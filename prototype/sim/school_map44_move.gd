@@ -122,7 +122,8 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 			if detour.is_empty() or detour.path.is_empty():
 				order.delay=30
 				continue
-			for key in ["pursuit","period","walked","rest"]:detour[key]=order[key]
+			for key in ["period","walked","rest"]:detour[key]=order[key]
+			if order.has("pursuit"):detour.pursuit=order.pursuit
 			if order.has("detour_goal") and order.has("reroute_seed"):
 				detour.reroute_seed=order.reroute_seed
 			# A delayed detour installs its first waypoint one clock before movement.
@@ -217,6 +218,13 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 			unit.path.pop_front()
 			var cursor:int=order.length-unit.path.size()
 			order.delay=0 if order.has("pursuit") and order.get("local_ends",{}).has(cursor) else 1+int(order.switches.get(cursor,0))
+			if s.departure.native_movement_version>=77 and order.has("period") and not order.has("pursuit") and unit.path.size()==1 and not s.at_cell(unit.destination).is_empty():
+				var free:Vector2i=s._select_free_cell(unit.destination,31,unit.movement_type,_occupied(s))
+				if free!=Vector2i(-1,-1):
+					order.detour_goal=free
+					order.remaining_goals=[]
+					order.delay=30
+					unit.destination=free
 			if order.has("pursuit") and s.departure.native_movement_version>=65 and order.transitions.has(cursor) and not unit.path.is_empty():
 				var leg:Array=order.leg_goals[cursor]
 				if unit.path[0]==leg[0] and not s.at_cell(leg[0]).is_empty():
