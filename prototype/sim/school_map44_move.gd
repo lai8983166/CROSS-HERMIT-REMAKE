@@ -23,17 +23,18 @@ static func patrol_goal(s,unit:Dictionary,step:Vector2i) -> Vector2i:
 		next+=step
 	return last
 
-func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary) -> Dictionary:
+func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary,primary:Array=[]) -> Dictionary:
 	var terrain:Array=s.catalog.passability[unit.movement_type]
 	var occupied:=blocked.duplicate()
 	for other in s.units:
 		if other.instance_id!=unit.instance_id and other.limits.hp>0:occupied[other.cell]=true
-	var goals:=regions.goals(unit.cell,goal,unit.movement_type,terrain)
+	var goals:Array=primary if not primary.is_empty() else regions.goals(unit.cell,goal,unit.movement_type,terrain)
 	if goals.is_empty():goals.append(goal)
 	var current:Vector2i=unit.cell
 	var path:Array[Vector2i]=[]
 	var switches:Dictionary={}
 	var segment_facings:Dictionary={}
+	var local_ends:Dictionary={}
 	for i in goals.size():
 		var segments:Array[Vector2i]=[]
 		# 47D570 tests the direct local segment before invoking the fine search.
@@ -44,7 +45,8 @@ func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary) -> Dictionary:
 		if segments.is_empty() and current!=goals[i]:return {}
 		for j in segments.size():
 			var final_segment:bool=j==segments.size()-1 and i+1<goals.size()
-			if final_segment and current.distance_squared_to(goals[i])<9:
+			var check_occupied:bool=s.departure.get("native_movement_version",0)>=58 and unit.side>=4 and occupied.has(goals[i])
+			if final_segment and current.distance_squared_to(goals[i])<9 and not check_occupied:
 				switches[path.size()]=3
 				break
 			if s.departure.get("native_movement_version",0)>=41 and current!=segments[j]:
@@ -53,12 +55,13 @@ func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary) -> Dictionary:
 				var table:=DIAGONAL if degrees%90 in range(30,61) else AXIAL
 				segment_facings[path.size()]=DIRECTIONS[table[degrees/11]]
 			for cell in Fine.raster(current,segments[j]):
+				if check_occupied and cell==goals[i]:local_ends[path.size()]=goals.slice(i+1)
 				current=cell
 				path.append(cell)
-				if final_segment and cell.distance_squared_to(goals[i])<9:
+				if final_segment and cell.distance_squared_to(goals[i])<9 and (not check_occupied or cell==goals[i]):
 					switches[path.size()]=2
 					break
-	return {"path":path,"length":path.size(),"switches":switches,"segment_facings":segment_facings,"delay":3}
+	return {"path":path,"length":path.size(),"switches":switches,"segment_facings":segment_facings,"local_ends":local_ends,"delay":3}
 
 # The native slot loop moves a student before a later summon reads the position.
 # Preview only the clocks up to that search, without consuming the live path.
@@ -75,6 +78,12 @@ func position_at_search(s,unit:Dictionary,clocks:int) -> Vector2i:
 	preview_orders[id]=preview_order
 	_advance(s,preview,preview_orders,clocks)
 	return s.map44_attack._fixed_position(preview)
+
+func _occupied(s) -> Dictionary:
+	var occupied:Dictionary={}
+	for other in s.units:
+		if other.limits.hp>0 and not s._inactive_student(other):occupied[other.cell]=true
+	return occupied
 
 func advance(s,unit:Dictionary) -> bool:
 	return _advance(s,unit,orders,2)
@@ -94,8 +103,31 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 		if order.delay>0:
 			order.delay-=1
 			continue
+		if order.has("detour_goal"):
+			# 476680 searches the secondary packet with occupancy at cooldown expiry.
+			var point:Vector2i=order.detour_goal
+			var goals:Array=[point]
+			goals.append_array(order.remaining_goals)
+			var detour:=plan(s,unit,point,_occupied(s),goals)
+			if detour.is_empty() or detour.path.is_empty():
+				order.delay=30
+				continue
+			for key in ["pursuit","period","walked","rest"]:detour[key]=order[key]
+			detour.delay=0
+			unit.path=detour.path
+			active_orders[id]=detour
+			order=detour
 		if unit.path.is_empty():break
 		var next:Vector2i=unit.path[0]
+		if order.has("pursuit") and order.get("local_ends",{}).has(order.length-unit.path.size()):
+			var occupied:=_occupied(s)
+			if occupied.has(next):
+				var point:Vector2i=s._select_free_cell(next,31,unit.movement_type,occupied)
+				if point!=Vector2i(-1,-1):
+					order.remaining_goals=order.local_ends[order.length-unit.path.size()]
+					order.detour_goal=point
+					order.delay=30
+					continue
 		if not s.walkable(next,unit.movement_type) or s._blocked(id).has(next):
 			var replacement:=plan(s,unit,unit.destination,s._blocked(id))
 			if replacement.is_empty() or replacement.path.is_empty() or replacement.path.back()!=unit.destination:
@@ -155,7 +187,8 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 		var legacy_end:bool=s.departure.native_movement_version<22 or not order.has("period")
 		if unit.cell==next and (unit.path.size()>1 or (legacy_end and absi(remaining.x)<=2 and absi(remaining.y)<=2)):
 			unit.path.pop_front()
-			order.delay=1+int(order.switches.get(order.length-unit.path.size(),0))
+			var cursor:int=order.length-unit.path.size()
+			order.delay=0 if order.has("pursuit") and order.get("local_ends",{}).has(cursor) else 1+int(order.switches.get(cursor,0))
 	unit.native_pixel_fp=fixed
 	if unit.path.is_empty():
 		active_orders.erase(id)

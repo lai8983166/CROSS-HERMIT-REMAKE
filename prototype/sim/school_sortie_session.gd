@@ -748,18 +748,24 @@ func _summon_view(boss:Dictionary) -> int:
 	return clampi(int(String(reserves[boss.instance_id].record_hex).hex_decode()[0x2c]),0,32)
 
 
-func _activate(identity: int, center: Vector2i, radius: int,placement:Variant=null) -> bool:
-	var old := find_unit(identity)
-	if (january_active or scene_id in [4,9,10,14,15,16,20,21,24,29,31,32,41,44,45]) and not old.is_empty() and old["source_state"] not in [0,2]:return false
-	if not reserves.has(identity) or (not old.is_empty() and old["source_state"] not in [0,2,3,4]):return false
-	var actor: Dictionary=reserves[identity];var blocked:Dictionary=_blocked(identity) if placement==null else placement
+func _select_free_cell(center:Vector2i,radius:int,mode:int,blocked:Dictionary) -> Vector2i:
 	_placement_rotation=(_placement_rotation+1)%5
 	var permutation := [0,1,2,3,4]
 	for i in _placement_rotation*3:
 		var first: int=permutation[0];permutation[0]=permutation[i%5];permutation[i%5]=first
 	for i in catalog["formation_grid"].size():
 		var row: Array=catalog["formation_grid"][(i/5)*5+permutation[i%5]];var cell := center+Vector2i(row[0],row[1])
-		if row[2]>radius or not walkable(cell,actor["movement_type"]) or blocked.has(cell):continue
+		if row[2]>radius or not walkable(cell,mode) or blocked.has(cell):continue
+		return cell
+	return Vector2i(-1,-1)
+
+func _activate(identity: int, center: Vector2i, radius: int,placement:Variant=null) -> bool:
+	var old := find_unit(identity)
+	if (january_active or scene_id in [4,9,10,14,15,16,20,21,24,29,31,32,41,44,45]) and not old.is_empty() and old["source_state"] not in [0,2]:return false
+	if not reserves.has(identity) or (not old.is_empty() and old["source_state"] not in [0,2,3,4]):return false
+	var actor: Dictionary=reserves[identity];var blocked:Dictionary=_blocked(identity) if placement==null else placement
+	var cell:=_select_free_cell(center,radius,actor.movement_type,blocked)
+	if cell.x>=0:
 		if placement!=null:placement[cell]=true
 		var next := _actor_unit(actor,cell);next["source_state"]=1
 		if old.is_empty():units.append(next)
