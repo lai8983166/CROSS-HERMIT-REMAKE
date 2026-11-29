@@ -1,0 +1,40 @@
+{
+  "scene": 44,
+  "native_input_log": {
+    "sha256": "fb30486c4ed5794c7e9048ecf69c47adefc2df080b9cac7b42004ad0a237c030",
+    "path": ".venv-audit/native-worker/m3-new-baseline/m3-native44-inputs.jsonl"
+  },
+  "remake_receipts": {
+    "sha256": "37d07ae67453e4d509156d6e807da942db3e2d40237614160f8630c9b4fff145",
+    "path": ".venv-audit/native-worker/m3-new-baseline/v29-full/orders-44-region-v29.json"
+  },
+  "native_opening_clicks": 3,
+  "native_errors": 422,
+  "native_order_receipts": 57,
+  "remake_accepted": 70,
+  "first_input_delivery_difference": {
+    "sequence": 7,
+    "trace_command": [
+      0,
+      3,
+      8,
+      64,
+      60
+    ],
+    "remake": {
+      "accepted": true,
+      "actual_frame": 0,
+      "elapsed": 0,
+      "expected_frame": 0,
+      "sequence": 7
+    },
+    "native": {
+      "sequence": 7,
+      "scheduled": 0,
+      "before": 0,
+      "error": "Student selection differs: []"
+    },
+    "meaning": "Role 8 move to (64,60). Original UI failed selection before issuing the order. The remake accepted it. Rows 4 through 6 failed selection in the original and were rejected by the remake."
+  },
+  "limitation": "Full-run receipts describe delivery. They do not prove an engine behavior difference on identical delivered inputs or identify the cause of the return discrepancy."
+}
