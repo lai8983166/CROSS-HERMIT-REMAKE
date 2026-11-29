@@ -56,6 +56,9 @@ func _initialize() -> void:
 				return
 			battle.elapsed=row[0]
 			attack.advance(battle,rolls)
+			if rolls.state!=row[21] or rolls.count!=row[22]-prior[22]:
+				quit(1)
+				return
 			var impacts:=battle.january_strike_impacts.filter(func(hit):return hit[2]==victim.instance_id)
 			if impacts.size()!=1 or impacts[0][1]!=attacker.instance_id:
 				quit(1)

@@ -92,6 +92,12 @@ func advance(session, rng) -> void:
 				# 48ADC0 invokes the record's secondary status even on a miss.
 				# Status 15 always rolls resistance at 4828A0 before evaluating application.
 				var record:=String(session.reserves[caster.instance_id].record_hex).hex_decode()
-				if record[0x45]==15:rng.randi()
+				if record[0x45]==15:
+					rng.randi()
+					# Status 15 uses magic resistance and job offset zero (4DFBA0).
+					# Its mode 1 always scales duration; 4828A0 rejects durations below 184.
+					if session.departure.native_movement_version>=24:
+						var duration:int=record.decode_s32(0x48)*(100-defense.magic_resist)/100
+						if duration>=184:rng.randi() # 48C850 application chance
 			impact[0]=release.clock+delay
 			session.january_strike_impacts.append(impact)

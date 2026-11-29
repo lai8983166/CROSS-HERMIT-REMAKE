@@ -1,0 +1,87 @@
+{
+  "version": 24,
+  "native_table_sample": {
+    "scene": 44,
+    "date": [
+      13,
+      2
+    ],
+    "status15": "0f000104020100333100000000000000",
+    "job": 9,
+    "job_row": "09000506020064002c019600d2000000000007005a0000006d00140101191e000008000000000000000000000000000000000000000000000000000000000000",
+    "slots": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e0eb3f04010100000000000000000001",
+    "exported_school_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec"
+  },
+  "sample_scope": "Static status and job bytes read from qualified guest. The condition slots are a late sample, outside the two attack releases.",
+  "base_magic_resist": 35,
+  "job_table_addend": 0,
+  "scaled_duration": 1560,
+  "conditional_application_roll_threshold": 184,
+  "two_packet_replay": {
+    "draw_counts": [
+      6,
+      6
+    ],
+    "damage": [
+      162,
+      108
+    ],
+    "delay": [
+      47,
+      39
+    ],
+    "verified_post_packet_rng_states": 2
+  },
+  "autonomous_click344": {
+    "checked_ticks": 2068,
+    "first_difference": {
+      "clock": 916,
+      "original": [
+        77,
+        51,
+        326
+      ],
+      "remake": [
+        77,
+        52,
+        326
+      ]
+    },
+    "first_hp_difference": {
+      "clock": 2856,
+      "original": 164,
+      "remake": 19
+    },
+    "first_sample_at_zero_hp": {
+      "original": 3062,
+      "remake": 3040
+    },
+    "first_sample_below_initial_hp": {
+      "original": 2676,
+      "remake": 2676
+    },
+    "last_equal": 914,
+    "remake_path": [
+      "(63, 59)",
+      "(64, 58)",
+      "(63, 57)",
+      "(64, 56)",
+      "(65, 56)",
+      "(66, 55)"
+    ]
+  },
+  "local_sources": {
+    "original-status15.json": {
+      "bytes": 452,
+      "sha256": "98a1256ca8595a8ddb4c347338c8425712cb8a663a7d51a058184cfd28f05d63"
+    },
+    "read-status15.py": {
+      "bytes": 12885,
+      "sha256": "44fac952d68e9ec3c8d3984be7dc18f7c2655f19e97f8c62b809d0b191162143"
+    },
+    "v24-hits.log": {
+      "bytes": 2076,
+      "sha256": "8e1bae47742a592729c88091d64c92cab5479be77d63ac78baf43a7840509805"
+    }
+  }
+}
