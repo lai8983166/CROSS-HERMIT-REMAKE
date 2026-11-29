@@ -74,11 +74,11 @@ func guard_target(s,unit:Dictionary) -> int:
 				close_request[id]=s.elapsed-(s.elapsed-search_clock)%SEARCH_PERIOD
 	return target
 
-func summon_target(s,unit:Dictionary) -> int:
+func summon_target(s,unit:Dictionary,scan_tick:=-1) -> int:
 	var id:int=unit.instance_id
 	if waiting.has(id):return -1
 	var search_clock:int=next_search.get(id,-1)
-	if not search_due(id,s.elapsed):return unit.target
+	if not search_due(id,s.elapsed if scan_tick<0 else scan_tick):return unit.target
 	var nearest:=-1
 	var best:=0x7fffffff
 	# 47AED0 compares raw 16.16 coordinate differences. Earlier saves used whole pixels.
@@ -88,7 +88,7 @@ func summon_target(s,unit:Dictionary) -> int:
 		if not s._admitted(unit,target):continue
 		var point:Vector2i=s.map44_attack._fixed_position(target)/divisor
 		if s.departure.native_movement_version>=36 and target.controllable:
-			var clocks:=2-(int(s.elapsed)-search_clock)%SEARCH_PERIOD
+			var clocks:int=scan_tick-s.elapsed if scan_tick>=0 else 2-(int(s.elapsed)-search_clock)%SEARCH_PERIOD
 			point=s.map44_movement.position_at_search(s,target,clocks)
 		var delta:Vector2i=(origin-point).abs()
 		var distance:=delta.x+delta.y
@@ -186,6 +186,11 @@ func advance(s) -> void:
 						phase.deadline=s.frame+1+phase.release_frames
 						caster.visual="attack"
 						caster.visual_started_frame=s.frame+1
+			# Resolve a live summon's retarget draw before the next slot or clock consumes RNG.
+			if s.departure.native_movement_version>=54 and next_search.get(id,-1)==clock and not s.phases.has(id):
+				var summon:Dictionary=s.find_unit(id)
+				if summon.get("character_id",-1)==324 and summon.source_state==1 and summon.target>=0 and s._admitted(summon,s.find_unit(summon.target)):
+					summon.target=summon_target(s,summon,clock)
 			if due.get(id,-1)==clock:
 				due.erase(id)
 				var mover:Dictionary=s.find_unit(id)
