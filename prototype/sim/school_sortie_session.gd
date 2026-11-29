@@ -560,9 +560,12 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 		if unit.notification_clock==elapsed:phase.deadline+=1
 		if unit.has("notified_clock"):
 			phase.notified_release_clock=unit.notified_clock+3
-			if (departure.native_movement_version>=80 and unit.combat.attack_id==106) or (departure.native_movement_version>=83 and unit.combat.attack_id in [105,108]):
+			if unit.has("next_notified_release"):
 				phase.notified_release_clock=maxi(phase.notified_release_clock,unit.get("next_notified_release",-1))
 			phase.deadline=maxi(phase.deadline,frame+1+ceili((phase.notified_release_clock-elapsed)/2.0))
+			if departure.native_movement_version>=85 and unit.notified_clock+3<unit.get("next_notified_release",-1) and phase.notified_release_clock in [elapsed-1,elapsed]:
+				# Recovery already accounts for the guard transition and preparation.
+				phase.deadline=frame+1
 			unit.erase("notified_clock")
 		phase.notified_attack=true
 		unit.erase("notification_clock")
@@ -1760,12 +1763,12 @@ func _hit(unit: Dictionary, target: Dictionary) -> void:
 		# 12 release, 100 recovery and four return-to-guard clocks precede
 		# acceptance of a pending target; three more clocks reach phase 22.
 		unit.next_notified_release=elapsed+12+2*int(phases[unit.instance_id].recover_frames)+7
-	if opening_patrol and departure.native_movement_version>=83 and unit.controllable and unit.combat.attack_id in [105,108]:
+	if opening_patrol and unit.controllable and ((departure.native_movement_version>=83 and unit.combat.attack_id in [105,108]) or (departure.native_movement_version>=85 and unit.combat.attack_id in [109,110])):
 		var phase:Dictionary=phases[unit.instance_id]
 		var release:int=phase.get("notified_release_clock",elapsed)
 		if release<elapsed-1 or release>elapsed:release=elapsed
 		phase.notified_release_clock=release
-		var animation:=53 if unit.combat.attack_id==105 else 25
+		var animation:int={105:53,108:25,109:47,110:47}[unit.combat.attack_id]
 		unit.next_notified_release=release+animation+unit.combat.cast_ticks+7
 	if opening_patrol and departure.native_movement_version>=76 and unit.controllable and unit.combat.attack_id==105:
 		# The 53-clock release reaches its damage event 41 clocks after entry.
