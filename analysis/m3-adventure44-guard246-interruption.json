@@ -1,0 +1,100 @@
+{
+  "parent": "m3-adventure44-v58-pursuit-return.json",
+  "version": 58,
+  "departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "dispatch_clock": 452,
+  "independent_original_capture_end": 7500,
+  "cell_transition": {
+    "slot": 191,
+    "cell": [
+      90,
+      11
+    ],
+    "original_clocks": [
+      3805,
+      3805
+    ],
+    "remake_even_clock": 3804
+  },
+  "checkpoint_4700": {
+    "rng_calls": [
+      1969,
+      1969
+    ],
+    "hp_189": [
+      56,
+      56
+    ],
+    "hp_191": [
+      126,
+      126
+    ]
+  },
+  "first_sustained_hp_difference_after_4700": {
+    "slot": 189,
+    "clock": 5162,
+    "original_sample": 24,
+    "remake": 16,
+    "original_after_hit_at_5164": 20,
+    "original_rng_count": 1989,
+    "remake_rng_count": 1991
+  },
+  "cause_observed": "Original slot 246 leaves attack command 6 after phase 24 at 5157, reaches command 21 phase 2 at 5159 while retaining target 189, then goes through commands 2,15,19 before attacking again at 5268. Slot 245 continues its own attack. Remake repeats both attacks. Both guards and slot 189 occupy the same cells in both runs at 5158. The trigger of command 21 has not been proven.",
+  "local_files": [
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/original-actions-v60-44.json.zlib",
+      "bytes": 13274,
+      "sha256": "07a27d931c3e23b7558fd31d4738738f19fba7e0cb083d86a58535e55bad61dd"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/original-actions-v60-click-44.json",
+      "bytes": 1572,
+      "sha256": "a718d08a1a198fbaa9c37efb45cb3b39c976799c0a95971058eb690c6670e1e4"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v60-compare.py",
+      "bytes": 933,
+      "sha256": "611810b05c9aaaf59175d96947727091a92727160f0c636ec14e32acaca8e4ff"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v60-late.gd",
+      "bytes": 7905,
+      "sha256": "07f4f010037a0f6fb061a0e7698433b9c23e9176935ecd0ac3b911f3f6804251"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v60-late.log.zlib",
+      "bytes": 7117,
+      "sha256": "7c4d9252fb27b07da92a554cf1a5fa486961a250ebfde13d53e687ed413fea4f"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v60-late.py",
+      "bytes": 806,
+      "sha256": "4d154d64bf86b2c61c85454b1b733955aaba8df4e4ba19a83b15c393127c5eb7"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v60-reader.py",
+      "bytes": 14353,
+      "sha256": "f36963d0fe942ddaaafd2bbebeaa75d0d812ce88c19d5f5224e0ecc7a10f043e"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v60-run.py",
+      "bytes": 1942,
+      "sha256": "811d2470491e6935c719b8d92b629edb38cdd53da1d87a0891faa17c23da17ac"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v60-window.gd",
+      "bytes": 7722,
+      "sha256": "677e9c74b79f7b52f2988996315448954be180bc8ec6f580a2d3810be10eb810"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v60-window.log.zlib",
+      "bytes": 1899,
+      "sha256": "ceb72bb3817e181efed2b30d82a0d0eca1618f6fd939d7cc28e441ac24c010d2"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v60-window.py",
+      "bytes": 808,
+      "sha256": "fb574efacdf2d03944521b7f01321a0e40e899759aa36c4e68a3b03219dba9a0"
+    }
+  ]
+}
