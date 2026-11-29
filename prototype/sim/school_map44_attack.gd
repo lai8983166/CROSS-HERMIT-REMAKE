@@ -9,11 +9,11 @@ const Motion := preload("res://sim/school_heavy_hit_motion.gd")
 var reactions := {}
 var staggers := {}
 
-func stagger(s,unit:Dictionary) -> void:
+func stagger(unit:Dictionary,clock:int) -> void:
 	var id:int=unit.instance_id
 	if staggers.has(id) or reactions.has(id):return
 	unit.heavy_hit_active=true
-	staggers[id]=s.elapsed+1
+	staggers[id]=clock+1
 
 func advance_staggers(s) -> void:
 	for id in staggers.keys():

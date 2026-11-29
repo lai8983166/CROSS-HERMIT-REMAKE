@@ -533,6 +533,7 @@ static func _attach_personal_actions(skin: Dictionary,unit: Dictionary) -> bool:
 
 func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 	if opening_patrol:opening_patrol.locked.erase(unit.instance_id)
+	if opening_patrol and departure.native_movement_version>=69 and unit.controllable:unit.attacked_enemy=target.instance_id
 	super._start_attack(unit,target)
 	if not january_active and scene_id not in Winter.DATES:return
 	# 477980 phase 20 gets preparation and recovery from record +32h/+34h.
@@ -555,6 +556,10 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 	if unit.has("notification_clock"):
 		# Action 19 requests action 6 before the receiver starts its attack.
 		if unit.notification_clock==elapsed:phase.deadline+=1
+		if unit.has("notified_clock"):
+			phase.notified_release_clock=unit.notified_clock+3
+			phase.deadline=maxi(phase.deadline,frame+1+ceili((phase.notified_release_clock-elapsed)/2.0))
+			unit.erase("notified_clock")
 		phase.notified_attack=true
 		unit.erase("notification_clock")
 	if opening_patrol and departure.native_movement_version>=68 and unit.get("notified_enemy",-1)==target.instance_id:
@@ -1703,7 +1708,9 @@ func _hit(unit: Dictionary, target: Dictionary) -> void:
 			if departure.native_movement_version>=68 and phases.get(unit.instance_id,{}).get("notified_attack",false) and unit.combat.attack_class==2 and target.limits.hp>0:
 				var mental:int=_packet(target).mental
 				if event.damage>3*mental:map44_attack.interrupt(self,unit,target,elapsed)
-				elif event.damage>mental:map44_attack.stagger(self,target)
+				elif event.damage>mental:
+					var release_clock:int=clampi(phases[unit.instance_id].get("notified_release_clock",elapsed),elapsed-1,elapsed)
+					map44_attack.stagger(target,release_clock)
 
 
 func _training_objectives() -> Array:

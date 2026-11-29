@@ -1,0 +1,157 @@
+{
+  "parent": "m3-adventure44-v68-stagger.json",
+  "version": 69,
+  "departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "original_return_sha256": "9b5a5c855f32b2f1558c00c7e2a277c950a644eda88db0c2b93e6b0b25e1a8aa",
+  "original_receipt_clock": 452,
+  "student_idle": {
+    "original_source": [
+      "476250 action 2 idle threshold 60",
+      "477980 phase 18 target loss",
+      "4776A0 action 19 receiver"
+    ],
+    "original_and_remake_slot14_target_at_7062": 190,
+    "original_and_remake_at_7066": {
+      "hp190": 88,
+      "cell190": [
+        73,
+        45
+      ],
+      "rng_calls": 2110
+    },
+    "original_and_remake_hp190_at_7148": 71,
+    "remaining": "At 7152 remake facility slot 154 has delivered 17 extra damage, leaving 54 HP versus original 71. At 7146 before the extra hit, native slot 190 is at 73,45 and remake at 73,46. After stagger, native re-enters pursuit initialization before moving. Facility 154 also receives the original student notifications."
+  },
+  "return_comparison": {
+    "fields": 3000,
+    "different": 13,
+    "first_difference": [
+      "result.experience",
+      320592,
+      322479
+    ],
+    "different_fields": [
+      "result.experience",
+      "school.score",
+      "school.item_flags",
+      "member[7].attributes",
+      "member[7].growth_pools",
+      "member[7].staged_package",
+      "member[7].staged_total",
+      "member[13].attributes",
+      "member[13].growth_pools",
+      "member[13].staged_package",
+      "member[13].staged_total",
+      "member[20].skill_statuses",
+      "member[32].skill_statuses"
+    ],
+    "original_kills": 14,
+    "remake_kills": 11
+  },
+  "legacy_v68_export_sha256": "8c5de09c6dd4ae61f238041eabbc3df597fc6f0a19429f65a3d534c004c6a101",
+  "retired": [
+    [
+      "v78-legacy-state.json",
+      119559,
+      "8c5de09c6dd4ae61f238041eabbc3df597fc6f0a19429f65a3d534c004c6a101"
+    ],
+    [
+      "v78-double.log",
+      5751,
+      "0622bc4e4463e40a69d33951546d34c5fd8b10f845aa557b39a5e9e197666b37"
+    ],
+    [
+      "v78-export.log",
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    [
+      "v78-final.log",
+      2327,
+      "469edca5737e51732b39ae7f391845ed4c3f2e0d1c3b451192b904eb45bf9e02"
+    ],
+    [
+      "v78-idle.log",
+      39732,
+      "5507c3852ef37e42c78dc61a13ea50208d7fbf60dd7f0d38b4582bb1d9d696fa"
+    ],
+    [
+      "v78-legacy.log",
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    [
+      "v78-notify.log",
+      39730,
+      "603723ba92d50fe9d65796dee243b613c1f24c9a858f198c503d7b189f9ef9e8"
+    ],
+    [
+      "v78-release.log",
+      39730,
+      "34edd6610587c18b49d17479e8df08cddbc06825e1eeebbc02c0fdd81dd373cb"
+    ]
+  ],
+  "local_evidence": [
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v69-student-idle-return/january-3-4e7e8803cc388fc843a6eb0bbe0c0d110aa4530090953557f7cb11e7ce280514.chschool",
+      "bytes": 459,
+      "sha256": "4e7e8803cc388fc843a6eb0bbe0c0d110aa4530090953557f7cb11e7ce280514"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v69-student-idle-return/state.json",
+      "bytes": 119559,
+      "sha256": "6214ab3b9eb1504f18af74ac2bf9aca943806158b2833cf02a9ce6297d442c96"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v78-double.gd",
+      "bytes": 8022,
+      "sha256": "8e02623944c814e12cc96eb7fffad1040dd8ddc3ab52ae6d03a40fe261ab0f57"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v78-double.log.zlib",
+      "bytes": 1008,
+      "sha256": "586b03a52de270093344b0589c235870016daa57b97b178401de92c5b1bc4cf2"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v78-double.py",
+      "bytes": 812,
+      "sha256": "5a22b9738996ed9e7c4eac517d4dd9985b72e42e488aae011d4706ed43708663"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v78-final.log.zlib",
+      "bytes": 608,
+      "sha256": "2efc5b8cc6198f069cc997ec214892d910026ade1e2b3fc84e51daef7976ec5d"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v78-final.py",
+      "bytes": 839,
+      "sha256": "064e0f48a52b9fcd96bb3e02897950f77f9a4ac74e6c502d7a210ab3a7dbfc2e"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v78-idle.log.zlib",
+      "bytes": 7461,
+      "sha256": "744688f61080ba98d6284b5f13d21f5c55e107cd9a93b2e6ff27ee638720dd65"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v78-legacy.py",
+      "bytes": 843,
+      "sha256": "8d6ae3a5c3a0cd5e548a0a7aafeb1b13a5738f3eeb31c094f905a6e5321e59f0"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v78-notify.log.zlib",
+      "bytes": 7469,
+      "sha256": "0b5690e9fe0c6f171474e2f01e742af5d1ed0ce2bb3db30524089760b9b42449"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v78-release.log.zlib",
+      "bytes": 7468,
+      "sha256": "6728c49332271cd17e6f810834b77a8090bbb5997876aff53f6205f16263e4aa"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v78-report.py",
+      "bytes": 2699,
+      "sha256": "2d99104df44084563a4e53d378055c1270e255fdc7ec18ea54e520673e8e9a84"
+    }
+  ],
+  "local_bytes": 157247
+}

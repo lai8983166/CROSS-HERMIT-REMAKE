@@ -38,12 +38,23 @@ func acquire_students(s) -> void:
 		if unit.side!=0 or unit.source_state!=1 or unit.limits.hp<=0 or unit.target>=0 or not unit.path.is_empty() or s.phases.has(unit.instance_id):continue
 		if s.aimed_skills.has(unit.instance_id) or s.other_field_casts.has(unit.instance_id) or unit.get("heavy_hit_active",false):continue
 		if s.field_spell.get("caster",-1)==unit.instance_id or s.healing_spell.get("caster",-1)==unit.instance_id:continue
+		if s.departure.native_movement_version>=69 and unit.has("student_guard_target"):
+			var old:Dictionary=s.find_unit(unit.student_guard_target)
+			if old.is_empty() or old.limits.hp<=0:
+				# Out-of-range phase 18 returns through action 2 on target loss.
+				var wait_clocks:=0 if unit.get("attacked_enemy",-1)==unit.student_guard_target else 62
+				unit.guard_idle_until=s.elapsed+wait_clocks
+				unit.next_student_search=unit.guard_idle_until+unit.get("student_scan_remaining",0)
+				unit.erase("student_guard_target")
+		if s.elapsed<unit.get("guard_idle_until",0):continue
 		if unit.has("notified_target"):
 			var notified:Dictionary=s.find_unit(unit.notified_target)
 			unit.erase("notified_target")
 			if s._admitted(unit,notified):
 				unit.target=notified.instance_id
 				unit.student_guard_target=unit.target
+				if s.departure.native_movement_version>=69:
+					unit.student_scan_remaining=clampi(unit.get("next_student_search",s.elapsed)-s.elapsed,0,30)
 				unit.notification_clock=s.elapsed
 				if s.departure.native_movement_version>=68:unit.notified_enemy=unit.target
 				continue
@@ -67,11 +78,17 @@ func acquire_students(s) -> void:
 		if chosen>=0:
 			unit.target=chosen
 			unit.student_guard_target=chosen
+			if s.departure.native_movement_version>=69:unit.student_scan_remaining=30
 			if s.departure.native_movement_version>=67:
 				# 47B340 mode 1 sends the hostile sighting to allies within mask 15.
 				for ally in s.controlled_units():
 					if ally.instance_id!=unit.instance_id and ally.side==unit.side and ally.source_state==1 and ally.limits.hp>0 and s._distance(unit,ally)<=15:
 						ally.notified_target=chosen
+						if s.departure.native_movement_version>=69:
+							# A search resumed on this clock can notify later slots immediately.
+							var clock:int=s.elapsed if unit.get("guard_idle_until",-1)==s.elapsed else s.elapsed-1
+							if s._participant_ids.find(ally.instance_id)<s._participant_ids.find(unit.instance_id):clock+=1
+							ally.notified_clock=clock
 
 func guard_target(s,unit:Dictionary) -> int:
 	var id:int=unit.instance_id
