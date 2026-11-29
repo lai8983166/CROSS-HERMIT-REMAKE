@@ -1,0 +1,230 @@
+{
+  "local_directory": ".venv-audit/native-worker/m3-new-baseline",
+  "input_327_selection": {
+    "ground_order": [
+      327,
+      "0100ff4473cdcdcdcdcdcdcdcdcdcdcd"
+    ],
+    "actor": 14,
+    "acquisition_clock": 9753,
+    "native_target_slot": 211,
+    "original_instruction_target_slot": 211,
+    "remake_on_same_positions": 211,
+    "student_cell": [
+      59,
+      60
+    ],
+    "target_cell": [
+      75,
+      46
+    ],
+    "counter_window": [
+      [
+        9748,
+        19,
+        2,
+        -1,
+        25
+      ],
+      [
+        9749,
+        19,
+        2,
+        -1,
+        26
+      ],
+      [
+        9750,
+        19,
+        2,
+        -1,
+        27
+      ],
+      [
+        9751,
+        19,
+        2,
+        -1,
+        28
+      ],
+      [
+        9752,
+        19,
+        2,
+        -1,
+        29
+      ],
+      [
+        9753,
+        19,
+        2,
+        211,
+        29
+      ]
+    ],
+    "selector": "47A9D0 uses the personal sight mask, the active slot list and selector 9. Guard waits in place outside weapon range; ordinary player orders keep their own target and path."
+  },
+  "opening_combat_fields": {
+    "units": 19,
+    "fields": [
+      "attack_range",
+      "sight_range",
+      "power",
+      "spread"
+    ],
+    "verified_values": 76,
+    "role14": [
+      18,
+      21,
+      37,
+      11
+    ],
+    "subtype1_source": "4B9DEA..4B9F50 uses sense and strength for ranged subtype 1 as read from original school role +72h."
+  },
+  "input_316": {
+    "first_role14_target_original": [
+      9453,
+      186
+    ],
+    "first_role14_target_remake": [
+      8944,
+      211
+    ]
+  },
+  "returns": {
+    "344": {
+      "original_file": "credit344-original-school-13-3.sav",
+      "original_sha256": "031353a45822b1cf50f195de01851e8a4177341436756cb3163357df2291a570",
+      "remake_state_sha256": "55ce9e32d00ff1985d7dd8906bf679f79f2f5f7d36363b83eac23eaaa4536a68",
+      "checked": 3000,
+      "differences": [
+        "result.experience",
+        "school.score",
+        "school.item_flags",
+        "member[1].level",
+        "member[1].attributes",
+        "member[1].growth_pools",
+        "member[1].staged_package",
+        "member[1].staged_total",
+        "member[8].skill_statuses",
+        "member[14].growth_pools",
+        "member[14].staged_package",
+        "member[14].staged_total",
+        "member[17].attributes",
+        "member[17].growth_pools",
+        "member[17].staged_package",
+        "member[17].staged_total",
+        "member[20].attributes",
+        "member[20].growth_pools",
+        "member[20].staged_package",
+        "member[20].staged_total",
+        "member[32].skill_statuses"
+      ],
+      "experience": [
+        288547,
+        316550
+      ],
+      "original_kills": {
+        "14": 5
+      },
+      "remake_kills": {
+        "17": 3,
+        "20": 3,
+        "1": 1,
+        "14": 6
+      }
+    },
+    "482": {
+      "original_file": "school-13-3.sav",
+      "original_sha256": "156b44aee8ecb995a62e494dac0f8c0e12e2c3636d7e61bcf38d44226963ff04",
+      "remake_state_sha256": "10f4bf2bc21bc3d1b9238cfd48e4d560af92f1dbfc19b4730931bd050233f086",
+      "checked": 3000,
+      "differences": [
+        "result.experience",
+        "school.score",
+        "school.item_flags",
+        "member[1].skill_statuses",
+        "member[8].skill_statuses",
+        "member[28].skill_statuses",
+        "member[32].attributes",
+        "member[32].growth_pools",
+        "member[32].staged_package",
+        "member[32].staged_total",
+        "member[32].skill_statuses"
+      ],
+      "experience": [
+        288547,
+        280731
+      ],
+      "identical_retained_state": "single-return-345-floor/state.json",
+      "attempted": 482,
+      "accepted": 68
+    }
+  },
+  "files": {
+    "original-student-acquire-44.json": {
+      "bytes": 24514,
+      "sha256": "b23e7fe8b42530ceaa42cbd159f6676ba88e315c1b814c846adc93ad75c7cd16"
+    },
+    "student-acquire-click.json": {
+      "bytes": 1572,
+      "sha256": "b0f1cb62ae20671952bbda2538008bd54d02bb2b621ec30c2387a264141655cc"
+    },
+    "capture-student-acquire.py": {
+      "bytes": 1743,
+      "sha256": "9dad06f21e8953d5bf0b23f1d5a831eadaf43e08c8437ef6abba7d4325ca3c4d"
+    },
+    "v33-replay-selection.gd": {
+      "bytes": 1078,
+      "sha256": "06039efbe9bb4f76ec59e420df0b2f9981dec4e57224b2eef3e8f5cf311ee3bb"
+    },
+    "v33-manual-priority.gd": {
+      "bytes": 1577,
+      "sha256": "b668c11d0635513cdc57980d2fcad2f07945f64f4238fd4e557bd6964c06be55"
+    },
+    "v33-check-student-fields.gd": {
+      "bytes": 1239,
+      "sha256": "229d8042535d6e94ea08bb3cb8862b212c62dd349f02ac865a38325186882304"
+    },
+    "v33-check-student-fields.log": {
+      "bytes": 560,
+      "sha256": "2464cddbbf9c9e9c669d0be8a0d5e69b3012bac677b6b9574677127746f9df10"
+    },
+    "v33-selection-context.json": {
+      "bytes": 2662,
+      "sha256": "d698b6dafbae3b8e98f0019106ba8acecbec3ab5254cd3edbc27405d89dfc280"
+    },
+    "v33-final-credit.log": {
+      "bytes": 1535,
+      "sha256": "1d808dc175ef731741a42c628ead8d885ac97c6b921a3c6148a9348e72f4f8b3"
+    },
+    "v33-final-positions316.log": {
+      "bytes": 702,
+      "sha256": "7381e415c6980bc39a927783a0322b992df52f4a4dcd8e069d190f161dfe8597"
+    },
+    "v33-score-participants.gd": {
+      "bytes": 618,
+      "sha256": "b8844f5d9cc58167ad83afba9e646de727ea2ebd4843efe2667355106ea9db17"
+    },
+    "v33-final-344/january-3-6c08c6eca83322e6c465bedc8d61965e6b874d472f2045ef0afa4ba8d39f76b2.chschool": {
+      "bytes": 420,
+      "sha256": "6c08c6eca83322e6c465bedc8d61965e6b874d472f2045ef0afa4ba8d39f76b2"
+    },
+    "v33-final-344/state.json": {
+      "bytes": 119541,
+      "sha256": "55ce9e32d00ff1985d7dd8906bf679f79f2f5f7d36363b83eac23eaaa4536a68"
+    },
+    "v33-final-344/credits.json": {
+      "bytes": 1608,
+      "sha256": "b5a7d35f5038677bf95bc8865ee34da8a27fe6044c9ab2aba96e1a0b5705907b"
+    },
+    "v33-final-482/january-3-7fb990e1795dc849086f2042a61297a967f8bfd48d3976c5577e8d79be28ab5f.chschool": {
+      "bytes": 1490,
+      "sha256": "7fb990e1795dc849086f2042a61297a967f8bfd48d3976c5577e8d79be28ab5f"
+    },
+    "v33-final-482/orders.json": {
+      "bytes": 101497,
+      "sha256": "fe8be0457d13aec2b7ca2aebd8e976f2a8fc2c3105b92b7261dbc5df2f79fb5c"
+    }
+  }
+}

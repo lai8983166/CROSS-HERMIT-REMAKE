@@ -25,6 +25,32 @@ var locked:Dictionary={}
 var close_request:Dictionary={}
 const SEARCH_PERIOD:=60 # MAP44 attack-442 templates, AI record +0Ch
 
+func acquire_students(s) -> void:
+	# Action 19 scans on the student AI's 30-clock counter (47A920).
+	for unit in s.controlled_units():
+		if unit.side!=0 or unit.source_state!=1 or unit.limits.hp<=0 or unit.target>=0 or not unit.path.is_empty() or s.phases.has(unit.instance_id):continue
+		if s._normal_healer(unit) or s.aimed_skills.has(unit.instance_id) or s.other_field_casts.has(unit.instance_id) or unit.get("heavy_hit_active",false):continue
+		if s.field_spell.get("caster",-1)==unit.instance_id or s.healing_spell.get("caster",-1)==unit.instance_id:continue
+		if s.elapsed<unit.get("next_student_search",244):continue
+		unit.next_student_search=s.elapsed+30
+		var radius:int=unit.combat.attack_rate
+		var mask:PackedByteArray=s.weapon_masks[radius]
+		var origin:Vector2i=s.map44_attack._fixed_position(unit)
+		var best:int=9223372036854775807
+		var chosen:=-1
+		for enemy in s.units:
+			if enemy.side!=5 or enemy.source_state!=1 or not s._admitted(unit,enemy):continue
+			var delta:Vector2i=enemy.cell-unit.cell
+			if absi(delta.x)>radius or absi(delta.y)>radius or mask[(delta.y+radius)*(2*radius+1)+delta.x+radius]==0:continue
+			var offset:Vector2i=(s.map44_attack._fixed_position(enemy)-origin).abs()
+			var cost:int=offset.x+offset.y
+			if cost<best or (cost==best and enemy.instance_id<chosen):
+				best=cost
+				chosen=enemy.instance_id
+		if chosen>=0:
+			unit.target=chosen
+			unit.student_guard_target=chosen
+
 func guard_target(s,unit:Dictionary) -> int:
 	var id:int=unit.instance_id
 	if locked.has(id):

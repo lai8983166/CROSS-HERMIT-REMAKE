@@ -583,6 +583,7 @@ func _january_range_path(unit: Dictionary,goal: Vector2i,reach: int,mask: Packed
 
 
 func _attack_path(unit: Dictionary, target: Dictionary) -> Array[Vector2i]:
+	if unit.get("student_guard_target",-1)==target.instance_id:return []
 	# Original action 6 phase 18 holds position for MAP44 summon record +9F = 2.
 	if opening_patrol and departure.native_movement_version>=21 and unit.character_id==324:return []
 	var reach: int=unit.combat.attack_range
@@ -805,6 +806,7 @@ func _update_summoning() -> void:
 			_update_aimed_skills()
 			if scene_id==22:_advance_twenty()
 			if scene_id in [24,29,31,32,33,41,44,45]:siege.advance(self)
+			if opening_patrol and departure.native_movement_version>=33:opening_patrol.acquire_students(self)
 			return
 		if scene_id==11:
 			eleven_mission.advance(self)
@@ -1188,6 +1190,7 @@ func command_attack(id: int, target: int) -> bool:
 		if not object.is_empty() and object.side==5 and not _map44_party_sees(object.cell):return false
 	if field_spell.get("caster",-1)==id or healing_spell.get("caster",-1)==id or aimed_skills.has(id) or other_field_casts.has(id):return false
 	var accepted:=super.command_attack(id,target)
+	if accepted:find_unit(id).erase("student_guard_target")
 	if accepted and map44_attack and map44_attack.reactions.has(id):map44_attack.reactions[id].goal=Vector2i(-1,-1)
 	return accepted
 

@@ -48,6 +48,10 @@ static func project(participant: Dictionary, growth: Dictionary, rules: Dictiona
 	var family: int=job["family"]
 	var stat: int=a if family==0 else b if family==1 else sense if family==2 else vital if family==3 else intellect
 	var reach := int(w[18]) if family in [0,1] else int(w[18]+stat*(0.08 if family==2 else 0.1))
+	# 4B9DEA uses strength as well as sense for ranged weapon subtype 1.
+	if family==2 and participant.get("native_weapon_subtype",0)==1:
+		reach=int(w[18]+sense*0.08+a*0.03)
+		stat=sense+int(a/10)
 	var accuracy := int(w[20]+a*0.5) if family==0 else int(w[20]+b) if family==1 else int(w[20]+sense*0.2) if family==2 else 999
 	var variation := clampi(int(w.decode_s16(36)*stat/100)+int(gear.get("spread",0)),0,999)
 	# Passive 33 writes the original defense modifiers at +0Ch/+0Eh (4DC390).
