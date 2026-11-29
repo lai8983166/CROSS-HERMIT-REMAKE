@@ -86,5 +86,12 @@ func advance(session, rng) -> void:
 			else:
 				impact.append(Inputs.damage(attack,defense,rng,false))
 			var delay:int=10+rng.randi()%50
+			if session.departure.get("native_movement_version",0)>=20:
+				# 482D60 selects a variant for 442's ordinary (2001) and heavy (2007) hit effects.
+				if impact[4] in [1,2,3]:rng.randi()
+				# 48ADC0 invokes the record's secondary status even on a miss.
+				# Status 15 always rolls resistance at 4828A0 before evaluating application.
+				var record:=String(session.reserves[caster.instance_id].record_hex).hex_decode()
+				if record[0x45]==15:rng.randi()
 			impact[0]=release.clock+delay
 			session.january_strike_impacts.append(impact)
