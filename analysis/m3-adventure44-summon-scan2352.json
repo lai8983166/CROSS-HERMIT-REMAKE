@@ -1,0 +1,168 @@
+{
+  "baseline": "3ad3b50f",
+  "local_directory": ".venv-audit/native-worker/m3-new-baseline",
+  "paired": {
+    "ai-window": {
+      "dispatch": 350,
+      "range": [
+        2400,
+        3618
+      ],
+      "compared": 153,
+      "different": 3,
+      "first": [
+        2696,
+        1210,
+        1209
+      ],
+      "last_difference_clock": 2720
+    },
+    "early-targets": {
+      "dispatch": 380,
+      "range": [
+        1540,
+        2640
+      ],
+      "compared": 551,
+      "different": 67,
+      "first": [
+        2352,
+        1180,
+        1179
+      ],
+      "last_difference_clock": 2640
+    }
+  },
+  "slot146": {
+    "original": [
+      [
+        2350,
+        1179,
+        58
+      ],
+      [
+        2352,
+        1180,
+        0
+      ],
+      [
+        2354,
+        1180,
+        2
+      ]
+    ],
+    "original_columns": [
+      "clock",
+      "rng_count",
+      "search_counter"
+    ],
+    "replica_after_tick": [
+      [
+        2350,
+        1179,
+        1241,
+        2352,
+        [
+          [
+            1648,
+            1241,
+            2288,
+            1592
+          ],
+          [
+            1650,
+            28,
+            2288,
+            1590
+          ]
+        ]
+      ],
+      [
+        2352,
+        1179,
+        1241,
+        2412,
+        [
+          [
+            1648,
+            28,
+            2288,
+            1592
+          ],
+          [
+            1648,
+            1241,
+            2288,
+            1592
+          ]
+        ]
+      ],
+      [
+        2354,
+        1179,
+        1241,
+        2412,
+        [
+          [
+            1647,
+            28,
+            2288,
+            1593
+          ],
+          [
+            1648,
+            1241,
+            2288,
+            1592
+          ]
+        ]
+      ]
+    ],
+    "replica_columns": [
+      "clock",
+      "rng_count",
+      "target_instance",
+      "next_search",
+      "two_lowest_cost_candidates [distance,instance,x,y]"
+    ],
+    "scope": "At the reset the native row records no action or target change. It does not record the RNG caller. Replica target selection precedes movement in school_combat_session.tick. At the end of that tick both candidates occupy the same integer pixel."
+  },
+  "files": {
+    "slot146-search380.log": [
+      3027,
+      "473f15dd8fe88c662ff5e42e5d87a7361bc000d0f468715cb1bd3c777b1cff52"
+    ],
+    "slot146-search380.gd": [
+      2988,
+      "1689ae3d92f1001f92b70ff576898dda8f8b3b6a29bbb8dc3fbba7ab8652bc9b"
+    ],
+    "v30-paired-rng.gd": [
+      2489,
+      "e120592f7bad33148e7ea74831872edec921e1d237f89b2d913221f8a8e1311f"
+    ],
+    "v34-rng-ai-window.log": [
+      41270,
+      "e940a7ea1cf0b3fd65ee490914107f5b9f1d86f9b893e4857c4b57baf7a13e7e"
+    ],
+    "original-ai-window-44.json": [
+      8405,
+      "94385e45982ccf34a9b842ff26cae50de62c6b9ffaf164a6d8e3df0f6e15897b"
+    ],
+    "original-ai-window-click-44.json": [
+      1572,
+      "2cb119180862aa2cf9de73ebd02fe90e60c282a8c87fb10a94d7e91602257909"
+    ],
+    "v34-rng-early-targets.log": [
+      40943,
+      "d03ba55695db685619caf025c6044f155d6669ac2c2fe17bbdd4e140d9daa403"
+    ],
+    "original-early-targets-44.json": [
+      29182,
+      "82253845755b9e2d36e218dd974049825cf5bb37497fb2ce2fe6915dba45929d"
+    ],
+    "original-early-targets-click-44.json": [
+      1572,
+      "2e4bec380f5b5d4010e8ee8078d07b06306cde5e5e68994865d596d4f809be44"
+    ]
+  }
+}
