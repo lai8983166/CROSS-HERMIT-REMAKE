@@ -1,0 +1,52 @@
+{
+  "revision": "d669c2dd",
+  "method": "Diagnostic projections use measured original terminal AA/AC/AE. Result time seeds are inferred from outputs, not observed. The unchanged-seed and inferred-seed runs use identical terminal inputs. These are not natural battle passes.",
+  "cases": {
+    "345": {
+      "original_return_sha256": "98ff19d24da191ad7bf2ccd3ad63c5b1ee7659fd2a5d77c47e1b48bd83125e15",
+      "credit-projected": {
+        "fields": 3000,
+        "differences": [
+          "school.item_flags",
+          "member[32].skill_statuses"
+        ],
+        "experience": 288547,
+        "projection_sha256": "bc9e0485dc739410214ad0d4d3c0aac611e68822c45c6fec0a162b118ae87747"
+      },
+      "seeded-state": {
+        "fields": 3000,
+        "differences": [],
+        "experience": 288547,
+        "projection_sha256": "e6cb38adf07e23b9bbeebb8297607f85f867b5e7ca25c6220a02e56f49e0ba89"
+      },
+      "compatible_result_times": [
+        1795921622,
+        1795921622
+      ]
+    },
+    "457": {
+      "original_return_sha256": "74d49fe75be56c53455cf68f5dcaee935c80fd89800ffc47f74ae81fe67afcd1",
+      "credit-projected": {
+        "fields": 3000,
+        "differences": [
+          "school.item_flags",
+          "member[8].skill_statuses",
+          "member[20].skill_statuses",
+          "member[4].skill_statuses"
+        ],
+        "experience": 352613,
+        "projection_sha256": "2999799df3c7e99e0589f4f5f0da840d4f61fa3c558757cfc8162636e7efffd2"
+      },
+      "seeded-state": {
+        "fields": 3000,
+        "differences": [],
+        "experience": 352613,
+        "projection_sha256": "b62463c82c53d53480d8be8257618665f5707be20a94d63fe5c5f05c1bfde676"
+      },
+      "compatible_result_times": [
+        1795974372,
+        1795974386
+      ]
+    }
+  }
+}
