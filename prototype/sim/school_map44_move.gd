@@ -36,6 +36,7 @@ func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary,primary:Array=[]) -
 	var segment_facings:Dictionary={}
 	var local_ends:Dictionary={}
 	var transitions:Dictionary={}
+	var leg_goals:Dictionary={}
 	for i in goals.size():
 		var segments:Array[Vector2i]=[]
 		# 47D570 tests the direct local segment before invoking the fine search.
@@ -62,10 +63,12 @@ func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary,primary:Array=[]) -
 				if final_segment and cell.distance_squared_to(goals[i])<9 and (not check_occupied or cell==goals[i]):
 					switches[path.size()]=2
 					break
+		if s.departure.get("native_movement_version",0)>=65 and not path.is_empty():
+			leg_goals[path.size()]=goals.slice(i)
 		if s.departure.get("native_movement_version",0)>=61 and i+1<goals.size() and not path.is_empty():
 			transitions[path.size()]=goals.slice(i+1)
 
-	return {"path":path,"length":path.size(),"switches":switches,"segment_facings":segment_facings,"local_ends":local_ends,"transitions":transitions,"delay":3}
+	return {"path":path,"length":path.size(),"switches":switches,"segment_facings":segment_facings,"local_ends":local_ends,"transitions":transitions,"leg_goals":leg_goals,"delay":3}
 
 # The native slot loop moves a student before a later summon reads the position.
 # Preview only the clocks up to that search, without consuming the live path.
@@ -120,21 +123,36 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 				order.delay=30
 				continue
 			for key in ["pursuit","period","walked","rest"]:detour[key]=order[key]
+			if order.has("detour_goal") and order.has("reroute_seed"):
+				detour.reroute_seed=order.reroute_seed
 			detour.delay=0
 			unit.path=detour.path
 			active_orders[id]=detour
 			order=detour
 		if unit.path.is_empty():break
 		var next:Vector2i=unit.path[0]
-		if order.has("pursuit") and order.get("local_ends",{}).has(order.length-unit.path.size()):
-			var occupied:=_occupied(s)
-			if occupied.has(next):
-				var point:Vector2i=s._select_free_cell(next,31,unit.movement_type,occupied)
-				if point!=Vector2i(-1,-1):
-					order.remaining_goals=order.local_ends[order.length-unit.path.size()]
-					order.detour_goal=point
-					order.delay=30
-					continue
+		if order.has("pursuit") and (s.departure.native_movement_version<65 or order.get("checked_cursor",-1)!=order.length-unit.path.size()):
+			var cursor:int=order.length-unit.path.size()
+			order.checked_cursor=cursor
+			var current_goals:Array=[]
+			if order.get("local_ends",{}).has(cursor):
+				current_goals=[next]
+				current_goals.append_array(order.local_ends[cursor])
+			elif s.departure.native_movement_version>=65 and not s.at_cell(next).is_empty():
+				for end in order.leg_goals:
+					if end>cursor:
+						current_goals=order.leg_goals[end]
+						break
+			if not current_goals.is_empty():
+				var occupied:=_occupied(s)
+				if occupied.has(next) and occupied.has(current_goals[0]):
+					var point:Vector2i=s._select_free_cell(current_goals[0],31,unit.movement_type,occupied)
+					if point!=Vector2i(-1,-1):
+						order.reroute_seed=current_goals[0]
+						order.remaining_goals=current_goals.slice(1)
+						order.detour_goal=point
+						order.delay=30
+						continue
 		if not s.walkable(next,unit.movement_type) or s._blocked(id).has(next):
 			var replacement:=plan(s,unit,unit.destination,s._blocked(id))
 			if replacement.is_empty() or replacement.path.is_empty() or replacement.path.back()!=unit.destination:
@@ -196,6 +214,17 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 			unit.path.pop_front()
 			var cursor:int=order.length-unit.path.size()
 			order.delay=0 if order.has("pursuit") and order.get("local_ends",{}).has(cursor) else 1+int(order.switches.get(cursor,0))
+			if order.has("pursuit") and s.departure.native_movement_version>=65 and order.transitions.has(cursor) and not unit.path.is_empty():
+				var leg:Array=order.leg_goals[cursor]
+				if unit.path[0]==leg[0] and not s.at_cell(leg[0]).is_empty():
+					# 47E02A checks the last occupied tile before advancing the region.
+					var seed:Vector2i=order.get("reroute_seed",leg[0])
+					var free:Vector2i=s._select_free_cell(seed,31,unit.movement_type,_occupied(s))
+					if free!=Vector2i(-1,-1):
+						order.reroute_seed=seed
+						order.detour_goal=free
+						order.remaining_goals=leg.slice(1)
+						order.delay=30
 	unit.native_pixel_fp=fixed
 	if unit.path.is_empty():
 		active_orders.erase(id)
