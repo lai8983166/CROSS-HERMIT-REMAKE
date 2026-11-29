@@ -1,0 +1,83 @@
+{
+  "parent": "m3-adventure44-v52-blocked-ray.json",
+  "opening_source_sha256": "a8a7945a6904cdbcb53712f8b160ce03de258ffa99c9fe1ed7354093f8064671",
+  "wave_slots": [
+    187,
+    188,
+    189,
+    190,
+    191,
+    192
+  ],
+  "ai_offset_14h": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "original": "477CAE..477CB4 skips the sight-loss test unless AI byte +14h is one",
+  "conditioned_rng_at": [
+    3598,
+    3690
+  ],
+  "interval": [
+    3700,
+    4010,
+    2
+  ],
+  "samples": 936,
+  "fields": [
+    "x",
+    "y",
+    "target_role"
+  ],
+  "first_difference_by_slot": {
+    "191": [
+      3796,
+      [
+        90,
+        11,
+        11
+      ],
+      [
+        90,
+        10,
+        11
+      ]
+    ],
+    "189": [
+      3810,
+      [
+        92,
+        12,
+        11
+      ],
+      [
+        92,
+        13,
+        11
+      ]
+    ],
+    "190": [
+      3936,
+      [
+        92,
+        12,
+        -1
+      ],
+      [
+        91,
+        12,
+        -1
+      ]
+    ]
+  },
+  "order": [
+    "clock",
+    "remake",
+    "original"
+  ],
+  "natural_parity_verified": false
+}

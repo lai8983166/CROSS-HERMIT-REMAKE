@@ -113,6 +113,8 @@ func waits_after_target_loss(s,unit:Dictionary) -> bool:
 			return false
 	if not previous.is_empty() and previous.source_state==1 and previous.limits.hp>0:
 		if s.departure.native_movement_version<19 or not periods.has(id):return false
+		# The first wave has AI +14h = 0. 477CAE skips sight loss for this mode.
+		if s.departure.native_movement_version>=53 and FIRST_WAVE_PERIODS.has(id):return false
 		# 477980 rechecks the chasing actor's sight mask through 47C210.
 		var radius:int=s.reserves[id].vision
 		var delta:Vector2i=(previous.cell-unit.cell).abs()
