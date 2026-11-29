@@ -603,17 +603,24 @@ func _attack_path(unit: Dictionary, target: Dictionary) -> Array[Vector2i]:
 	if opening_patrol and departure.native_movement_version>=21 and unit.character_id==324:return []
 	var reach: int=unit.combat.attack_range
 	var mask := weapon_masks[reach] if (january_active or scene_id in [1,2,3,11,15,16,20,21,22,24,29,31,32,33,35,41,44,45]) and reach<weapon_masks.size() else PackedByteArray()
-	if opening_patrol and departure.native_movement_version>=28 and Map44Patrol.PERIODS.has(unit.instance_id):
+	var wave_chase:bool=opening_patrol!=null and departure.native_movement_version>=55 and Map44Patrol.FIRST_WAVE_PERIODS.has(unit.instance_id)
+	if opening_patrol and departure.native_movement_version>=28 and (wave_chase or Map44Patrol.PERIODS.has(unit.instance_id)):
 		var id:int=unit.instance_id
 		var current:Dictionary=map44_movement.orders.get(id,{})
 		if current.get("pursuit",-1)==target.instance_id and not unit.path.is_empty():
 			return unit.path
-		var route:=_january_range_path(unit,target.cell,reach,mask)
-		if route.is_empty():return route
+		var goal:Vector2i=target.cell
+		if not wave_chase:
+			var route:=_january_range_path(unit,target.cell,reach,mask)
+			if route.is_empty():return route
+			goal=route.back()
 		# Action 6 phase 12 shares the patrol's 476680 movement and rest cycle.
-		var order:=map44_movement.plan(self,unit,route.back(),_blocked(id))
+		var order:=map44_movement.plan(self,unit,goal,_blocked(id))
 		if order.is_empty():return []
-		order.merge({"pursuit":target.instance_id,"period":Map44Patrol.PERIODS[id],"walked":0,"rest":0})
+		order.merge({"pursuit":target.instance_id,"period":opening_patrol.periods[id],"walked":0,"rest":0})
+		if unit.has("chase_delay"):
+			order.delay=unit.chase_delay
+			unit.erase("chase_delay")
 		map44_movement.orders[id]=order
 		return order.path
 	if _uses_projected_movement():return _january_range_path(unit,target.cell,reach,mask)
@@ -664,7 +671,13 @@ func _guard_target(unit: Dictionary) -> int:
 	if opening_patrol and departure.native_movement_version>=15 and unit.side==5 and opening_patrol.waits_after_target_loss(self,unit):return -1
 	if opening_patrol and departure.native_movement_version>=49 and unit.character_id==304 and unit.instance_id in opening_patrol.ordered:
 		if opening_patrol.waiting.has(unit.instance_id):return -1
-		return opening_patrol.guard_target(self,unit)
+		var scan:int=opening_patrol.next_search.get(unit.instance_id,elapsed)
+		var target:int=opening_patrol.guard_target(self,unit)
+		if departure.native_movement_version>=55 and target>=0 and unit.target<0 and Map44Patrol.FIRST_WAVE_PERIODS.has(unit.instance_id):
+			unit.path=[]
+			# Action 23 requests 6, enters phases 11 and 12, then takes its first step six clocks after acquisition.
+			unit.chase_delay=7-posmod(elapsed-scan,Map44Patrol.SEARCH_PERIOD)
+		return target
 	if opening_patrol and departure.native_movement_version>=21 and unit.character_id==324:return opening_patrol.summon_target(self,unit)
 	if opening_patrol and departure.native_movement_version>=16 and Map44Patrol.PERIODS.has(unit.instance_id):
 		return opening_patrol.guard_target(self,unit)
