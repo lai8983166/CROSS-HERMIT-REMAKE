@@ -191,7 +191,10 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 		var dy:=int(minf(absf(remaining.y),vy)*65536)/2
 		var step:=Vector2i(dx,dy)
 		for other in s.units:
-			if other.instance_id!=id and other.cell==next and other.side==unit.side and other.limits.hp>0 and unit.combat.movement_rate<=other.combat.movement_rate:
+			if other.instance_id!=id and other.cell==next and other.side==unit.side and unit.combat.movement_rate<=other.combat.movement_rate:
+				# 47E320 keeps an active work slot during the first wave's action 13.
+				if other.limits.hp<=0 and not (s.departure.native_movement_version>=79 and s.Map44Patrol.FIRST_WAVE_PERIODS.has(other.instance_id) and other.dead_at>=0 and s.frame-other.dead_at<50):
+					continue
 				step=step/2
 				break
 		fixed+=step
