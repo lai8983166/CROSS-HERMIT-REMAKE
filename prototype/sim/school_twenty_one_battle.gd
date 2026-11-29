@@ -140,6 +140,10 @@ func _advance_units(s) -> void:
 					# Original 389 returns to its search loop three native clocks later
 					# after a completed acquisition. Keep odd clocks between Godot ticks.
 					s.opening_patrol.next_search[u.instance_id]+=3 if u.has("native_turret_rearmed") else 2
+					if s.departure.get("native_movement_version",0)>=39:
+						# The next scan already retains the odd tactical clock. Phase 22
+						# starts one clock after the scan-counter origin for the next period.
+						s.phases[u.instance_id].release_clock=s.opening_patrol.next_search[u.instance_id]-s.opening_patrol.SEARCH_PERIOD+1
 					u.native_turret_rearmed=true
 
 
