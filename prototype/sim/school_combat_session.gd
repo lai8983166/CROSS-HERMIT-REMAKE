@@ -275,6 +275,10 @@ func _packet(unit: Dictionary) -> Dictionary:
 func _hit(unit: Dictionary, target: Dictionary) -> void:
 	if not _admitted(unit,target) or _distance(unit,target) > unit["combat"]["attack_range"]: return
 	var value := Inputs.damage(_packet(unit),_packet(target),rng,unit["combat"]["attack_class"] == 2)
+	_apply_damage(unit,target,value)
+
+
+func _apply_damage(unit:Dictionary,target:Dictionary,value:int) -> void:
 	var before: int = target["limits"]["hp"]
 	if value >= 0: target["limits"]["hp"] = maxi(0,before-value)
 	events.append({"frame":frame,"attacker":unit_key(unit),"target":unit_key(target),"damage":value,

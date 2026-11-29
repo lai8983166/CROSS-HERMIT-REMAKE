@@ -1733,7 +1733,14 @@ func _hit(unit: Dictionary, target: Dictionary) -> void:
 
 
 func _apply_attack_hit(unit:Dictionary,target:Dictionary) -> void:
-	super._hit(unit,target)
+	var physical_reaction:=-1
+	if opening_patrol and departure.native_movement_version>=78 and unit.controllable and unit.combat.attack_class!=2:
+		if not _admitted(unit,target) or _distance(unit,target)>unit.combat.attack_range:return
+		var hit:=Inputs.physical_hit(_packet(unit),_packet(target),rng)
+		physical_reaction=hit.y
+		_apply_damage(unit,target,hit.x)
+	else:
+		super._hit(unit,target)
 	if opening_patrol and departure.native_movement_version>=11 and (unit.combat.attack_id==489 or (departure.native_movement_version>=56 and unit.combat.attack_id==495) or phases.get(unit.instance_id,{}).get("notified_attack",false)) and not events.is_empty():
 		var event:Dictionary=events.back()
 		if event.frame==frame and event.attacker==unit.instance_id and event.target==target.instance_id and event.damage>=0:
@@ -1747,10 +1754,10 @@ func _apply_attack_hit(unit:Dictionary,target:Dictionary) -> void:
 				unit.last_release_clock=due if due in [elapsed-1,elapsed] else elapsed
 				unit.last_release_enemy=target.instance_id
 			rng.randi() # 482E4F chooses the impact effect variant.
-			if departure.native_movement_version>=68 and phases.get(unit.instance_id,{}).get("notified_attack",false) and unit.combat.attack_class==2 and target.limits.hp>0:
+			if departure.native_movement_version>=68 and phases.get(unit.instance_id,{}).get("notified_attack",false) and target.limits.hp>0 and (unit.combat.attack_class==2 or physical_reaction>=0):
 				var mental:int=_packet(target).mental
-				if event.damage>3*mental:map44_attack.interrupt(self,unit,target,elapsed)
-				elif event.damage>mental:
+				if physical_reaction==3 or (physical_reaction<0 and event.damage>3*mental):map44_attack.interrupt(self,unit,target,elapsed)
+				elif physical_reaction==2 or (physical_reaction<0 and event.damage>mental):
 					var release_clock:int=clampi(phases[unit.instance_id].get("notified_release_clock",elapsed),elapsed-1,elapsed)
 					map44_attack.stagger(target,release_clock,departure.native_movement_version>=72)
 
