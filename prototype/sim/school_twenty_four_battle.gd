@@ -81,6 +81,8 @@ func advance(s) -> void:
 		for clock in range(s.elapsed-1,s.elapsed+1):
 			if not pending_wave.is_empty():
 				_activate_wave(s,pending_wave.group,pending_wave.center,pending_wave.radius,pending_wave.route)
+				if pending_wave.has("repeat_sub"):
+					_schedule_wave(s,pending_wave.repeat_sub,clock)
 				pending_wave.clear()
 			_advance_wave_timer(s,clock,1)
 	else:
@@ -97,11 +99,19 @@ func _advance_wave_timer(s,clock:int,step:int) -> void:
 		for other in slots:
 			if other>slot:slots[other].due+=step
 		_repeat_wave(s,wave)
-		for next in range(16):
-			if slots.has(next):continue
-			var span:Array=wave.delay
-			slots[next]={"sub":sub,"due":clock+int(span[0])+int(s.rng.randi()%(int(span[1])-int(span[0])+1))}
-			break
+		# MAP44 opcode 130 yields before the delay draw and timer registration.
+		if s.departure.get("native_movement_version",0)>=44 and not pending_wave.is_empty():
+			pending_wave.repeat_sub=sub
+		else:
+			_schedule_wave(s,sub,clock)
+		break
+
+
+func _schedule_wave(s,sub:int,clock:int) -> void:
+	var span:Array=waves[sub].delay
+	for next in range(16):
+		if slots.has(next):continue
+		slots[next]={"sub":sub,"due":clock+int(span[0])+int(s.rng.randi()%(int(span[1])-int(span[0])+1))}
 		break
 
 
