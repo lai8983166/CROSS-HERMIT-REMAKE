@@ -30,6 +30,13 @@ func advance(session, rng) -> void:
 			if target.side not in [0,1,2,3,4,6]:continue
 			var offset:Vector2i=(target.cell-caster.cell).abs()
 			if offset.x>radius or offset.y>radius or mask[(radius+offset.y)*(2*radius+1)+radius+offset.x]==0:continue
-			var damage:=Inputs.damage(attack,session._packet(target),rng,false)
+			var defense:Dictionary=session._packet(target)
+			var impact:Array=[0,caster.instance_id,target.instance_id]
+			if session.departure.get("native_movement_version",0)>=6:
+				var hit:=Inputs.physical_hit(attack,defense,rng)
+				impact.append_array([hit.x,hit.y])
+			else:
+				impact.append(Inputs.damage(attack,defense,rng,false))
 			var delay:int=10+rng.randi()%50
-			session.january_strike_impacts.append([release.clock+delay,caster.instance_id,target.instance_id,damage])
+			impact[0]=release.clock+delay
+			session.january_strike_impacts.append(impact)

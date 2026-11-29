@@ -63,7 +63,7 @@ func _initialize() -> void:
 			var damage:int=impacts[0][3]
 			var delay:int=impacts[0][0]-row[0]
 			battle.january_strike_impacts.clear()
-			if damage!=65536-(row[25]>>16) or delay!=(row[23]&65535):
+			if impacts[0][4]!=3 or damage!=65536-(row[25]>>16) or delay!=(row[23]&65535):
 				quit(1)
 				return
 			pending={"due":row[0]+delay,"before":row[3],"hp":row[3]-damage}

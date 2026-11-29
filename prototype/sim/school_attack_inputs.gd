@@ -69,3 +69,25 @@ static func damage(attack: Dictionary, defense: Dictionary, rng, magic: bool) ->
 	if attack["power_range"]: power += rng.randi()%attack["power_range"]
 	var damage: int = int(power*multiplier/100)-int(defense["armor"]*defense["armor_coefficient"]/100)
 	return maxi(damage,0) if multiplier == 100 else (1 if damage < 0 else damage)
+
+
+## Original physical packet. X uses the session damage convention (-1 for a miss),
+## Y is the original reaction kind, including 4 for an armor block.
+static func physical_hit(attack: Dictionary, defense: Dictionary, rng) -> Vector2i:
+	var roll: int = rng.randi()%100
+	var residual: int = attack.accuracy-int(defense.evasion*defense.evasion_coefficient/100)-roll
+	var multiplier := 100
+	if defense.evasion==0:
+		if residual>=150:multiplier=residual
+	elif roll>=95 or (roll>=5 and residual<0):
+		return Vector2i(-1,0)
+	elif roll<5 or residual>=150:
+		multiplier=maxi(150,residual)
+	var power:int=attack.power
+	if attack.power_range:power+=rng.randi()%attack.power_range
+	var scaled:int=((power*multiplier+0x80000000)&0xffffffff)-0x80000000
+	var amount:int=scaled/100-int(defense.armor*defense.armor_coefficient/100)
+	if multiplier!=100:return Vector2i(1 if amount<0 else amount,3)
+	if amount<=0:return Vector2i(0,4)
+	if amount>3*defense.mental:return Vector2i(amount,3)
+	return Vector2i(amount,2 if amount>defense.mental else 1)
