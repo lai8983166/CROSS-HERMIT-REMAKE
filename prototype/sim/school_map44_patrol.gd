@@ -75,10 +75,12 @@ func summon_target(s,unit:Dictionary) -> int:
 	if not search_due(id,s.elapsed):return unit.target
 	var nearest:=-1
 	var best:=0x7fffffff
-	var origin:Vector2i=s.map44_attack._fixed_position(unit)/65536
+	# 47AED0 compares raw 16.16 coordinate differences. Earlier saves used whole pixels.
+	var divisor:=1 if s.departure.native_movement_version>=35 else 65536
+	var origin:Vector2i=s.map44_attack._fixed_position(unit)/divisor
 	for target in s.units:
 		if not s._admitted(unit,target):continue
-		var point:Vector2i=s.map44_attack._fixed_position(target)/65536
+		var point:Vector2i=s.map44_attack._fixed_position(target)/divisor
 		var delta:Vector2i=(origin-point).abs()
 		var distance:=delta.x+delta.y
 		if distance<best:
