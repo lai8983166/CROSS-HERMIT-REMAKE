@@ -1699,6 +1699,24 @@ func _packet(unit: Dictionary) -> Dictionary:
 
 	return result
 
+func _phase_order() -> Array:
+	var order:=super._phase_order()
+	if not opening_patrol or departure.native_movement_version<81:return order
+	# Preserve other phase transitions. Due releases share a two-clock frame.
+	var positions:Array[int]=[]
+	var releases:Array=[]
+	for i in order.size():
+		var phase:Dictionary=phases[order[i]]
+		if phase.stage!="cast" or phase.deadline>frame or not phase.has("notified_release_clock"):continue
+		var slot:int=_participant_ids.find(order[i]) if order[i]<1000 else int(order[i])-1000
+		positions.append(i)
+		releases.append([clampi(phase.notified_release_clock,elapsed-1,elapsed),slot,order[i]])
+	if releases.size()>1:
+		releases.sort()
+		for i in releases.size():order[positions[i]]=releases[i][2]
+	return order
+
+
 func tick() -> void:
 	var before:=elapsed
 	super.tick()

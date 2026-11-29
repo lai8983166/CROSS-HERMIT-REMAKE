@@ -343,6 +343,10 @@ func _check_before_actions() -> bool:
 	return _detect_trial_end()
 
 
+func _phase_order() -> Array:
+	return phases.keys()
+
+
 func tick() -> void:
 	if ready and _ending_phase == "consuming":
 		advance_exit(); return
@@ -374,7 +378,7 @@ func tick() -> void:
 			unit["path"] = _attack_path(unit,target)
 			unit["destination"] = unit["path"].back() if not unit["path"].is_empty() else Vector2i(-1,-1)
 	super.tick()
-	for identity in phases.keys():
+	for identity in _phase_order():
 		if not phases.has(identity): continue
 		var unit := find_unit(identity); var target := find_unit(phases[identity]["target"])
 		var phase: Dictionary = phases[identity]

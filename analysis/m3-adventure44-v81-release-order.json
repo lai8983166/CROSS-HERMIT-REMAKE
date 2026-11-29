@@ -1,0 +1,328 @@
+{
+  "parent": "m3-adventure44-v80-guard-recovery.json",
+  "version": 81,
+  "departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "original_return_sha256": "9b5a5c855f32b2f1558c00c7e2a277c950a644eda88db0c2b93e6b0b25e1a8aa",
+  "legacy_v80_export_sha256": "d9da4a32a2f9fb0f7d327c7dc0443859311d438c1f6d1db2ee093fa34e0977b0",
+  "native_receipt_clock": 452,
+  "release_order": {
+    "original_at_8012_8013_8014": [
+      [
+        8012,
+        2187,
+        73
+      ],
+      [
+        8013,
+        2191,
+        53
+      ],
+      [
+        8014,
+        2193,
+        31
+      ]
+    ],
+    "remake_at_8012_8014": [
+      [
+        8012,
+        2188,
+        73
+      ],
+      [
+        8014,
+        2193,
+        27
+      ]
+    ],
+    "original_order": [
+      5,
+      154
+    ],
+    "remake_order": [
+      5,
+      154
+    ],
+    "native_counter_slot17": [
+      [
+        7787,
+        27
+      ],
+      [
+        8006,
+        28
+      ],
+      [
+        8007,
+        29
+      ],
+      [
+        8008,
+        0
+      ]
+    ],
+    "earlier_position_at_7544_slot191": {
+      "original_walked": 434,
+      "remake_walked": 435
+    },
+    "rejected_global_skill105_delay": "Moves the second damage event past the original clock 7935."
+  },
+  "return_comparison": {
+    "fields": 3000,
+    "different": 24,
+    "different_fields": [
+      "result.experience",
+      "school.score",
+      "school.item_flags",
+      "member[9].level",
+      "member[9].attributes",
+      "member[9].growth_pools",
+      "member[9].staged_package",
+      "member[9].staged_total",
+      "member[9].mvp_count",
+      "member[11].growth_pools",
+      "member[11].staged_package",
+      "member[11].staged_total",
+      "member[11].mvp_count",
+      "member[13].level",
+      "member[13].attributes",
+      "member[13].growth_pools",
+      "member[13].staged_package",
+      "member[13].staged_total",
+      "member[14].growth_pools",
+      "member[14].staged_package",
+      "member[14].staged_total",
+      "member[20].skill_statuses",
+      "member[28].skill_statuses",
+      "member[32].skill_statuses"
+    ],
+    "first_difference": [
+      "result.experience",
+      320592,
+      330539
+    ],
+    "original_kills": 14,
+    "remake_kills": 10,
+    "experience": [
+      320592,
+      330539
+    ]
+  },
+  "independent_rng_samples": 214,
+  "verified_guest_duplicate_bytes_removed": 272301,
+  "retired": [
+    [
+      "v98-legacy-state.json",
+      119554,
+      "d9da4a32a2f9fb0f7d327c7dc0443859311d438c1f6d1db2ee093fa34e0977b0"
+    ],
+    [
+      "v96-clock.log",
+      66883,
+      "6ee64db7950dec3341b9cbfcac7af002f840cbc10f4a3642e5ef4bd323cffaff"
+    ],
+    [
+      "v97-scan.log",
+      37338,
+      "c2112cc583d2d32beb9a6200b1cde666bcdc1eff401f7fe4531e1abab392312e"
+    ],
+    [
+      "v98-anchor.log",
+      68827,
+      "01d04c853740ed7fa8127c91023b756254d0f4aa8bc117b34f901b47ca95608a"
+    ],
+    [
+      "v98-delay.log",
+      67555,
+      "76c1761c34e92a880428b0f0ff1ac19a9b097c6c8789d51c9487437d140558b0"
+    ],
+    [
+      "v98-order.log",
+      74832,
+      "ab00837e5a2639f0e78d6f8fef44732c2f44510a9ce3093ba59a50e9886f733c"
+    ],
+    [
+      "v98-phase.log",
+      32801,
+      "adc0a3d3fcba777cfd474b17329b2adf341bfb85491c247ebfe94e1b6d0e49fe"
+    ],
+    [
+      "v98-reset.log",
+      74840,
+      "042d191d2f675c4c2847d3db02a4ca9eebb6cb3b38264b3c48a58a48aa410db6"
+    ],
+    [
+      "v98-scan.log",
+      37277,
+      "0e8659918f3622212e23c1460652174f079cb364ef909c81cc1ef94ff3c46e4a"
+    ],
+    [
+      "v98-slots.log",
+      74783,
+      "68c5cd48ea468156c961b1ed692685424858b3ad362362f4288cd8e05116890e"
+    ]
+  ],
+  "local_evidence": [
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/original-actions-v96-44.json.zlib",
+      "bytes": 12749,
+      "sha256": "191889b2ea523c934ba4b876db657180701dce8fb7ab13d5b41ef19377019ccc"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/original-actions-v96-click-44.json",
+      "bytes": 1597,
+      "sha256": "4b13badd77410baf7aa8d326e9210da0aa1e110d527efa5d7f7007b6c61ec6bd"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v81-release-order-return/january-3-46abf43969196728f3e5a437a2639e24559be6127fe499fd51f8a3bc2a3c03fe.chschool",
+      "bytes": 459,
+      "sha256": "46abf43969196728f3e5a437a2639e24559be6127fe499fd51f8a3bc2a3c03fe"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v81-release-order-return/state.json",
+      "bytes": 119563,
+      "sha256": "2a18ef35b93fc7ffbf5492c6d0fc6d1c10625d2f984e236d4583d476e4d70140"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v96-check.py",
+      "bytes": 1081,
+      "sha256": "750a1c29e70276e8f4a716f9d1a77d0247748a6234fddc46eb3e5af0c9d52ebd"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v96-clock.log.zlib",
+      "bytes": 11272,
+      "sha256": "a20d7b3fb88521298342bb22f1c592f62b3e6a018b9e72d75658c14e357c5ce4"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v96-onset.py",
+      "bytes": 1092,
+      "sha256": "b294bd0978f1d57b12387cb0ae67f4feb608d8419abaa5f7598beee2126e3839"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v96-reader.py",
+      "bytes": 14936,
+      "sha256": "2cab74206a8de0ce3baf7402e8a47e86041bc4d0ef9fb3f84f0bff29e65ecc93"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v96-run.py",
+      "bytes": 2152,
+      "sha256": "8ca979527fafd117dea9a8fc4a08b35d71fa8b3861f239f843a573b9f51c8c97"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v96-scan.gd",
+      "bytes": 8074,
+      "sha256": "cb7a7936c7d781e382dd3ee4cd6af89648d52ae8cb42fe692aac7a145d6df184"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v96-scan.log",
+      "bytes": 3897,
+      "sha256": "f5b5f1dd95978c9f9c44b4164986ded3b145db26f046d2f247ce09ff0835e7d6"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v96-scan.py",
+      "bytes": 808,
+      "sha256": "93de0227efe21acdb01d1ec22fcbd7ec350f751802b597c0d9f5336da814795e"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v97-scan.gd",
+      "bytes": 8066,
+      "sha256": "e2892ebc1f2e898a8436896ff8a91084b3d1b8d35b8db24c578630a420cc4158"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v97-scan.log.zlib",
+      "bytes": 1755,
+      "sha256": "098507aed3045b3ba5fc61f0358bfbae28558ed02a11a3865c06571347f7d31a"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v97-scan.py",
+      "bytes": 808,
+      "sha256": "d952bc71dd35f976c5c4b2af507433fce049796f064a3b7c2e959f6ffb3497d2"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-anchor.log.zlib",
+      "bytes": 11637,
+      "sha256": "2c8d315d7f4206cdc18448efd5cd9608cd4a7a3931aee48135537c43a1b586ba"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-delay.log.zlib",
+      "bytes": 11398,
+      "sha256": "f495eb6b4e2d6dcfb08e1f281c04df20a7764f40ee463c6d5d17c3b710adcb93"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-final.log",
+      "bytes": 2408,
+      "sha256": "a3b3a8ef52829302592a58093ff407f65392d172df702e080768b484ec6e32be"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-final.py",
+      "bytes": 820,
+      "sha256": "577119152150fdaa4a7b64ea05c5adc669963bc1f7803612836f402a7a653c1d"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-guest-clean.py",
+      "bytes": 726,
+      "sha256": "64d8427d8b340e6112f24606493204c12b07eac24c0ff4936a4ae443ad85697f"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-legacy.log",
+      "bytes": 80,
+      "sha256": "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-legacy.py",
+      "bytes": 830,
+      "sha256": "4d21de2cb89764ddbe9abbe86dd887421ca3e2e9654cb0267b012f9e2dd9578c"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-order.log.zlib",
+      "bytes": 2142,
+      "sha256": "4829888b0d03b661ab41e3cdec329fc57948a5844a45bb39fc5d16a6884c4f55"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-phase.gd",
+      "bytes": 7565,
+      "sha256": "6c39c2b693d2b63f423de1d81bb5fbf6356ff228a48edeabb31a2a0b1d0ab3d0"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-phase.log.zlib",
+      "bytes": 1648,
+      "sha256": "107f31889ffe57c71f833a7acedbf7ac244ef15c1b54f1fbfe2db94a0d8a026c"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-phase.py",
+      "bytes": 793,
+      "sha256": "bb402a12483f1b6278c1bba6723f81ccd59a43e622e832a74dfde8f55034c44a"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-report.py",
+      "bytes": 3677,
+      "sha256": "4ca75aff8dc0e6b9a93d801b5d0fac685cce43ee3024626d67af6bfeff2d334f"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-reset.log.zlib",
+      "bytes": 2126,
+      "sha256": "52b5ec1ad4c497a81cb37b79dd1a6eeeafce17b9c45142929bb4280832195b05"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-scan.log.zlib",
+      "bytes": 1735,
+      "sha256": "0174add7f70098cfdbd97f06dd929da79c8019e459ac8fedd365fe88c9f122db"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-slots.gd",
+      "bytes": 7905,
+      "sha256": "1fffdc10fcfcee63e282b63bd95a98d3b8b543152fc70aca2e4211ae7489cf8d"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-slots.log.zlib",
+      "bytes": 2131,
+      "sha256": "da8c306bb383adb711ff4e3c709b63a5924ba23106b5983f3efc2d339541a145"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v98-slots.py",
+      "bytes": 793,
+      "sha256": "c9c7959125a09629fddf67247898031766de247cf5fc319dfcda979dcf915b30"
+    }
+  ],
+  "local_bytes": 246723
+}

@@ -164,6 +164,7 @@ func _advance_units(s) -> void:
 						notification_clock=maxi(notification_clock,u.get("sentry_ready_clock",-1))
 						u.sentry_ready_clock=notification_clock+3+2*(phase.release_frames+phase.recover_frames)+3
 					phase.erase("release_clock")
+					if s.departure.native_movement_version>=81:phase.notified_release_clock=notification_clock+3
 					phase.deadline=s.frame+1+maxi(0,ceili((notification_clock+3-s.elapsed)/2.0))
 
 
