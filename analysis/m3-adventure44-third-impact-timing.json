@@ -1,0 +1,201 @@
+{
+  "baseline": "490f1131",
+  "status": "development experiment; not enabled in game",
+  "directory": ".venv-audit/native-worker/m3-new-baseline",
+  "departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "case344": {
+    "native_phase22_first_observed": [
+      2605,
+      2806,
+      2993
+    ],
+    "native_hp_change": [
+      2675,
+      2867,
+      3062
+    ],
+    "third_packet_observed_in_native_capture": false,
+    "baseline_third_release_and_due": [
+      3017,
+      3063
+    ],
+    "baseline_first_zero_hp": 3064,
+    "experiment_third_release_and_due": [
+      3016,
+      3062
+    ],
+    "experiment_first_zero_hp": 3062,
+    "experiment_damages": [
+      162,
+      108,
+      111
+    ]
+  },
+  "case350": {
+    "first_sample_with_new_rng_regression": 3064,
+    "native_rng_count": 1272,
+    "baseline_rng_count": 1272,
+    "experiment_rng_count": 1288,
+    "unequal_rng_samples_out_of_153": [
+      3,
+      73
+    ],
+    "baseline_third_release_due_zero_hp": [
+      3021,
+      3061,
+      3062
+    ],
+    "experiment_third_release_due_zero_hp": [
+      3020,
+      3060,
+      3060
+    ],
+    "third_packet_observed_in_native_capture": false
+  },
+  "case345": {
+    "native_third_release_delay_damage_zero_hp": [
+      3017,
+      46,
+      111,
+      3064
+    ],
+    "experiment_floor_zero_hp": 3062,
+    "experiment_ceil_zero_hp": 3064,
+    "exact_odd_dispatch_verified": false
+  },
+  "case380_equal_rng_samples": 551,
+  "returns": {
+    "344": [
+      3000,
+      21,
+      [
+        "result.experience",
+        288547,
+        302047
+      ]
+    ],
+    "482": [
+      3000,
+      25,
+      [
+        "result.experience",
+        288547,
+        312997
+      ]
+    ]
+  },
+  "files": {
+    "v38-entry-344-load.log": [
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    "v38-entry-344.log": [
+      2311,
+      "d77c4eb357d00d49b877accba259108436dd1916c102cf0c4d97bc83e60dad5a"
+    ],
+    "v38-entry-482-load.log": [
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    "v38-entry-482.log": [
+      217,
+      "d8799c951206489bb359dd5b90aa79b333d6f5d77f51ff149fd18354da5b8b99"
+    ],
+    "v38-entry-ai-window.log": [
+      41323,
+      "2fa048e7ceab76855bc5d192b549995c748aa812962cb70dda955c0ed4944336"
+    ],
+    "v38-entry-ceil.gd": [
+      3078,
+      "70fd83d91446630ac9186a3c71e33712476a27c2bfe9a4f6164c89ee14a32196"
+    ],
+    "v38-entry-ceil.log": [
+      1820,
+      "d80902c90fe4d8715154d0f5a810e1a60c1861d20491ce1fcff94a0cbf0846c5"
+    ],
+    "v38-entry-early-targets.log": [
+      40922,
+      "d49c55fb6ec77b405270a700bdd49a7c1d991ed9b2ee1269cee549bb19adbf08"
+    ],
+    "v38-entry-exact.gd": [
+      3066,
+      "ea69b29b1bbc3ade1102e8e5946c4cdeadce541f22c3156ee7819356ca1c963a"
+    ],
+    "v38-entry-exact.log": [
+      1820,
+      "e195923c4254b885813049dd193bcedb5ea54436f77cba497ee52a581cdc622c"
+    ],
+    "v38-entry-experiment.patch": [
+      3292,
+      "4ee66a24b418d473402070ea1c9acc7aac1d6e42fd4fe637dee0f677acb57fbf"
+    ],
+    "v38-entry-final-344/january-3-c29fd10252d609b0fac170aa813d8542e0ec672c7e59c1e6fc819e7b491c660d.chschool": [
+      420,
+      "c29fd10252d609b0fac170aa813d8542e0ec672c7e59c1e6fc819e7b491c660d"
+    ],
+    "v38-entry-final-344/state.json": [
+      119547,
+      "c21b99594a15a52b9113d4c200c4b24d7645ef870f929d3ee3601428ef4d47ab"
+    ],
+    "v38-entry-final-482/january-3-63013f75138e11dcb01591d6b5b021c43777ab2171ddc4f3c945e852f2ddee90.chschool": [
+      1526,
+      "63013f75138e11dcb01591d6b5b021c43777ab2171ddc4f3c945e852f2ddee90"
+    ],
+    "v38-entry-final-482/orders.json": [
+      101542,
+      "34e8cdb2f967817238f4785c30c6c5a0067c9fabd5aa79046b50a09eeae331a9"
+    ],
+    "v38-entry-final-482/state.json": [
+      119543,
+      "cde54b6779a92a679caae4be5d1b744d1edf9d51ba21dff51c3d6c4ffb382a93"
+    ],
+    "v38-entry-floor.gd": [
+      3081,
+      "31cd941a4cea94c52ce9ae337d72605b4b953cb070106131d0e64cad04bb1ba5"
+    ],
+    "v38-entry-floor.log": [
+      1820,
+      "5833f41ce5513b8a5c26d872daab083b61d2b0ff569b642236af9ea4c61f61f6"
+    ],
+    "v38-entry-old.log": [
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    "v38-entry-run.py": [
+      1273,
+      "8c576ec230851cb49fb63c7576c1561518da5c786a571083e69b2ace8800cd5a"
+    ],
+    "v38-entry-wave-window.log": [
+      41214,
+      "b9892c9437fad0d5757438f3fe75e88840da37d1cae31c7729a87e7b6fcd1638"
+    ],
+    "v37-turret-timing.gd": [
+      3066,
+      "ea69b29b1bbc3ade1102e8e5946c4cdeadce541f22c3156ee7819356ca1c963a"
+    ],
+    "v37-turret-timing.log": [
+      1804,
+      "42ba6b0a7f2f33e2e82fa936977f83e5e80ad82ae582f62317a180e44786e6a2"
+    ],
+    "v38-turret-timing.log": [
+      1820,
+      "e195923c4254b885813049dd193bcedb5ea54436f77cba497ee52a581cdc622c"
+    ],
+    "v37-turret350.gd": [
+      3093,
+      "d537ff00b531a9697e891de3a8aa07c7d54d6228a926892ede2335f9a4461723"
+    ],
+    "v37-turret350.log": [
+      1802,
+      "8179341f0abb78a4b70e62f16d9871e06d1168acc64b5227ab6d128781629645"
+    ],
+    "v38-turret350.gd": [
+      3093,
+      "ed4c93e2de052bd50b943ddb615a3aec28770f86ead7c73f78ac6a501938601c"
+    ],
+    "v38-turret350.log": [
+      1818,
+      "c1a5c076eb5b39a4610e04fc02f6b5fb8b882193c80909390ea3810ae9a37a45"
+    ]
+  }
+}
