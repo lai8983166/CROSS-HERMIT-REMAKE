@@ -3,6 +3,7 @@ extends RefCounted
 const Fine := preload("res://sim/school_january_path.gd")
 const Regions := preload("res://sim/school_region_route.gd")
 const TILE := Vector2i(32,16)
+const SOURCE_PERCENT := 0.009999999776482582 # float at 59AC28
 var regions:=Regions.new()
 var orders:Dictionary={}
 
@@ -105,8 +106,17 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 		var rate:int=s.January.terrain_rates[s.catalog.cells[unit.cell.y*s.field_width+unit.cell.x][0]][mode]
 		var speed:float=unit.combat.movement_rate*(rate if rate else 50)/10000.0
 		var direction:=Vector2(remaining).normalized()
-		var dx:=int(minf(absf(remaining.x),direction.x*speed)*65536)
-		var dy:=int(minf(absf(remaining.y),direction.y*speed)*65536)/2
+		var vx:=direction.x*speed
+		var vy:=direction.y*speed
+		if s.departure.native_movement_version>=37:
+			# 470250 stores speed, angle, direction and scaled components as floats.
+			speed=PackedFloat32Array([unit.combat.movement_rate*(rate if rate else 50)*SOURCE_PERCENT*SOURCE_PERCENT])[0]
+			var angle:float=PackedFloat32Array([atan2(remaining.y,remaining.x)])[0]
+			var velocity:=Vector2(cos(angle),sin(angle))*speed
+			vx=velocity.x
+			vy=velocity.y
+		var dx:=int(minf(absf(remaining.x),vx)*65536)
+		var dy:=int(minf(absf(remaining.y),vy)*65536)/2
 		var step:=Vector2i(dx,dy)
 		for other in s.units:
 			if other.instance_id!=id and other.cell==next and other.side==unit.side and other.limits.hp>0 and unit.combat.movement_rate<=other.combat.movement_rate:

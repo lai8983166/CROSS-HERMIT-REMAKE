@@ -1,0 +1,145 @@
+{
+  "directory": ".venv-audit/native-worker/m3-new-baseline",
+  "baseline": "55983153",
+  "departure": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "original_sources": {
+    "original-reaction-44.json": "5875349e8859da9d650145deeae52855f8e66be4789cfb034d56dea92049af6b",
+    "original-reaction-click-44.json": "48676440039cefd63a37cd95d65a5aa47c527459b323a5b424deb398e05a7fd8"
+  },
+  "source_function": "470250",
+  "percentage_float_address": "59AC28",
+  "input_clock": 344,
+  "role": 28,
+  "comparison_window": [
+    356,
+    2628
+  ],
+  "aligned_even_clocks": 1133,
+  "exact_old_positions": 43,
+  "exact_new_positions": 1027,
+  "first_unequal_clock": 382,
+  "next_equal_clock": 384,
+  "diagnostic_delta_window": {
+    "filter": "Adjacent original clocks, same next waypoint and nonzero observed displacement, from 356 up to 2628. Each prediction starts from the recorded original coordinates.",
+    "one_step_exact": 1772,
+    "two_steps_exact": 189,
+    "unmatched": 0
+  },
+  "first_observed_zero_hp": [
+    3062,
+    3064
+  ],
+  "rng_samples_checked_and_different": {
+    "early-targets": [
+      551,
+      0
+    ],
+    "ai-window": [
+      153,
+      3
+    ],
+    "wave-window": [
+      21,
+      21
+    ]
+  },
+  "old_save_reopen_identical": true,
+  "returns": {
+    "344": [
+      3000,
+      21,
+      [
+        "result.experience",
+        288547,
+        302047
+      ]
+    ],
+    "482": [
+      3000,
+      31,
+      [
+        "result.experience",
+        288547,
+        317260
+      ]
+    ]
+  },
+  "files": {
+    "v37-move-344-load.log": [
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    "v37-move-344.log": [
+      2310,
+      "e2f523e0b35bf2f28782de145faff0d2c7dbbee80f66c22836dd42607740f897"
+    ],
+    "v37-move-482-load.log": [
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    "v37-move-482.log": [
+      217,
+      "d8799c951206489bb359dd5b90aa79b333d6f5d77f51ff149fd18354da5b8b99"
+    ],
+    "v37-move-ai-window.log": [
+      41270,
+      "e940a7ea1cf0b3fd65ee490914107f5b9f1d86f9b893e4857c4b57baf7a13e7e"
+    ],
+    "v37-move-deltas.gd": [
+      3936,
+      "32b6f794e55329afab90a78defccb3ffeafbb4c6c9ed977b01017d80df06f6cc"
+    ],
+    "v37-move-deltas.log.gz": [
+      24821,
+      "6f0806420115789ed4d5cefbbcab4d7aa158da0328708e7d4df1ecf037de5716"
+    ],
+    "v37-move-early-targets.log": [
+      40922,
+      "6b8af8b034a46d2aa17ed9a8cd894cbc670834db7c92a0304b8ce587fb537fcf"
+    ],
+    "v37-move-final-344/january-3-581b4a49d48463e7653875744456424360cb7d8d77853fad2b32404e4adce7c3.chschool": [
+      420,
+      "581b4a49d48463e7653875744456424360cb7d8d77853fad2b32404e4adce7c3"
+    ],
+    "v37-move-final-344/state.json": [
+      119547,
+      "c21b99594a15a52b9113d4c200c4b24d7645ef870f929d3ee3601428ef4d47ab"
+    ],
+    "v37-move-final-482/january-3-a84a462914bd909b6aacbb4195a3cda86fa7e7308afe4a75c94c33e3aa0ea17a.chschool": [
+      1526,
+      "a84a462914bd909b6aacbb4195a3cda86fa7e7308afe4a75c94c33e3aa0ea17a"
+    ],
+    "v37-move-final-482/orders.json": [
+      101533,
+      "01ac690b9d212da785ccdf53d063dfaf43ef564de3af9d9b4dd70773e9a12b53"
+    ],
+    "v37-move-final-482/state.json": [
+      119542,
+      "13924bd26da1301945ea756dba7a35577ac2f49b9e078c79766d78f7bcfab563"
+    ],
+    "v37-move-run.py": [
+      1271,
+      "88a4a3466f7e209a9984d355a35ed041a2c55b371b933fb5ed4cfcbd2bc13ce8"
+    ],
+    "v37-move-wave-window.log": [
+      41215,
+      "18ab574fd64f7c46dba4afd0f4dd1c5ab9b08786a45ff180b00e45461b324009"
+    ],
+    "move-cells-v36.gd": [
+      2619,
+      "441bbddda304e919ed08f0eaa03ecfda5dc0407ef32be77858ecacad22e4edad"
+    ],
+    "move-cells-v36.log.gz": [
+      13763,
+      "7b476e06fa0c5e7a3baa9432debd36b5e5d4436a9fc77be80de3c76738e16eac"
+    ],
+    "move-cells-v37.gd": [
+      2619,
+      "8f978088aa605829c13b791d61c8afe884d6295f6c8883c377abd7e4467a5193"
+    ],
+    "move-cells-v37.log.gz": [
+      13768,
+      "8fbad036de6e3b6733a505f34e2f2d4305b80e90a88c7efc394c9090dd2c860b"
+    ]
+  }
+}
