@@ -35,6 +35,7 @@ func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary,primary:Array=[]) -
 	var switches:Dictionary={}
 	var segment_facings:Dictionary={}
 	var local_ends:Dictionary={}
+	var transitions:Dictionary={}
 	for i in goals.size():
 		var segments:Array[Vector2i]=[]
 		# 47D570 tests the direct local segment before invoking the fine search.
@@ -61,7 +62,10 @@ func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary,primary:Array=[]) -
 				if final_segment and cell.distance_squared_to(goals[i])<9 and (not check_occupied or cell==goals[i]):
 					switches[path.size()]=2
 					break
-	return {"path":path,"length":path.size(),"switches":switches,"segment_facings":segment_facings,"local_ends":local_ends,"delay":3}
+		if s.departure.get("native_movement_version",0)>=61 and i+1<goals.size() and not path.is_empty():
+			transitions[path.size()]=goals.slice(i+1)
+
+	return {"path":path,"length":path.size(),"switches":switches,"segment_facings":segment_facings,"local_ends":local_ends,"transitions":transitions,"delay":3}
 
 # The native slot loop moves a student before a later summon reads the position.
 # Preview only the clocks up to that search, without consuming the live path.
@@ -103,12 +107,15 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 		if order.delay>0:
 			order.delay-=1
 			continue
+		var goals:Array=[]
 		if order.has("detour_goal"):
-			# 476680 searches the secondary packet with occupancy at cooldown expiry.
-			var point:Vector2i=order.detour_goal
-			var goals:Array=[point]
+			goals=[order.detour_goal]
 			goals.append_array(order.remaining_goals)
-			var detour:=plan(s,unit,point,_occupied(s),goals)
+		elif order.has("pursuit"):
+			goals=order.get("transitions",{}).get(order.length-unit.path.size(),[])
+		if not goals.is_empty():
+			# 476680 evaluates the next local packet against current occupants.
+			var detour:=plan(s,unit,goals[0],_occupied(s),goals)
 			if detour.is_empty() or detour.path.is_empty():
 				order.delay=30
 				continue
