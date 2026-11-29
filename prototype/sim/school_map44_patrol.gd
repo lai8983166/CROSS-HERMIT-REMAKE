@@ -89,6 +89,10 @@ func acquire_students(s) -> void:
 							var clock:int=s.elapsed if unit.get("guard_idle_until",-1)==s.elapsed else s.elapsed-1
 							if s._participant_ids.find(ally.instance_id)<s._participant_ids.find(unit.instance_id):clock+=1
 							ally.notified_clock=clock
+				if s.departure.native_movement_version>=70:
+					for ally in s.units:
+						if ally.character_id==389 and ally.side==unit.side and ally.source_state==1 and ally.limits.hp>0 and s._distance(unit,ally)<=15:
+							ally.notified_target=chosen
 
 func guard_target(s,unit:Dictionary) -> int:
 	var id:int=unit.instance_id

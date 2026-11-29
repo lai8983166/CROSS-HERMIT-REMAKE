@@ -124,6 +124,9 @@ func _advance_units(s) -> void:
 				if not s.opening_patrol.search_due(u.instance_id,s.elapsed):continue
 			var closest := {}
 			var best: int=u.combat.attack_range+1
+			var allied_sentry:bool=s.scene_id==44 and s.departure.get("native_movement_version",0)>=70 and u.side==0 and u.character_id==389
+			var notified:int=u.get("notified_target",-1)
+			if allied_sentry:u.erase("notified_target")
 			if not nearby.has(u.instance_id):
 				var reach: int=u.combat.attack_range
 				nearby[u.instance_id]=s.units.filter(func(t):var offset: Vector2i=(t.cell-u.cell).abs();return offset.x<=reach and offset.y<=reach)
@@ -132,6 +135,9 @@ func _advance_units(s) -> void:
 				if s.scene_id==44 and s.departure.get("native_movement_version",0)>=56 and u.combat.attack_id==495 and target.side!=u.side:continue
 				if d.x>=best or d.y>=best or not s._admitted(u,target):continue
 				var distance: int=s._distance(u,target)
+				# 47A9D0 tests sight for autonomous acquisition. 47B920 can deliver
+				# a target outside sight, but phase 18 still requires weapon reach.
+				if allied_sentry and ((notified>=0 and target.instance_id!=notified) or (notified<0 and distance>s.reserves[u.instance_id].vision)):continue
 				if distance<best:
 					best=distance
 					closest=target

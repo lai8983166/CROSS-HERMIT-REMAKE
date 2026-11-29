@@ -27,6 +27,11 @@ func advance_staggers(s) -> void:
 			s.rng.randi()
 		elif age>=61:
 			unit.erase("heavy_hit_active")
+			if s.departure.native_movement_version>=70:
+				var order:Dictionary=s.map44_movement.orders.get(id,{})
+				if order.has("pursuit"):
+					# Restored action 6 initializes phases 10, 11 and 12 before stepping.
+					order.delay+=4
 			staggers.erase(id)
 
 func _fixed_position(unit:Dictionary) -> Vector2i:
