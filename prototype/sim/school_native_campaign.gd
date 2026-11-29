@@ -8,7 +8,7 @@ var origin_path := ""
 var state := {}
 var rounds: Array = []
 var save_path := ""
-var save_version := 58
+var save_version := 59
 var weapon_subtypes := {}
 
 func load_origin(path: String) -> bool:
@@ -21,7 +21,7 @@ func load_origin(path: String) -> bool:
 	for id in next.school.student_ids:
 		weapon_subtypes[id]=raw[0x7bc6ac-Return.Native.BASE+int(id)*0x4a0+0x72]
 	origin_path=path
-	save_version=58
+	save_version=59
 	state=next
 	rounds=[]
 	save_path=""
@@ -86,7 +86,7 @@ func load_progress(path: String) -> bool:
 	if input==null or input.get_length()>4194304:return false
 	var payload := input.get_as_text()
 	var body=JSON.parse_string(payload)
-	if not body is Dictionary or body.size()!=4 or not _integer(body.get("version"),1,58) or not body.get("source_path") is String or not body.get("rounds") is Array:return false
+	if not body is Dictionary or body.size()!=4 or not _integer(body.get("version"),1,59) or not body.get("source_path") is String or not body.get("rounds") is Array:return false
 	if body.rounds.is_empty() or body.rounds.size()>3:return false
 	var candidate = get_script().new()
 	if not candidate.load_origin(body.source_path) or body.get("source_sha256")!=candidate.state.origin_sha:return false

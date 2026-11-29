@@ -164,11 +164,44 @@ func observe_range_entry(s) -> void:
 				range_entry[id]=[target.instance_id,s.elapsed+sub+1]
 				break
 
+# 480A60 counts nearby factions each native clock. A queued ownership
+# change waits for the current attack to release its busy flag (48EF60).
+func _advance_guard_capture(s,guard:Dictionary,clock:int) -> bool:
+	var id:int=guard.instance_id
+	if guard.capture_target<0:
+		var candidate:int=s._capture_candidate(guard)
+		var cap:int=s.Progression.capture_hold_limit(guard.side)
+		if candidate<0:guard.capture_hold=mini(guard.capture_hold+1,cap)
+		else:
+			guard.capture_hold-=1
+			if guard.capture_hold<=0:guard.capture_target=candidate
+	if guard.capture_target<0:return false
+	if guard.capture_elapsed<0:
+		if guard_recovery.has(id) and clock<guard_recovery[id]:return false
+		guard_recovery.erase(id)
+		s.phases.erase(id)
+		shared_targets.erase(id)
+		next_search.erase(id)
+		waiting.erase(id)
+		guard.capture_elapsed=0
+		return true
+	guard.capture_elapsed+=1
+	if guard.capture_elapsed==s.Progression.capture_transition_ticks(guard.character_id)+1:
+		guard.side=guard.capture_target
+		guard.capture_target=-1
+		guard.capture_elapsed=-1
+		guard.capture_hold=s.Progression.capture_hold_limit(guard.side)
+		s.siege.capture_candidates.clear()
+		_wait_again(id,clock)
+	return true
+
 # 47A920 scans with the sight mask. 47B2C0 sends a successful target to
 # the nearby allied guard, whose next slot update can consume it (+4FCh).
 func _guard_495(s,guard:Dictionary,clock:int) -> void:
 	var id:int=guard.instance_id
-	if guard.source_state!=1 or guard.limits.hp<=0 or waiting.has(id):return
+	if guard.source_state!=1 or guard.limits.hp<=0:return
+	if s.departure.native_movement_version>=59 and _advance_guard_capture(s,guard,clock):return
+	if waiting.has(id):return
 	var target:Dictionary={}
 	if guard_recovery.has(id):
 		if clock<guard_recovery[id]:return

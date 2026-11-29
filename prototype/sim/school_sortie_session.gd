@@ -716,6 +716,7 @@ func _update_captures() -> void:
 	for object in units:
 		if not _capture_role(object["character_id"]):continue
 		if (january_active or scene_id in [9,14,15,16,20,21,22,24,29,31,32,41,44,45]) and (object.source_state!=1 or object.limits.hp<=0):continue
+		if opening_patrol and departure.native_movement_version>=59 and object.instance_id in [1245,1246]:continue
 		if object["capture_elapsed"]>=0:
 			object["capture_elapsed"]+=1
 			if object["capture_elapsed"]>=Progression.capture_transition_ticks(object["character_id"]):
@@ -723,22 +724,27 @@ func _update_captures() -> void:
 				object["capture_elapsed"]=-1;object["capture_target"]=-1
 				if scene_id in [21,24,29,31,32,33,41,44,45]:siege.capture_candidates.clear()
 			continue
-		var candidate: int
-		if scene_id in [21,24,29,31,32,33,41,44,45] and siege.capture_candidates.has(object.instance_id):
-			candidate=siege.capture_candidates[object.instance_id]
-		else:
-			var counts := [];counts.resize(16);counts.fill(0)
-			for unit in units:
-				if unit==object or unit["source_state"]!=1 or unit["side"]==7:continue
-				var delta: Vector2i=(object["cell"]-unit["cell"]).abs()
-				if delta.x<=5 and delta.y<=5 and _capture_mask[(delta.y+5)*11+delta.x+5]!=0:counts[unit["side"]]=(counts[unit["side"]]+1)%256
-			candidate=Progression.capture_candidate(object["side"],counts)
-			if scene_id in [21,24,29,31,32,33,41,44,45]:siege.capture_candidates[object.instance_id]=candidate
-		if candidate==4 and object["side"]!=7:candidate=-1
+		var candidate:=_capture_candidate(object)
 		if candidate<0:object["capture_hold"]=mini(object["capture_hold"]+1,Progression.capture_hold_limit(object["side"]))
 		else:
 			object["capture_hold"]-=1
 			if object["side"]==7 or object["capture_hold"]<=0:object["capture_target"]=candidate;object["capture_elapsed"]=0
+
+
+func _capture_candidate(object:Dictionary) -> int:
+	var candidate: int
+	if scene_id in [21,24,29,31,32,33,41,44,45] and siege.capture_candidates.has(object.instance_id):
+		candidate=siege.capture_candidates[object.instance_id]
+	else:
+		var counts := [];counts.resize(16);counts.fill(0)
+		for unit in units:
+			if unit==object or unit["source_state"]!=1 or unit["side"]==7:continue
+			var delta: Vector2i=(object["cell"]-unit["cell"]).abs()
+			if delta.x<=5 and delta.y<=5 and _capture_mask[(delta.y+5)*11+delta.x+5]!=0:counts[unit["side"]]=(counts[unit["side"]]+1)%256
+		candidate=Progression.capture_candidate(object["side"],counts)
+		if scene_id in [21,24,29,31,32,33,41,44,45]:siege.capture_candidates[object.instance_id]=candidate
+	if candidate==4 and object["side"]!=7:candidate=-1
+	return candidate
 
 
 func _summon_view(boss:Dictionary) -> int:
@@ -1656,6 +1662,11 @@ func _hit(unit: Dictionary, target: Dictionary) -> void:
 		var amount: int=unit["combat"]["power"]
 		var spread: int=unit["combat"]["power_range"]
 		if spread>0:amount+=rng.randi()%spread
+		if opening_patrol and departure.native_movement_version>=59 and unit.combat.attack_id==495:
+			# 48B2B4 submits effect 2034 with the amount rolled at release.
+			var release_clock:int=phases[unit.instance_id].get("release_clock",elapsed)
+			healing_impacts.append({"id":target.instance_id,"amount":amount,"due":release_clock+19})
+			return
 		target["limits"]["hp"]=mini(target["limits"]["hp"]+amount,target["limits"]["hp_max"])
 		return
 	super._hit(unit,target)

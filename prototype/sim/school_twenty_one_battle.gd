@@ -119,6 +119,7 @@ func _advance_units(s) -> void:
 		if u.life_kind==2:s._update_summoner(u,u.group,u.lives,s.reserves[u.instance_id].summon_interval)
 		if u.patrol>0 and s.frame%12==0 and u.summon_phase=="":_patrol(s,u)
 		if (u.character_id in [388,389,394,395] or (s.scene_id==45 and u.character_id in [392,398])) and not s.phases.has(u.instance_id):
+			if s.scene_id==44 and s.departure.get("native_movement_version",0)>=59 and u.instance_id in [1245,1246]:continue
 			if s.scene_id==44 and s.departure.get("native_movement_version",0)>=11 and u.side==5 and u.combat.attack_id==489 and u.instance_id in s.opening_patrol.ordered:
 				if not s.opening_patrol.search_due(u.instance_id,s.elapsed):continue
 			var closest := {}
