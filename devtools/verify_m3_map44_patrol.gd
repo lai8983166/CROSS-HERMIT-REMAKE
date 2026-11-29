@@ -17,5 +17,12 @@ func _initialize():
 			print("mismatch ",row," start ",u.cell," goal ",goal)
 			quit(1)
 			return
-	print("matched ",cases.size()," original patrol goals")
+	while s._ending_phase=="opening":s.advance_opening(true)
+	for row in cases:
+		while s.elapsed<int(row[0]):s.tick()
+		var u:=s.find_unit(1000+int(row[1]))
+		if u.destination!=Vector2i(row[4][0],row[4][1]) or not s.map44_movement.orders.has(u.instance_id):
+			quit(1)
+			return
+	print("matched ",cases.size()," original patrol goals and autonomous opening orders")
 	quit(0 if cases.size()==13 else 1)

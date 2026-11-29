@@ -27,6 +27,8 @@ const Map44Move := preload("res://sim/school_map44_move.gd")
 const Map44Attack := preload("res://sim/school_map44_attack.gd")
 var map44_attack:Map44Attack
 var map44_movement:Map44Move
+const Map44Patrol:=preload("res://sim/school_map44_patrol.gd")
+var opening_patrol:Map44Patrol
 var planning_move:=-1
 var planned_move:Dictionary={}
 var january_deep
@@ -280,6 +282,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	january_active=january
 	if native_january and handoff.get("native_movement_version",1)>=3:
 		map44_movement=Map44Move.new()
+		if handoff.native_movement_version>=8:opening_patrol=Map44Patrol.new()
 		if handoff.native_movement_version>=5:map44_attack=Map44Attack.new()
 		if not map44_movement.regions.load_map44():return false
 	if early_id==1:one_mission=OneBattle.new()
@@ -718,6 +721,7 @@ func _set_group_ai(group: int, parameter: int) -> void:
 
 func _update_summoning() -> void:
 	# Elapsed source units advance by two at the explicitly local 30Hz scheduler.
+	if opening_patrol:opening_patrol.advance(self)
 	elapsed+=2
 	if (january_active or scene_id in [1,2,3,4,6,9,10,11,13,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45]):
 		_update_recovery()
@@ -1569,6 +1573,7 @@ func ending_snapshot() -> Dictionary:
 
 func close() -> void:
 	map44_movement=null
+	opening_patrol=null
 	map44_attack=null
 	january_strike_impacts.clear()
 	super.close();january_active=false;january_deep=null;completed_floor_traces.clear();completed_floor_facts.clear();eleven_mission=null;one_mission=null;two_mission=null;native_score.clear();three_held.clear();winter_attack_paths.clear();aimed_skills.clear();poisoned_statues.clear();siege=null;weapon_masks.clear();weapon_distances.clear();dungeon=null;knight_released=false;castle=null;prayer=null;escort_route=null;field_spell.clear();healing_spell.clear();other_field_casts.clear();healing_impacts.clear();recurring_events.clear();rendezvous=false;attack_paths=null;scene_id=0;elapsed=0;departure.clear();scene_scripts.clear();timers.clear();ambushed.clear();spawn_points.clear();ending_sub=-1

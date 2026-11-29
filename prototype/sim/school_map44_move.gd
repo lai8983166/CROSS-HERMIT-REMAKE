@@ -52,6 +52,9 @@ func advance(s,unit:Dictionary) -> bool:
 		return false
 	var fixed:Vector2i=unit.get("native_pixel_fp",(unit.cell*TILE+TILE/2)*65536)
 	for count in 2:
+		if order.get("rest",0)>0:
+			order.rest-=1
+			continue
 		if order.delay>0:
 			order.delay-=1
 			continue
@@ -79,6 +82,11 @@ func advance(s,unit:Dictionary) -> bool:
 				step=step/2
 				break
 		fixed+=step
+		if order.has("period") and step!=Vector2i.ZERO:
+			order.walked+=1
+			if order.walked>=order.period.x:
+				order.walked=0
+				order.rest=order.period.y
 		unit.from_cell=unit.cell
 		unit.cell=fixed/65536/TILE
 		unit.move_started_frame=s.frame
