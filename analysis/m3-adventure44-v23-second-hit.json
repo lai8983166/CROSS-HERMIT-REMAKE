@@ -1,0 +1,50 @@
+{
+  "version": 23,
+  "paired_clock344_action_source": "original-reaction-44.json",
+  "original_second_target_request": 2802,
+  "original_second_attack_phase_20": 2804,
+  "original_second_attack_phase_22_first_sample": 2806,
+  "remake_second_attack_stage": 2800,
+  "remake_second_damage": 145,
+  "original_second_damage": 108,
+  "native_rng_capture": "original-rng-134.json",
+  "native_rng_capture_receipt": "not independently pinned to the paired action capture",
+  "release_draw_counts_native_before_after": [
+    [
+      1198,
+      1204
+    ],
+    [
+      1247,
+      1253
+    ]
+  ],
+  "release_draw_counts_remake_before_after": [
+    [
+      1198,
+      1203
+    ],
+    [
+      1249,
+      1254
+    ]
+  ],
+  "native_status15_dispatch": [
+    "48ADC0",
+    "48B2E0",
+    "48C210",
+    "48C850",
+    "4828A0"
+  ],
+  "source_record_slot134": {
+    "status": 15,
+    "status_base_duration": 2400,
+    "application_chance_percent": 100
+  },
+  "finding": "48C850 draws an application roll after resistance succeeds for skill numbers above 100, even when application chance is 100. v23 only consumes the resistance roll. Exact resistance lookup and target status remain to be verified. The impact replayer compares damage and delay but does not compare the RNG state after resolving a packet.",
+  "local_probe": {
+    "name": "second442.gd",
+    "bytes": 7249,
+    "sha256": "c21b3e4d5b26096171afd1714e0d4ae25a23e73759d2a92d97c75c468a9786b6"
+  }
+}
