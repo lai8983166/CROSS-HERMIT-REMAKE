@@ -75,21 +75,30 @@ func result(s) -> int:
 
 
 func advance(s) -> void:
+	if s.scene_id==44 and s.departure.get("native_movement_version",0)>=30:
+		# 455550 counts one native clock at a time, stopping at the first expiry.
+		for clock in range(s.elapsed-1,s.elapsed+1):
+			_advance_wave_timer(s,clock,1)
+	else:
+		_advance_wave_timer(s,s.elapsed,2)
+	_advance_units(s)
+
+
+func _advance_wave_timer(s,clock:int,step:int) -> void:
 	for slot in range(16):
-		if not slots.has(slot) or slots[slot].due>s.elapsed:continue
+		if not slots.has(slot) or slots[slot].due>clock:continue
 		var sub:int=slots[slot].sub
 		var wave:Dictionary=waves[sub]
 		slots.erase(slot)
 		for other in slots:
-			if other>slot:slots[other].due+=2
+			if other>slot:slots[other].due+=step
 		_repeat_wave(s,wave)
 		for next in range(16):
 			if slots.has(next):continue
 			var span:Array=wave.delay
-			slots[next]={"sub":sub,"due":s.elapsed+int(span[0])+int(s.rng.randi()%(int(span[1])-int(span[0])+1))}
+			slots[next]={"sub":sub,"due":clock+int(span[0])+int(s.rng.randi()%(int(span[1])-int(span[0])+1))}
 			break
 		break
-	_advance_units(s)
 
 
 func _repeat_wave(s,wave: Dictionary) -> void:
