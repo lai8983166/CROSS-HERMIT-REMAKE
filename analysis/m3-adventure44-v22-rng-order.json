@@ -1,0 +1,106 @@
+{
+  "baseline": "eaa1a0cf",
+  "input_source": "m3-adventure44-early-summon-window.json",
+  "dispatch_clock": 380,
+  "samples": 551,
+  "columns": [
+    "slot",
+    "native_first_gate_target",
+    "remake_first_gate_target",
+    "native_first_role28_target",
+    "remake_first_role28_target"
+  ],
+  "targets": [
+    [
+      146,
+      1632,
+      1632,
+      2472,
+      2412
+    ],
+    [
+      147,
+      1636,
+      1636,
+      2356,
+      2536
+    ],
+    [
+      148,
+      1638,
+      1640,
+      2360,
+      2360
+    ],
+    [
+      149,
+      1636,
+      1636,
+      2356,
+      2356
+    ],
+    [
+      150,
+      1636,
+      1636,
+      2356,
+      2356
+    ],
+    [
+      151,
+      1652,
+      1652,
+      2432,
+      2372
+    ]
+  ],
+  "rng_count_matches_at_all_sampled_clocks": [
+    [
+      1540,
+      2044
+    ],
+    [
+      2202,
+      2226
+    ]
+  ],
+  "rng_count_differs_at_all_sampled_clocks": [
+    [
+      2046,
+      2200
+    ],
+    [
+      2228,
+      2640
+    ]
+  ],
+  "before_2046": 1166,
+  "at_2046": {
+    "native": 1170,
+    "remake": 1169,
+    "native_slot131_phase": 1,
+    "native_slot152_phase": 22,
+    "remake_calls": [
+      [
+        1167,
+        "4771D0 patrol turn",
+        9767
+      ],
+      [
+        1168,
+        "489 damage",
+        28532
+      ],
+      [
+        1169,
+        "489 impact variant",
+        2655
+      ]
+    ],
+    "remake_ray_goal": [
+      33,
+      103
+    ]
+  },
+  "diagnosis": "The first acquisition by 148 converges at 1640 without consuming RNG. Check subframe dispatch of attack 489 versus slot 131 patrol before changing search cadence. The even-clock paired sample establishes the native final phases and count but does not order the individual native calls."
+}
