@@ -540,6 +540,9 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 	# proceeds through release and recovery even when its hit defeats the target.
 	if map44_attack and unit.combat.attack_id==442 and unit.side==5:
 		phase.release_frames=ceili(Map44Attack.COMPLETION_TICK/2.0)
+	# Original January role 14 action 6 stays in phase 22 for 53 tactical ticks.
+	if opening_patrol and departure.native_movement_version>=34 and unit.controllable and unit.combat.attack_id==105:
+		phase.release_frames=ceili(53/2.0)
 	phase.committed_action=true
 	phase.deadline=frame+maxi(1,ceili(prepare/2.0))
 	if opening_patrol and departure.native_movement_version>=25 and unit.combat.attack_id==442 and opening_patrol.next_search.has(unit.instance_id) and not Map44Patrol.PERIODS.has(unit.instance_id):
