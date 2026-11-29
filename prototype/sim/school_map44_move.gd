@@ -125,10 +125,13 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 			for key in ["pursuit","period","walked","rest"]:detour[key]=order[key]
 			if order.has("detour_goal") and order.has("reroute_seed"):
 				detour.reroute_seed=order.reroute_seed
+			# A delayed detour installs its first waypoint one clock before movement.
+			var installing_detour:bool=s.departure.native_movement_version>=74 and order.has("detour_goal")
 			detour.delay=0
 			unit.path=detour.path
 			active_orders[id]=detour
 			order=detour
+			if installing_detour:continue
 		if unit.path.is_empty():break
 		var next:Vector2i=unit.path[0]
 		if order.has("pursuit") and (s.departure.native_movement_version<65 or order.get("checked_cursor",-1)!=order.length-unit.path.size()):
