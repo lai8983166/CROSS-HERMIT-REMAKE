@@ -6,6 +6,17 @@ const TILE := Vector2i(32,16)
 var regions:=Regions.new()
 var orders:Dictionary={}
 
+## Original 438BA0 extends a straight patrol until terrain or occupancy stops it.
+static func patrol_goal(s,unit:Dictionary,step:Vector2i) -> Vector2i:
+	var last:Vector2i=unit.cell
+	if step==Vector2i.ZERO:return last
+	if absi(step.x)>1 or absi(step.y)>1:return last
+	var next:=last+step
+	while s.walkable(next,unit.movement_type) and s.at_cell(next).is_empty():
+		last=next
+		next+=step
+	return last
+
 func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary) -> Dictionary:
 	var terrain:Array=s.catalog.passability[unit.movement_type]
 	var occupied:=blocked.duplicate()
