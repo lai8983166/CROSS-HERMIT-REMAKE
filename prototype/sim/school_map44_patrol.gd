@@ -7,6 +7,11 @@ const PERIODS := {1131:Vector2i(280,45),1132:Vector2i(240,45),1133:Vector2i(300,
 	1135:Vector2i(70,60),1136:Vector2i(60,60),1137:Vector2i(30,60),1138:Vector2i(50,60),
 	1139:Vector2i(60,60),1141:Vector2i(70,60),1142:Vector2i(60,60),1143:Vector2i(30,60),
 	1144:Vector2i(50,60),1145:Vector2i(60,60)}
+# 4771D0 indexes one of three direction tables by the current keypad facing.
+const FACINGS := ["","SW","S","SE","W","","E","NW","N","NE"]
+const TURNS := [[0,4,1,2,7,0,3,8,9,6],[0,2,3,6,1,0,9,4,7,8],[0,9,8,7,6,0,4,3,2,1]]
+const STEPS := [Vector2i.ZERO,Vector2i(-1,1),Vector2i.DOWN,Vector2i(1,1),Vector2i.LEFT,
+	Vector2i.ZERO,Vector2i.RIGHT,Vector2i(-1,-1),Vector2i.UP,Vector2i(1,-1)]
 var rolls:=Rolls.new()
 var ordered:Array=[]
 var waiting:Dictionary={}
@@ -67,7 +72,9 @@ func advance(s) -> void:
 				due.erase(id)
 				var mover:Dictionary=s.find_unit(id)
 				# All opening patrols face south (keypad 2).
-				var direction:Vector2i=[Vector2i(-1,1),Vector2i(1,1),Vector2i.UP][rolls.randi()%3]
+				var turn:=rolls.randi()%3
+				var facing:=FACINGS.find(mover.facing) if s.departure.native_movement_version>=17 else 2
+				var direction:Vector2i=STEPS[TURNS[turn][facing if facing>0 else 2]]
 				var goal:=Move.patrol_goal(s,mover,direction)
 				if goal!=mover.cell:
 					var path:=Move.Fine.raster(mover.cell,goal)
@@ -75,6 +82,10 @@ func advance(s) -> void:
 						"period":PERIODS[id],"walked":0,"rest":0}
 					mover.path=path
 					mover.destination=goal
+				elif s.departure.native_movement_version>=17:
+					# The blocked-ray branch draws a delay then clears its timer.
+					rolls.randi()
+					due[id]=clock+182
 			if not waiting.has(id):continue
 			var unit:Dictionary=s.find_unit(id)
 			if unit.is_empty() or unit.source_state!=1 or unit.limits.hp<=0:

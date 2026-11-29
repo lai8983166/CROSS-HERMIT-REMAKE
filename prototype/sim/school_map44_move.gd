@@ -103,5 +103,8 @@ func advance(s,unit:Dictionary) -> bool:
 			unit.path.pop_front()
 			order.delay=1+int(order.switches.get(order.length-unit.path.size(),0))
 	unit.native_pixel_fp=fixed
-	if unit.path.is_empty():orders.erase(id)
+	if unit.path.is_empty():
+		orders.erase(id)
+		if order.has("period") and s.departure.native_movement_version>=17 and unit.target<0 and unit.cell==unit.destination:
+			s.opening_patrol.due[id]=s.elapsed+1
 	return true
