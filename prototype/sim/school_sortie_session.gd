@@ -560,7 +560,7 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 		if unit.notification_clock==elapsed:phase.deadline+=1
 		if unit.has("notified_clock"):
 			phase.notified_release_clock=unit.notified_clock+3
-			if departure.native_movement_version>=80 and unit.combat.attack_id==106:
+			if (departure.native_movement_version>=80 and unit.combat.attack_id==106) or (departure.native_movement_version>=83 and unit.combat.attack_id in [105,108]):
 				phase.notified_release_clock=maxi(phase.notified_release_clock,unit.get("next_notified_release",-1))
 			phase.deadline=maxi(phase.deadline,frame+1+ceili((phase.notified_release_clock-elapsed)/2.0))
 			unit.erase("notified_clock")
@@ -1760,9 +1760,17 @@ func _hit(unit: Dictionary, target: Dictionary) -> void:
 		# 12 release, 100 recovery and four return-to-guard clocks precede
 		# acceptance of a pending target; three more clocks reach phase 22.
 		unit.next_notified_release=elapsed+12+2*int(phases[unit.instance_id].recover_frames)+7
+	if opening_patrol and departure.native_movement_version>=83 and unit.controllable and unit.combat.attack_id in [105,108]:
+		var phase:Dictionary=phases[unit.instance_id]
+		var release:int=phase.get("notified_release_clock",elapsed)
+		if release<elapsed-1 or release>elapsed:release=elapsed
+		phase.notified_release_clock=release
+		var animation:=53 if unit.combat.attack_id==105 else 25
+		unit.next_notified_release=release+animation+unit.combat.cast_ticks+7
 	if opening_patrol and departure.native_movement_version>=76 and unit.controllable and unit.combat.attack_id==105:
 		# The 53-clock release reaches its damage event 41 clocks after entry.
-		phases[unit.instance_id].signal_hit_clock=elapsed+41
+		var entry:int=phases[unit.instance_id].notified_release_clock if departure.native_movement_version>=83 else elapsed
+		phases[unit.instance_id].signal_hit_clock=entry+41
 		return
 	_apply_attack_hit(unit,target)
 
