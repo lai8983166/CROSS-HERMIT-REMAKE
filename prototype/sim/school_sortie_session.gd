@@ -587,6 +587,19 @@ func _attack_path(unit: Dictionary, target: Dictionary) -> Array[Vector2i]:
 	if opening_patrol and departure.native_movement_version>=21 and unit.character_id==324:return []
 	var reach: int=unit.combat.attack_range
 	var mask := weapon_masks[reach] if (january_active or scene_id in [1,2,3,11,15,16,20,21,22,24,29,31,32,33,35,41,44,45]) and reach<weapon_masks.size() else PackedByteArray()
+	if opening_patrol and departure.native_movement_version>=28 and Map44Patrol.PERIODS.has(unit.instance_id):
+		var id:int=unit.instance_id
+		var current:Dictionary=map44_movement.orders.get(id,{})
+		if current.get("pursuit",-1)==target.instance_id and not unit.path.is_empty():
+			return unit.path
+		var route:=_january_range_path(unit,target.cell,reach,mask)
+		if route.is_empty():return route
+		# Action 6 phase 12 shares the patrol's 476680 movement and rest cycle.
+		var order:=map44_movement.plan(self,unit,route.back(),_blocked(id))
+		if order.is_empty():return []
+		order.merge({"pursuit":target.instance_id,"period":Map44Patrol.PERIODS[id],"walked":0,"rest":0})
+		map44_movement.orders[id]=order
+		return order.path
 	if _uses_projected_movement():return _january_range_path(unit,target.cell,reach,mask)
 	return _paths_for(unit).route(unit.cell,target.cell,reach,unit.movement_type,_route_units(unit),mask)
 
