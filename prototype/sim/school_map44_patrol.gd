@@ -14,6 +14,19 @@ const STEPS := [Vector2i.ZERO,Vector2i(-1,1),Vector2i.DOWN,Vector2i(1,1),Vector2
 	Vector2i.ZERO,Vector2i.RIGHT,Vector2i(-1,-1),Vector2i.UP,Vector2i(1,-1)]
 const FIRST_WAVE_PERIODS := {1187:Vector2i(500,45),1188:Vector2i(600,30),1189:Vector2i(500,45),
 	1190:Vector2i(600,30),1191:Vector2i(500,45),1192:Vector2i(600,30)}
+## MAP44 role 341 template walk/rest periods at +18h/+1Ch.
+const WAVE_341_PERIODS := {1181:Vector2i(240,45),1182:Vector2i(240,45),1183:Vector2i(240,30),
+	1184:Vector2i(300,30),1185:Vector2i(300,30),1186:Vector2i(300,30),
+	1193:Vector2i(300,60),1194:Vector2i(300,30),1195:Vector2i(300,45),
+	1196:Vector2i(600,30),1197:Vector2i(600,30),1198:Vector2i(600,45),
+	1199:Vector2i(600,30),1200:Vector2i(600,45),1201:Vector2i(600,30),
+	1205:Vector2i(300,30),1206:Vector2i(300,60),1207:Vector2i(300,30),
+	1208:Vector2i(300,60),1209:Vector2i(300,30),1210:Vector2i(300,45),
+	1211:Vector2i(300,30)}
+
+func is_wave_patrol(id:int) -> bool:
+	return FIRST_WAVE_PERIODS.has(id) or (WAVE_341_PERIODS.has(id) and periods.has(id))
+
 var periods := PERIODS.duplicate()
 var rolls:=Rolls.new()
 var ordered:Array=[]
@@ -169,7 +182,7 @@ func waits_after_target_loss(s,unit:Dictionary) -> bool:
 	if not previous.is_empty() and previous.source_state==1 and previous.limits.hp>0:
 		if s.departure.native_movement_version<19 or not periods.has(id):return false
 		# The first wave has AI +14h = 0. 477CAE skips sight loss for this mode.
-		if s.departure.native_movement_version>=53 and FIRST_WAVE_PERIODS.has(id):return false
+		if s.departure.native_movement_version>=53 and is_wave_patrol(id):return false
 		# 477980 rechecks the chasing actor's sight mask through 47C210.
 		var radius:int=s.reserves[id].vision
 		var delta:Vector2i=(previous.cell-unit.cell).abs()
@@ -376,7 +389,7 @@ func advance(s) -> void:
 					s.map44_movement.orders[id]={"path":path,"length":path.size(),"switches":{},"delay":3,
 						"period":periods[id],"walked":0,"rest":0}
 					if s.departure.native_movement_version>=22:
-						if started_rays.has(id) or (s.departure.native_movement_version>=51 and FIRST_WAVE_PERIODS.has(id)):
+						if started_rays.has(id) or (s.departure.native_movement_version>=51 and is_wave_patrol(id)):
 							s.map44_movement.orders[id].delay=clock-s.elapsed+1
 						started_rays[id]=true
 					if s.departure.native_movement_version>=18:s.map44_movement.orders[id].patrol_facing=direction
@@ -387,7 +400,7 @@ func advance(s) -> void:
 					rolls.randi()
 					due[id]=clock+182
 					# Action 23 phase 1 waits for the retry without calling 47A920.
-					if s.departure.native_movement_version>=52 and FIRST_WAVE_PERIODS.has(id) and next_search.has(id):
+					if s.departure.native_movement_version>=52 and is_wave_patrol(id) and next_search.has(id):
 						next_search[id]+=182
 			if not waiting.has(id):continue
 			var unit:Dictionary=s.find_unit(id)
@@ -401,7 +414,7 @@ func advance(s) -> void:
 				if s.departure.native_movement_version>=56 and unit.combat.attack_id==495:next_search[id]=clock+31
 				waiting.erase(id)
 				if unit.life_kind==2:summon_idle_from[id]=clock+2
-				if s.departure.native_movement_version>=49 and unit.character_id==304:
+				if s.departure.native_movement_version>=49 and (unit.character_id==304 or is_wave_patrol(id)):
 					next_search[id]=clock+1+SEARCH_PERIOD
 				if s.departure.native_movement_version>=21 and unit.character_id==324:
 					next_search[id]=clock+(2 if s.departure.native_movement_version>=22 else 1)+int(remaining_search.get(id,SEARCH_PERIOD))

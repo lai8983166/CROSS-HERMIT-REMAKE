@@ -632,7 +632,7 @@ func _attack_path(unit: Dictionary, target: Dictionary) -> Array[Vector2i]:
 	if opening_patrol and departure.native_movement_version>=21 and unit.character_id==324:return []
 	var reach: int=unit.combat.attack_range
 	var mask := weapon_masks[reach] if (january_active or scene_id in [1,2,3,11,15,16,20,21,22,24,29,31,32,33,35,41,44,45]) and reach<weapon_masks.size() else PackedByteArray()
-	var wave_chase:bool=opening_patrol!=null and departure.native_movement_version>=55 and Map44Patrol.FIRST_WAVE_PERIODS.has(unit.instance_id)
+	var wave_chase:bool=opening_patrol!=null and departure.native_movement_version>=55 and opening_patrol.is_wave_patrol(unit.instance_id)
 	if opening_patrol and departure.native_movement_version>=28 and (wave_chase or Map44Patrol.PERIODS.has(unit.instance_id)):
 		var id:int=unit.instance_id
 		var current:Dictionary=map44_movement.orders.get(id,{})
@@ -711,11 +711,11 @@ func advance_opening(confirmed := false) -> bool:
 
 func _guard_target(unit: Dictionary) -> int:
 	if opening_patrol and departure.native_movement_version>=15 and unit.side==5 and opening_patrol.waits_after_target_loss(self,unit):return -1
-	if opening_patrol and departure.native_movement_version>=49 and unit.character_id==304 and unit.instance_id in opening_patrol.ordered:
+	if opening_patrol and departure.native_movement_version>=49 and (unit.character_id==304 or opening_patrol.is_wave_patrol(unit.instance_id)) and unit.instance_id in opening_patrol.ordered:
 		if opening_patrol.waiting.has(unit.instance_id):return -1
 		var scan:int=opening_patrol.next_search.get(unit.instance_id,elapsed)
 		var target:int=opening_patrol.guard_target(self,unit)
-		if departure.native_movement_version>=55 and target>=0 and unit.target<0 and Map44Patrol.FIRST_WAVE_PERIODS.has(unit.instance_id):
+		if departure.native_movement_version>=55 and target>=0 and unit.target<0 and opening_patrol.is_wave_patrol(unit.instance_id):
 			# A search on the second clock leaves the first patrol step intact.
 			if departure.native_movement_version>=73 and posmod(elapsed-scan,Map44Patrol.SEARCH_PERIOD)==0:
 				map44_movement._advance(self,unit,map44_movement.orders,1)
@@ -859,7 +859,9 @@ func _spawn_group(group: int, center: Vector2i, radius: int, ai_parameter := -1,
 			for id in slots_by_side[side]:
 				if _activate(id,center,radius,occupied) and wave_clock>=0 and departure.native_movement_version>=49:
 					var actor:=find_unit(id)
-					if actor.side==5 and actor.character_id==304:
+					if departure.native_movement_version>=86 and actor.side==5 and actor.character_id==341 and Map44Patrol.WAVE_341_PERIODS.has(id):
+						opening_patrol.periods[id]=Map44Patrol.WAVE_341_PERIODS[id]
+					if actor.side==5 and (actor.character_id==304 or opening_patrol.is_wave_patrol(id)):
 						if departure.native_movement_version>=50 and Map44Patrol.FIRST_WAVE_PERIODS.has(id):
 							opening_patrol.periods[id]=Map44Patrol.FIRST_WAVE_PERIODS[id]
 						opening_patrol._wait_again(id,wave_clock+60)

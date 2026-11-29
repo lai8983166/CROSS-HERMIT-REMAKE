@@ -82,7 +82,7 @@ func advance(s) -> void:
 			if not pending_wave.is_empty():
 				_activate_wave(s,pending_wave.group,pending_wave.center,pending_wave.radius,pending_wave.route,clock)
 				if pending_wave.has("repeat_sub"):
-					_schedule_wave(s,pending_wave.repeat_sub,clock)
+					_schedule_wave(s,pending_wave.repeat_sub,clock-int(s.departure.native_movement_version>=86))
 				pending_wave.clear()
 			_advance_wave_timer(s,clock,1)
 	else:
