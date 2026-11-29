@@ -197,7 +197,8 @@ func advance(s) -> void:
 					s.map44_movement.orders[id]={"path":path,"length":path.size(),"switches":{},"delay":3,
 						"period":periods[id],"walked":0,"rest":0}
 					if s.departure.native_movement_version>=22:
-						if started_rays.has(id):s.map44_movement.orders[id].delay=clock-s.elapsed+1
+						if started_rays.has(id) or (s.departure.native_movement_version>=51 and FIRST_WAVE_PERIODS.has(id)):
+							s.map44_movement.orders[id].delay=clock-s.elapsed+1
 						started_rays[id]=true
 					if s.departure.native_movement_version>=18:s.map44_movement.orders[id].patrol_facing=direction
 					mover.path=path
