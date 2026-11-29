@@ -10,6 +10,7 @@ const PERIODS := {1131:Vector2i(280,45),1132:Vector2i(240,45),1133:Vector2i(300,
 var rolls:=Rolls.new()
 var ordered:Array=[]
 var waiting:Dictionary={}
+var lost_target_idle:Dictionary={}
 var due:Dictionary={}
 var idle_epoch:Dictionary={}
 var summon_idle_from:Dictionary={}
@@ -27,6 +28,21 @@ func guard_target(s,unit:Dictionary) -> int:
 	var target:int=s.siege.guard_target(s,unit)
 	if target>=0:locked[id]=target
 	return target
+
+func waits_after_target_loss(s,unit:Dictionary) -> bool:
+	var id:int=unit.instance_id
+	if lost_target_idle.has(id):return true
+	if unit.target<0:return false
+	var previous:Dictionary=s.find_unit(unit.target)
+	if not previous.is_empty() and previous.source_state==1 and previous.limits.hp>0:return false
+	locked.erase(id)
+	lost_target_idle[id]=true
+	_wait_again(id,s.elapsed)
+	unit.path=[]
+	unit.destination=Vector2i(-1,-1)
+	s.map44_movement.orders.erase(id)
+	s._visual(unit,"idle")
+	return true
 
 func search_due(id:int,elapsed:int) -> bool:
 	if not next_search.has(id):return false
@@ -71,7 +87,8 @@ func advance(s) -> void:
 				waiting.erase(id)
 				if unit.life_kind==2:summon_idle_from[id]=clock+2
 				if unit.side==5 and unit.combat.attack_id in [442,489]:next_search[id]=clock+1+SEARCH_PERIOD
-				if PERIODS.has(id):due[id]=clock+2
+				if lost_target_idle.has(id):lost_target_idle.erase(id)
+				elif PERIODS.has(id):due[id]=clock+2
 
 func _wait_again(id:int,epoch:int) -> void:
 	if id not in ordered:
