@@ -140,7 +140,55 @@ def track_member(read, ctrl, task, slot, role, until):
             "segment_end_x","segment_end_y","next_pixel_x","next_pixel_y"],"rows":rows}
 
 
-def observe(pid, scene, game, include_commands=False, at_clock=None, timeout=60, sight=False, track=None):
+def first_score_credit(read, ctrl, task):
+    """Keep the preceding HP changes and the first observed player kill/credit."""
+    from collections import deque
+    changes = deque(maxlen=80)
+    previous = None
+    last_clock = -1
+    max_gap = 0
+    samples = 0
+    deadline = time.monotonic()+420
+    while time.monotonic()<deadline:
+        if struct.unpack("<I", read(0x7A49F4,4))[0]!=task:
+            raise ValueError("Tactical task ended before score credit")
+        stamp = read(ctrl+0x2E6F8,4)
+        clock, = struct.unpack("<i",stamp)
+        if previous is None and clock!=0:
+            raise ValueError("Score tracker requires the opening clock")
+        if clock!=last_clock:
+            raw = read(ctrl+0xD0C2C,250*176)
+            if read(ctrl+0x2E6F8,4)!=stamp:
+                continue
+            current = {}
+            credits = []
+            for slot in range(250):
+                base = slot*176
+                if struct.unpack_from("<h",raw,base+0x14)[0]<=0:
+                    continue
+                role, = struct.unpack_from("<H",raw,base+2)
+                hp, = struct.unpack_from("<h",raw,base+0x16)
+                count, credit = struct.unpack_from("<hh",raw,base+0xaa)
+                row = [role,hp,raw[base+15],count,credit]
+                current[slot] = row
+                if previous is not None and previous.get(slot)!=row:
+                    changes.append([clock,slot,previous.get(slot),row])
+                if slot<19 and (count or credit):
+                    credits.append([slot,*row])
+            if credits and previous is None:
+                raise ValueError("Opening already has score credit")
+            max_gap = max(max_gap,clock-last_clock)
+            samples += 1
+            if credits:
+                return {"clock":clock,"last_sample":last_clock,"samples":samples,"max_gap":max_gap,
+                        "credits":credits,"row_fields":["role","hp","state","count_aa","contribution_ac"],
+                        "changes":list(changes)}
+            previous,last_clock=current,clock
+        time.sleep(.005)
+    raise TimeoutError("No player credit within score observation budget")
+
+
+def observe(pid, scene, game, include_commands=False, at_clock=None, timeout=60, sight=False, track=None, score_credit=False):
     kernel = ctypes.windll.kernel32
     kernel.OpenProcess.restype = wintypes.HANDLE
     handle = kernel.OpenProcess(0x1010, False, pid)
@@ -173,6 +221,8 @@ def observe(pid, scene, game, include_commands=False, at_clock=None, timeout=60,
             raise ValueError('Unexpected original tactical scene')
         if track is not None:
             return {"scene":scene,"date":list(struct.unpack("<hh",read(0x7A528E,4))),**track_member(read,ctrl,task,*track)}
+        if score_credit:
+            return {"scene":scene,"date":list(struct.unpack("<hh",read(0x7A528E,4))),**first_score_credit(read,ctrl,task)}
         deadline = time.monotonic() + timeout
         if at_clock is not None:
             while True:
@@ -240,7 +290,10 @@ if __name__=='__main__':
     parser.add_argument("--at-clock",type=int,help="wait in the guest for this exact tactical clock")
     parser.add_argument("--clock-series",type=int,nargs="+",help="capture party slots at successive command clocks into a new JSONL file")
     parser.add_argument("--track-member",nargs=3,type=int,metavar=("SLOT","ROLE","LAST_CLOCK"))
+    parser.add_argument("--first-score-credit",action="store_true",help="capture the first observed MAP44 player credit and preceding HP changes")
     args=parser.parse_args()
+    if args.first_score_credit and (args.scene!=44 or not args.departure_sha256 or args.track_member or args.clock_series or args.at_clock is not None or args.commands or args.sight):
+        parser.error("score tracking requires a pinned MAP44 departure and exclusive observation")
     if args.track_member and (not args.departure_sha256 or args.clock_series or args.at_clock is not None or args.commands or args.sight or not 0<=args.track_member[0]<250 or not 0<args.track_member[2]<=4500):
         parser.error("member tracking requires a pinned departure and a bounded interval")
     if args.clock_series and (args.at_clock is not None or args.sight or args.commands or not args.departure_sha256
@@ -263,7 +316,10 @@ if __name__=='__main__':
                 stream.write(json.dumps(sample,separators=(",",":"))+"\n")
                 stream.flush()
         sys.exit(0)
-    sample=observe(args.pid,args.scene,game,args.commands,args.at_clock,sight=args.sight,track=args.track_member)
+    if args.first_score_credit:
+        output=root/'m3-first-credit-44.json'
+        if output.exists():raise FileExistsError(output)
+    sample=observe(args.pid,args.scene,game,args.commands,args.at_clock,sight=args.sight,track=args.track_member,score_credit=args.first_score_credit)
     if args.departure_sha256:
         sample['exported_school_sha256']=digest
     output.write_text(json.dumps(sample,separators=(',',':')),encoding='utf8')

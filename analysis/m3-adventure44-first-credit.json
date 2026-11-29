@@ -1,0 +1,151 @@
+{
+  "departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "native_directory": ".venv-audit/native-worker/m3-new-baseline",
+  "native_samples": 14791,
+  "maximum_sample_gap": 6,
+  "previous_native_clock": 15042,
+  "dispatch": {
+    "expected": [
+      172,
+      3,
+      28,
+      68,
+      115
+    ],
+    "original_clock": 344,
+    "original_packet": "0100ff4473cdcdcdcdcdcdcdcdcdcdcd",
+    "remake_commands": [
+      [
+        172,
+        3,
+        28,
+        68,
+        115
+      ]
+    ]
+  },
+  "comparison": {
+    "credits": [
+      {
+        "original": [
+          1,
+          1
+        ],
+        "remake": [
+          0,
+          0
+        ],
+        "role": 14
+      }
+    ],
+    "native_clock": 15043,
+    "remake_clock": 15044,
+    "victim_history": [
+      {
+        "original_clock": 14407,
+        "original_hp": 213,
+        "remake_cell": null,
+        "remake_clock": 14408,
+        "remake_hp": null,
+        "slot": 178
+      },
+      {
+        "original_clock": 14759,
+        "original_hp": 187,
+        "remake_cell": null,
+        "remake_clock": 14760,
+        "remake_hp": null,
+        "slot": 178
+      },
+      {
+        "original_clock": 14798,
+        "original_hp": 163,
+        "remake_cell": null,
+        "remake_clock": 14798,
+        "remake_hp": null,
+        "slot": 178
+      },
+      {
+        "original_clock": 14813,
+        "original_hp": 146,
+        "remake_cell": null,
+        "remake_clock": 14814,
+        "remake_hp": null,
+        "slot": 178
+      },
+      {
+        "original_clock": 14881,
+        "original_hp": 116,
+        "remake_cell": null,
+        "remake_clock": 14882,
+        "remake_hp": null,
+        "slot": 178
+      },
+      {
+        "original_clock": 14924,
+        "original_hp": 93,
+        "remake_cell": null,
+        "remake_clock": 14924,
+        "remake_hp": null,
+        "slot": 178
+      },
+      {
+        "original_clock": 14960,
+        "original_hp": 71,
+        "remake_cell": null,
+        "remake_clock": 14960,
+        "remake_hp": null,
+        "slot": 178
+      },
+      {
+        "original_clock": 14963,
+        "original_hp": 54,
+        "remake_cell": null,
+        "remake_clock": 14964,
+        "remake_hp": null,
+        "slot": 178
+      },
+      {
+        "original_clock": 14999,
+        "original_hp": 29,
+        "remake_cell": [
+          67,
+          73
+        ],
+        "remake_clock": 15000,
+        "remake_hp": 213,
+        "slot": 178
+      },
+      {
+        "original_clock": 15043,
+        "original_hp": 0,
+        "remake_cell": [
+          67,
+          73
+        ],
+        "remake_clock": 15044,
+        "remake_hp": 213,
+        "slot": 178
+      }
+    ]
+  },
+  "scope": "First observed AA/AC increase across the initial 19 slots in this native single-order run. The native victim is slot 178 (role 305), bracketed by adjacent clocks 15042 and 15043. This localizes a scoring divergence; the earliest combat divergence may precede the earliest HP difference in the retained victim window. The prior 482-input run and this run need not credit the same student.",
+  "files": {
+    "original-first-credit-44.json": {
+      "bytes": 4713,
+      "sha256": "8fbd536218f8b47287068bdbf912889709f4c05195cce55ca7a8f49d94fa57b4"
+    },
+    "first-credit-click-44.json": {
+      "bytes": 1601,
+      "sha256": "4a5c937d8b0540f2591f2efa04d821fe84aeaac346b2887502ef0ea517f197c5"
+    },
+    "remake-first-credit-history-44.log": {
+      "bytes": 1519,
+      "sha256": "f226c3761170ae91e94dd1d15f7416050cfeeda825764eee6271503b6ef7f362"
+    },
+    "track-first-credit-44.py": {
+      "bytes": 695,
+      "sha256": "6336070e05a8644e1cd7d31737995e1b29617cbfcae795ab96558e873b046281"
+    }
+  }
+}

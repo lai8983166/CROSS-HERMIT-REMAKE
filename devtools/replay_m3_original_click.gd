@@ -82,8 +82,35 @@ func _run() -> void:
 			quit(2)
 			return
 		var original: Dictionary=Campaign.Sortie.Limits._source_numbers(JSON.parse_string(FileAccess.get_file_as_string(args[3])))
-		if original.exported_school_sha256!=receipt.departure_sha256 or original.date!=receipt.date or original.scene!=receipt.scene:
+		if original.get("exported_school_sha256",original.get("departure_sha256",""))!=receipt.departure_sha256 or original.date!=receipt.date or original.scene!=receipt.scene:
 			quit(2)
+			return
+		if original.has("credits"):
+			var end_clock:int=original.clock+(int(original.clock)%2)
+			var victim_slots := []
+			for change in original.changes:
+				if change[0]==original.clock and change[1]>=19 and change[2]!=null and change[2][1]>0 and change[3][1]==0:
+					victim_slots.append(change[1])
+			var victim_history := []
+			for change in original.changes:
+				if change[1] not in victim_slots:continue
+				var checkpoint:int=change[0]+(int(change[0])%2)
+				while battle.elapsed<checkpoint and battle._ending_phase=="active":battle.tick()
+				if battle.elapsed!=checkpoint:break
+				var target:Dictionary=battle.find_unit(1000+int(change[1]))
+				victim_history.append({"original_clock":change[0],"remake_clock":checkpoint,"slot":change[1],
+					"original_hp":change[3][1],"remake_hp":target.limits.hp if not target.is_empty() else null,
+					"remake_cell":[target.cell.x,target.cell.y] if not target.is_empty() else null})
+			while battle.elapsed<end_clock and battle._ending_phase=="active":battle.tick()
+			if battle.elapsed!=end_clock or original.credits.is_empty():
+				quit(2)
+				return
+			var credits := []
+			for row in original.credits:
+				var stats:Dictionary=battle._battle_stats[row[1]]
+				credits.append({"role":row[1],"original":[row[4],row[5]],"remake":[stats.count_field_aa,stats.contribution_field_ac]})
+			print(JSON.stringify({"native_clock":original.clock,"remake_clock":battle.elapsed,"credits":credits,"victim_history":victim_history}))
+			quit()
 			return
 		if original.has("rows"):
 			if original.role!=receipt.role or original.slot!=receipt.actor_slot:
