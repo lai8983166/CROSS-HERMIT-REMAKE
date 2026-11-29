@@ -101,6 +101,8 @@ var timers: Array = []
 var ambushed: Array = []
 var spawn_points: Array = []
 var native_score := {}
+var result_loot_time := -1
+var result_growth_time := -1
 var one_mission: OneBattle
 var eleven_mission: ElevenBattle
 var two_mission: TwoBattle
@@ -1593,6 +1595,9 @@ func _at_exit() -> bool:
 
 func result_inputs() -> Dictionary:
 	var facts := _floor_result_inputs()
+	if not facts.is_empty() and departure.get("record_result_times",false):
+		if result_loot_time>=0:facts.clock_seed=result_loot_time
+		if result_growth_time>=0:facts.growth_seed=result_growth_time
 	if facts.is_empty() or completed_floor_facts.is_empty():return facts
 	return Dungeon.aggregate(completed_floor_facts+[facts])
 
@@ -1662,6 +1667,7 @@ func sortie_trace() -> Dictionary:
 func advance_exit() -> void:
 	super.advance_exit()
 	if departure.has("native_sha256") and scene_id in [1,2,3,44] and _ending_phase=="summary" and not _terminal_choice.is_empty() and native_score.is_empty():
+		if departure.get("record_result_times",false) and result_loot_time<0:result_loot_time=int(Time.get_unix_time_from_system())
 		native_score=Native.score(departure,result_inputs())
 
 
@@ -1673,6 +1679,8 @@ func ending_snapshot() -> Dictionary:
 
 
 func close() -> void:
+	result_loot_time=-1
+	result_growth_time=-1
 	map44_movement=null
 	opening_patrol=null
 	map44_attack=null
