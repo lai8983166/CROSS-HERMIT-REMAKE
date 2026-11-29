@@ -48,15 +48,34 @@ func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary) -> Dictionary:
 					break
 	return {"path":path,"length":path.size(),"switches":switches,"delay":3}
 
-func advance(s,unit:Dictionary) -> bool:
+# The native slot loop moves a student before a later summon reads the position.
+# Preview only the clocks up to that search, without consuming the live path.
+func position_at_search(s,unit:Dictionary,clocks:int) -> Vector2i:
 	var id:int=unit.instance_id
 	var order:Dictionary=orders.get(id,{})
+	if order.is_empty() or order.has("period") or unit.get("heavy_hit_active",false) or not is_same(order.path,unit.path):
+		return s.map44_attack._fixed_position(unit)
+	var preview:=unit.duplicate()
+	preview.path=unit.path.duplicate()
+	var preview_order:=order.duplicate()
+	preview_order.path=preview.path
+	var preview_orders:Dictionary={}
+	preview_orders[id]=preview_order
+	_advance(s,preview,preview_orders,clocks)
+	return s.map44_attack._fixed_position(preview)
+
+func advance(s,unit:Dictionary) -> bool:
+	return _advance(s,unit,orders,2)
+
+func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
+	var id:int=unit.instance_id
+	var order:Dictionary=active_orders.get(id,{})
 	if order.is_empty():return false
 	if not is_same(order.path,unit.path):
-		orders.erase(id)
+		active_orders.erase(id)
 		return false
 	var fixed:Vector2i=unit.get("native_pixel_fp",(unit.cell*TILE+TILE/2)*65536)
-	for count in 2:
+	for count in clocks:
 		if order.get("rest",0)>0:
 			order.rest-=1
 			continue
@@ -71,14 +90,14 @@ func advance(s,unit:Dictionary) -> bool:
 				unit.path.clear()
 				break
 			order=replacement
-			orders[id]=order
+			active_orders[id]=order
 			unit.path=order.path
 			continue
 		var remaining:=next*TILE+TILE/2-fixed/65536
 		if s.departure.native_movement_version>=22 and order.has("period") and unit.path.size()==1 and unit.cell==next and absi(remaining.x)<=2 and absi(remaining.y)<=2:
 			# The terminal movement phase exits before applying another pixel step.
 			unit.path.pop_front()
-			orders.erase(id)
+			active_orders.erase(id)
 			unit.native_pixel_fp=fixed
 			if unit.target<0:s.opening_patrol.due[id]=s.elapsed-1+count+2
 			return true
@@ -114,7 +133,7 @@ func advance(s,unit:Dictionary) -> bool:
 			order.delay=1+int(order.switches.get(order.length-unit.path.size(),0))
 	unit.native_pixel_fp=fixed
 	if unit.path.is_empty():
-		orders.erase(id)
+		active_orders.erase(id)
 		if order.has("period") and s.departure.native_movement_version>=17 and unit.target<0 and unit.cell==unit.destination:
 			s.opening_patrol.due[id]=s.elapsed+1
 	return true

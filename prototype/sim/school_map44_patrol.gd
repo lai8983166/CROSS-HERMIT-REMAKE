@@ -72,6 +72,7 @@ func guard_target(s,unit:Dictionary) -> int:
 func summon_target(s,unit:Dictionary) -> int:
 	var id:int=unit.instance_id
 	if waiting.has(id):return -1
+	var search_clock:int=next_search.get(id,-1)
 	if not search_due(id,s.elapsed):return unit.target
 	var nearest:=-1
 	var best:=0x7fffffff
@@ -81,6 +82,9 @@ func summon_target(s,unit:Dictionary) -> int:
 	for target in s.units:
 		if not s._admitted(unit,target):continue
 		var point:Vector2i=s.map44_attack._fixed_position(target)/divisor
+		if s.departure.native_movement_version>=36 and target.controllable:
+			var clocks:=2-(int(s.elapsed)-search_clock)%SEARCH_PERIOD
+			point=s.map44_movement.position_at_search(s,target,clocks)
 		var delta:Vector2i=(origin-point).abs()
 		var distance:=delta.x+delta.y
 		if distance<best:
