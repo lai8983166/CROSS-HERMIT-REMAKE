@@ -44,6 +44,8 @@ func acquire_students(s) -> void:
 				# Out-of-range phase 18 returns through action 2 on target loss.
 				var wait_clocks:=0 if unit.get("attacked_enemy",-1)==unit.student_guard_target else 62
 				unit.guard_idle_until=s.elapsed+wait_clocks
+				if s.departure.native_movement_version>=82 and wait_clocks>0 and old.has("defeat_clock"):
+					unit.guard_idle_until=old.defeat_clock+66
 				unit.next_student_search=unit.guard_idle_until+unit.get("student_scan_remaining",0)
 				unit.erase("student_guard_target")
 		if s.elapsed<unit.get("guard_idle_until",0):continue
@@ -85,7 +87,7 @@ func acquire_students(s) -> void:
 		if chosen>=0:
 			unit.target=chosen
 			unit.student_guard_target=chosen
-			if s.departure.native_movement_version>=69:unit.student_scan_remaining=30
+			if s.departure.native_movement_version>=69:unit.student_scan_remaining=29 if s.departure.native_movement_version>=82 else 30
 			if s.departure.native_movement_version>=67:
 				# 47B340 mode 1 sends the hostile sighting to allies within mask 15.
 				for ally in s.controlled_units():

@@ -17,6 +17,15 @@ func stagger(unit:Dictionary,clock:int,restart_recovering:bool=false) -> void:
 	unit.heavy_hit_active=true
 	staggers[id]=clock+1
 
+# Dispatch the preceding native clock before the next release in this frame.
+func draw_before_release(s,clock:int) -> void:
+	for id in staggers:
+		if staggers[id]!=clock-1:continue
+		var unit:Dictionary=s.find_unit(id)
+		if unit.limits.hp<=0 or reactions.has(id) or unit.get("drawn_stagger",-1)==staggers[id]:continue
+		s.rng.randi()
+		unit.drawn_stagger=staggers[id]
+
 func advance_staggers(s) -> void:
 	for id in staggers.keys():
 		var unit:Dictionary=s.find_unit(id)
@@ -26,7 +35,8 @@ func advance_staggers(s) -> void:
 			staggers.erase(id)
 		elif age in [0,1]:
 			# 478850 action 8 chooses one of two flinch animations on entry.
-			s.rng.randi()
+			if unit.get("drawn_stagger",-1)!=staggers[id]:s.rng.randi()
+			unit.erase("drawn_stagger")
 		elif age>=61:
 			unit.erase("heavy_hit_active")
 			if s.departure.native_movement_version>=70:

@@ -1,0 +1,197 @@
+{
+  "parent": "m3-adventure44-v81-release-order.json",
+  "version": 82,
+  "departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "original_return_sha256": "9b5a5c855f32b2f1558c00c7e2a277c950a644eda88db0c2b93e6b0b25e1a8aa",
+  "legacy_v81_export_sha256": "2a18ef35b93fc7ffbf5492c6d0fc6d1c10625d2f984e236d4583d476e4d70140",
+  "native_receipt_clock": 452,
+  "checkpoints": {
+    "slot191_walked_at_7544": [
+      434,
+      434
+    ],
+    "slot191_native_fixed_at_7544": [
+      152584134,
+      50143473
+    ],
+    "slot191_remake_fixed_at_7544": [
+      152583702,
+      50143228
+    ],
+    "slot188_original_and_remake": [
+      [
+        8012,
+        2187,
+        73
+      ],
+      [
+        8014,
+        2193,
+        31
+      ]
+    ],
+    "slot188_remake_hits_at_8014": [
+      [
+        5,
+        20
+      ],
+      [
+        154,
+        22
+      ]
+    ],
+    "next_sampled_rng_difference": [
+      8092,
+      2195,
+      2196
+    ],
+    "next_sampled_hp_difference": [
+      8100,
+      188,
+      0,
+      12
+    ],
+    "compared_even_clock_samples_8014_to_8090": 15
+  },
+  "return_comparison": {
+    "fields": 3000,
+    "different": 13,
+    "different_fields": [
+      "result.experience",
+      "school.score",
+      "school.item_flags",
+      "member[13].attributes",
+      "member[13].growth_pools",
+      "member[13].staged_package",
+      "member[13].staged_total",
+      "member[20].skill_statuses",
+      "member[32].skill_statuses",
+      "member[4].attributes",
+      "member[4].growth_pools",
+      "member[4].staged_package",
+      "member[4].staged_total"
+    ],
+    "first_difference": [
+      "result.experience",
+      320592,
+      329829
+    ],
+    "original_kills": 14,
+    "remake_kills": 12,
+    "experience": [
+      320592,
+      329829
+    ]
+  },
+  "independent_rng_samples": 214,
+  "retired": [
+    [
+      "v99-legacy-state.json",
+      119563,
+      "2a18ef35b93fc7ffbf5492c6d0fc6d1c10625d2f984e236d4583d476e4d70140"
+    ],
+    [
+      "v99-extended.log",
+      69393,
+      "433197e62f5a2a75b0eb079fde56eb5ef9204221903bbba089fbfceb2552ae0f"
+    ],
+    [
+      "v99-motion.log",
+      38923,
+      "38cd2ea247b0a2a33933c65cb0ab6a985ec98f0eb445c4c3a9c8b207e42455d9"
+    ],
+    [
+      "v99-order.log",
+      74844,
+      "ea44530ef69f766429172ac876e600d68901e476ec0c9a7177817a7c98dfd392"
+    ],
+    [
+      "v99-phase.log",
+      15001,
+      "03da80df99ce4463a63e60d6f7dc4e6805d7b9a92cdde721955b60033338a7c2"
+    ],
+    [
+      "v99-slots.log",
+      74844,
+      "94e0df6854162c78464b78ce1f2266e2e2eead7d52f3806270b973175ec49d58"
+    ]
+  ],
+  "local_evidence": [
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-stagger-return/january-3-0703ab7520e7d65c80c0792131575359d27a4e3a07ebf26eb7af401053da60ac.chschool",
+      "bytes": 459,
+      "sha256": "0703ab7520e7d65c80c0792131575359d27a4e3a07ebf26eb7af401053da60ac"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-stagger-return/state.json",
+      "bytes": 119554,
+      "sha256": "d79de83887827c8cd1d8ce7328317deeaec3ea283033808890ac8888d5bc3dda"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v99-extended.log.zlib",
+      "bytes": 11914,
+      "sha256": "c0226854551759502be9cec4ce1fd687183e208d9c2897addf4e308d70a858c2"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v99-final.log",
+      "bytes": 2402,
+      "sha256": "895932140e5190f6894d81850448bda4b4779b400156ffcbb80fa2f27eae8445"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v99-final.py",
+      "bytes": 814,
+      "sha256": "4c4280a24980c149773b2c50671f0614d553f6cd6b83cf3b2d52478562e83ef7"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v99-legacy.log",
+      "bytes": 80,
+      "sha256": "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v99-legacy.py",
+      "bytes": 829,
+      "sha256": "aa847cb6c7a9abb2edb06cdea26d3374257a1f8e1cdd9f28e7d8097f7d547447"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v99-motion.log.zlib",
+      "bytes": 7014,
+      "sha256": "d5fb78df4299508e59573b7f6e20f8fddabb21b8561f4a8fe135ad1a9ce0a71b"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v99-next.py",
+      "bytes": 782,
+      "sha256": "9ac5f0962f985f8845ce66c3bf77ef75770444d393c1d86221a5d9524d3ad697"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v99-order.log.zlib",
+      "bytes": 2128,
+      "sha256": "ada4e40c016db336e00e7cc4464382350f521861d9e9221f8d25f2bd0bc13a9e"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v99-phase.gd",
+      "bytes": 7603,
+      "sha256": "f9c73ad60aeafc0ae4062dcb09dc8e48d0d366a64aed3a645a03f37a838c6260"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v99-phase.log.zlib",
+      "bytes": 728,
+      "sha256": "f2b7c0b75887c2bfbfe8326004584b1120e05e2cb75a9c06f0f9878745d07a3f"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v99-phase.py",
+      "bytes": 793,
+      "sha256": "0e3e42825e20b2c6a8e5ef5c7a87dc4f94bca1bacb7b9588a37b0801fcee100b"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v99-report.py",
+      "bytes": 4059,
+      "sha256": "c4c2390dc8e8e214762ff60358ef0e35e37ee488c0ca65e994dd39746b5cb501"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v99-slots.log.zlib",
+      "bytes": 2128,
+      "sha256": "e20488acc04c208e70e43d1ea0cd066fbb821242399676afa7b95e3c0e1bd8b7"
+    }
+  ],
+  "local_bytes": 161287
+}

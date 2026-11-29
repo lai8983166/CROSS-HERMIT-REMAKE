@@ -1720,17 +1720,26 @@ func _phase_order() -> Array:
 func tick() -> void:
 	var before:=elapsed
 	super.tick()
+	if map44_movement and not map44_movement.pending_steps.is_empty():map44_movement.finish_steps(self)
 	if elapsed!=before and opening_patrol and departure.native_movement_version>=76:
 		for id in phases.keys():
 			var phase:Dictionary=phases.get(id,{})
 			if phase.get("signal_hit_clock",-1) in [elapsed-1,elapsed]:
+				var hit_clock:int=phase.signal_hit_clock
 				phase.erase("signal_hit_clock")
-				_apply_attack_hit(find_unit(id),find_unit(phase.target))
+				var target:=find_unit(phase.target)
+				var alive:bool=target.get("limits",{}).get("hp",0)>0
+				_apply_attack_hit(find_unit(id),target)
+				if departure.native_movement_version>=82 and alive and target.limits.hp<=0:
+					target.defeat_clock=hit_clock
 	if elapsed!=before and map44_attack and not map44_attack.staggers.is_empty():
 		map44_attack.advance_staggers(self)
 
 
 func _hit(unit: Dictionary, target: Dictionary) -> void:
+	if opening_patrol and departure.native_movement_version>=82 and not map44_attack.staggers.is_empty():
+		var clock:int=phases.get(unit.instance_id,{}).get("notified_release_clock",-1)
+		if clock==elapsed:map44_attack.draw_before_release(self,clock)
 	if map44_attack and unit.combat.attack_id==442 and unit.side==5:
 		map44_attack.begin(unit,phases.get(unit.instance_id,{}).get("animation_clock",elapsed))
 		return

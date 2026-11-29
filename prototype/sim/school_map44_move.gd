@@ -11,6 +11,7 @@ const DIAGONAL := [6,3,3,3,3,3,3,2,2,1,1,1,1,1,1,4,4,7,7,7,7,7,7,8,8,9,9,9,9,9,9
 const DIRECTIONS := ["","SW","S","SE","W","","E","NW","N","NE"]
 var regions:=Regions.new()
 var orders:Dictionary={}
+var pending_steps:Array[int]=[]
 
 ## Original 438BA0 extends a straight patrol until terrain or occupancy stops it.
 static func patrol_goal(s,unit:Dictionary,step:Vector2i) -> Vector2i:
@@ -93,7 +94,22 @@ func _occupied(s) -> Dictionary:
 	return occupied
 
 func advance(s,unit:Dictionary) -> bool:
+	if s.departure.native_movement_version>=82 and orders.get(unit.instance_id,{}).has("pursuit"):
+		for phase in s.phases.values():
+			if phase.target!=unit.instance_id or phase.stage!="cast" or phase.deadline>s.frame:continue
+			if phase.get("notified_release_clock",-1)!=s.elapsed-1:continue
+			if _advance(s,unit,orders,1):
+				pending_steps.append(unit.instance_id)
+				return true
+			return false
 	return _advance(s,unit,orders,2)
+
+func finish_steps(s) -> void:
+	for id in pending_steps:
+		var unit:Dictionary=s.find_unit(id)
+		if unit.limits.hp>0 and not unit.get("heavy_hit_active",false):
+			_advance(s,unit,orders,1)
+	pending_steps.clear()
 
 func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 	var id:int=unit.instance_id
