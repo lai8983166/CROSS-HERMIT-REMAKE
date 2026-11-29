@@ -58,9 +58,12 @@ func begin(unit: Dictionary, clock: int) -> void:
 	releases.append({"caster":unit.instance_id,"clock":clock+HIT_TICK})
 
 
-func advance(session, rng) -> void:
-	while not releases.is_empty() and releases.front().clock<=session.elapsed:
-		var release: Dictionary=releases.pop_front()
+func advance(session, rng, clock:int=-1, slot_id:int=-1) -> void:
+	if releases.is_empty():return
+	if clock<0:clock=session.elapsed
+	for release in releases.duplicate():
+		if release.clock>clock or (slot_id>=0 and release.caster!=slot_id):continue
+		releases.erase(release)
 		var caster:Dictionary=session.find_unit(release.caster)
 		if caster.is_empty() or caster.source_state!=1 or caster.limits.hp<=0:continue
 		var attack:Dictionary=session._packet(caster)

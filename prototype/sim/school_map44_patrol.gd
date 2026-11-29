@@ -103,6 +103,8 @@ func advance(s) -> void:
 	for clock in range(s.elapsed+1,s.elapsed+3):
 		if clock<=1:continue
 		for id in ordered:
+			if s.departure.native_movement_version>=29 and not s.map44_attack.releases.is_empty():
+				s.map44_attack.advance(s,rolls,clock,id)
 			if s.departure.native_movement_version>=23 and s.phases.has(id):
 				var phase:Dictionary=s.phases[id]
 				if phase.get("release_clock",-1)==clock and phase.stage=="cast":

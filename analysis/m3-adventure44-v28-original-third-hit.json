@@ -1,0 +1,172 @@
+{
+  "version": 28,
+  "save_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "dispatch": [
+    345,
+    "0100ff4473cdcdcdcdcdcdcdcdcdcdcd"
+  ],
+  "samples": 842,
+  "original_packets": [
+    {
+      "clock": 2629,
+      "slot": 134,
+      "target_slot": 0,
+      "delay": 47,
+      "damage": 162,
+      "type": 3,
+      "before_count": 1198,
+      "after_count": 1204
+    },
+    {
+      "clock": 2828,
+      "slot": 134,
+      "target_slot": 0,
+      "delay": 39,
+      "damage": 108,
+      "type": 3,
+      "before_count": 1247,
+      "after_count": 1253
+    },
+    {
+      "clock": 3017,
+      "slot": 134,
+      "target_slot": 0,
+      "delay": 46,
+      "damage": 111,
+      "type": 3,
+      "before_count": 1254,
+      "after_count": 1262
+    }
+  ],
+  "original_hp_changes": [
+    [
+      2676,
+      164
+    ],
+    [
+      2867,
+      56
+    ],
+    [
+      2888,
+      57
+    ],
+    [
+      3064,
+      0
+    ],
+    [
+      3167,
+      1
+    ],
+    [
+      3272,
+      2
+    ]
+  ],
+  "local_files": {
+    "original-third-hit-44.json": {
+      "bytes": 114884,
+      "sha256": "a0daa05179f6024f8b34dfb259f371088949f75a374fd0d478d11240be79f5bd"
+    },
+    "original-third-hit-click-44.json": {
+      "bytes": 1572,
+      "sha256": "dd0c366f5c5c9ca9771bf527cc88e2dc5b1717c2dc526af6f5152d7a1c007358"
+    },
+    "read-third-hit.py": {
+      "bytes": 14828,
+      "sha256": "92f0b187b7138ce286ec3fe1b1387f9e20de19e4be946ab2243d7cb609ad1465"
+    },
+    "track-third-hit.py": {
+      "bytes": 1882,
+      "sha256": "7227c74cb2723c97e924210b8d104895c9e1f12c89f32f9fb4e39baba0890265"
+    },
+    "report-third-hit.py": {
+      "bytes": 1312,
+      "sha256": "4f9730bcc4f9d4fc6211f3035b432568b7914a7ae8501527b4a6fb16038f7643"
+    },
+    "third-area.gd": {
+      "bytes": 6947,
+      "sha256": "f1d02b65832bf9a0352d422de5824e9cc6b237b47fa8edce4dd8adf253d30bc3"
+    },
+    "third-area.log": {
+      "bytes": 2109,
+      "sha256": "2be85480442a72069838eda7ba0eeb876375678c0274f6cf0fc1617cef7cdb7c"
+    },
+    "v29-hits.log": {
+      "bytes": 2110,
+      "sha256": "e8d28af6da591acd9c72b9f981cddafa3427142eac5cf83b23c0d2d6f05c0c3e"
+    }
+  },
+  "v29_exact_clock344_comparison": {
+    "checked_ticks": 2068,
+    "first_difference": {
+      "clock": 916,
+      "original": [
+        77,
+        51,
+        326
+      ],
+      "remake": [
+        77,
+        52,
+        326
+      ]
+    },
+    "first_hp_difference": {
+      "clock": 3062,
+      "original": 0,
+      "remake": 57
+    },
+    "first_sample_at_zero_hp": {
+      "original": 3062,
+      "remake": 3064
+    },
+    "first_sample_below_initial_hp": {
+      "original": 2676,
+      "remake": 2676
+    },
+    "last_equal": 914,
+    "remake_path": [
+      "(63, 59)",
+      "(64, 58)",
+      "(63, 57)",
+      "(64, 56)",
+      "(65, 56)",
+      "(66, 55)"
+    ]
+  },
+  "v29_clock344_impact_rows": [
+    [
+      2630,
+      [
+        2676,
+        1134,
+        28,
+        162,
+        3
+      ]
+    ],
+    [
+      2828,
+      [
+        2867,
+        1134,
+        28,
+        108,
+        3
+      ]
+    ],
+    [
+      3018,
+      [
+        3063,
+        1134,
+        28,
+        111,
+        3
+      ]
+    ]
+  ],
+  "scope": "Original packet capture uses input 345. The separate same-clock 344 comparison uses original-reaction-44.json; packet equality across those input clocks alone does not certify subclock parity."
+}
