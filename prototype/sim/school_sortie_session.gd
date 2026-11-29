@@ -468,6 +468,9 @@ func _uses_projected_movement() -> bool:
 
 
 func _movement_due(unit: Dictionary, interval: int) -> bool:
+	if opening_patrol and departure.native_movement_version>=26 and Map44Patrol.PERIODS.has(unit.instance_id) and unit.target>=0 and not unit.path.is_empty():
+		# A pursuit step turns the actor before its center crosses the tile boundary.
+		_face(unit,{"cell":unit.path[0]})
 	if _uses_projected_movement():return January.projected_movement_due(self,unit)
 	if january_active and scene_id<=40:return January.movement_due(self,unit)
 	return super._movement_due(unit,interval)
