@@ -25,7 +25,7 @@ func start(s) -> void:
 			for cmd in script.commands:
 				if cmd.opcode==124:
 					var v:Array=cmd.values
-					var opening_offset:=1 if s.scene_id==44 and s.departure.get("native_movement_version",0)>=30 else 0
+					var opening_offset:=1 if s.scene_id==44 and s.departure.get("native_movement_version",0)==30 else 0
 					slots[v[0]]={"sub":v[2],"due":v[3]+opening_offset}
 		if script.sub not in [20,21,22]:continue
 		var wave:={"groups":[],"route":[],"centers":[]}

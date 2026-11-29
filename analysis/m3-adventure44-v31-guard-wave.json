@@ -1,0 +1,156 @@
+{
+  "source_directory": ".venv-audit/native-worker/m3-new-baseline",
+  "baseline": "20bf8ca6",
+  "input_350": {
+    "source": "original-ai-window-44.json",
+    "stationary_guard_slot": 134,
+    "at_clock_3136": 1619,
+    "native_count_at_3200": 1619,
+    "v30_count_at_3200": 1674,
+    "v31_count_at_3200": 1619,
+    "matching_sample_count_3200_to_3618": 53
+  },
+  "input_354": {
+    "source": "original-wave-window-44.json",
+    "draw_clock": 3600,
+    "original_activation_clock": 3601,
+    "remake_activation_first_even_clock": 3602,
+    "draws_per_wave": 17,
+    "pre_wave_counts_original_v30_v31": [
+      1633,
+      1694,
+      1652
+    ],
+    "first_group_original_v30_v31": [
+      3,
+      4,
+      3
+    ],
+    "repeat_delay_original_v31": [
+      6107,
+      2457
+    ]
+  },
+  "input_344": {
+    "source": "original-first-credit-44.json",
+    "original_activation": 14407,
+    "remake_first_active": 10804,
+    "remake_cell_while_original_takes_damage": [
+      67,
+      73
+    ],
+    "native_first_damage": 14759,
+    "original_kill": 15043,
+    "remake_hp_at_15044": 213
+  },
+  "returns": {
+    "v31-guard-return344": {
+      "original_file": "credit344-original-school-13-3.sav",
+      "original_sha256": "031353a45822b1cf50f195de01851e8a4177341436756cb3163357df2291a570",
+      "fields": 3000,
+      "differences": [
+        "result.experience",
+        "school.score",
+        "school.item_flags",
+        "member[8].skill_statuses",
+        "member[14].level",
+        "member[14].attributes",
+        "member[14].growth_pools",
+        "member[14].staged_package",
+        "member[14].staged_total",
+        "member[14].unlock_flags",
+        "member[32].skill_statuses"
+      ],
+      "experience": [
+        288547,
+        280731
+      ],
+      "remake_state_sha256": "10f4bf2bc21bc3d1b9238cfd48e4d560af92f1dbfc19b4730931bd050233f086",
+      "identical_retained_state": "single-return-345-floor/state.json"
+    },
+    "v31-full": {
+      "original_file": "school-13-3.sav",
+      "original_sha256": "156b44aee8ecb995a62e494dac0f8c0e12e2c3636d7e61bcf38d44226963ff04",
+      "fields": 3000,
+      "differences": [
+        "result.experience",
+        "school.score",
+        "school.item_flags",
+        "member[1].skill_statuses",
+        "member[8].skill_statuses",
+        "member[28].skill_statuses",
+        "member[32].attributes",
+        "member[32].growth_pools",
+        "member[32].staged_package",
+        "member[32].staged_total",
+        "member[32].skill_statuses"
+      ],
+      "experience": [
+        288547,
+        280731
+      ],
+      "remake_state_sha256": "10f4bf2bc21bc3d1b9238cfd48e4d560af92f1dbfc19b4730931bd050233f086",
+      "identical_retained_state": "single-return-345-floor/state.json",
+      "accepted": 68,
+      "attempted": 482
+    }
+  },
+  "files": {
+    "v30-paired-rng.gd": {
+      "bytes": 2489,
+      "sha256": "e120592f7bad33148e7ea74831872edec921e1d237f89b2d913221f8a8e1311f"
+    },
+    "v30-paired-rng.json": {
+      "bytes": 15977,
+      "sha256": "cc9ecce8149e6cd23b933b3f3940cf69bc7ada8f4886e5de9e6a2e1958cd057e"
+    },
+    "v31-gap.gd": {
+      "bytes": 2603,
+      "sha256": "a90c99ba353b855669afce17cc3c17a799efba74eb5af716faf47d34890fd838"
+    },
+    "v31-gap.log": {
+      "bytes": 953,
+      "sha256": "69229affe735f173093e2a88afc9cd4e0f31fd6f8a78ed124c5c91a069b06dde"
+    },
+    "v31-guard-gap.log": {
+      "bytes": 743,
+      "sha256": "f09bcf7c7a1b8f2a34effe2046a375c9bf67f52911825020dabf09a5043c0c4e"
+    },
+    "v31-guard-wave.log": {
+      "bytes": 394,
+      "sha256": "5c29babafdddc39c76ba16d536996f7c91c78d7089fd04fd6071bcdd811c8913"
+    },
+    "v31-guard-credit.log": {
+      "bytes": 1535,
+      "sha256": "5c3a732dea7e272e447f1b32c20f40d514b701d77a1878de807d5d506e0783fe"
+    },
+    "v31-last-gap.gd": {
+      "bytes": 2588,
+      "sha256": "77385ac89fa924a7899c9eb9c4e49562c6740e800836d8d684b9cbeb3fb03c61"
+    },
+    "v31-late-rng.json": {
+      "bytes": 1061,
+      "sha256": "01ed6d0864ad3a6189063504f5e1b0dcc6486ac11227a62ead525739b9ab2ca0"
+    },
+    "v31-slot178.gd": {
+      "bytes": 2811,
+      "sha256": "5a459fb2ef72c1bbadc663bb1c46af012eb82e71dd2746cfb7f3cca96f9dc923"
+    },
+    "v31-slot178.log": {
+      "bytes": 2257,
+      "sha256": "ed7e33328b217acd269e5c185a163106482f6b43d48d8d1dd396a6fbdf460e35"
+    },
+    "v31-guard-return344/january-3-63c9b57fa7a6383afa0c2b64474b74ba24d839641b879670926a811f3e0bb04e.chschool": {
+      "bytes": 419,
+      "sha256": "63c9b57fa7a6383afa0c2b64474b74ba24d839641b879670926a811f3e0bb04e"
+    },
+    "v31-full/january-3-47f0363cc873a5c2778d4cd305f2fa37169bb96c70c556bb70a6218eb603528f.chschool": {
+      "bytes": 1490,
+      "sha256": "47f0363cc873a5c2778d4cd305f2fa37169bb96c70c556bb70a6218eb603528f"
+    },
+    "v31-full/orders.json": {
+      "bytes": 101490,
+      "sha256": "9483a58cfe650c0247c5b8e0d72d340e4cae25cb785812bc53048c5a673f2b2c"
+    }
+  }
+}

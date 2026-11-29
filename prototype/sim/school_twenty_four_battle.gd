@@ -3,6 +3,7 @@ extends "res://sim/school_twenty_one_battle.gd"
 var rescued := false
 var previous_cells := {}
 var waves := {}
+var pending_wave := {}
 var rescue_script: Array = []
 var protectees: Array = []
 
@@ -78,6 +79,9 @@ func advance(s) -> void:
 	if s.scene_id==44 and s.departure.get("native_movement_version",0)>=30:
 		# 455550 counts one native clock at a time, stopping at the first expiry.
 		for clock in range(s.elapsed-1,s.elapsed+1):
+			if not pending_wave.is_empty():
+				_activate_wave(s,pending_wave.group,pending_wave.center,pending_wave.radius,pending_wave.route)
+				pending_wave.clear()
 			_advance_wave_timer(s,clock,1)
 	else:
 		_advance_wave_timer(s,s.elapsed,2)
@@ -117,14 +121,21 @@ func _repeat_wave(s,wave: Dictionary) -> void:
 		if not wave.route.is_empty():
 			route=int(wave.route[0])+int(s.rng.randi()%(int(wave.route[1])-int(wave.route[0])+1))
 		var center:Vector2i=wave.centers[s.rng.randi()%wave.centers.size()] if wave.has("centers") else wave.center
-		s._spawn_group(group,center,wave.radius,route)
-		if route>0:
-			for u in s.units:
-				if u.get("group",0)==group:
-					u.patrol=route
-					u.patrol_index=0
-					u.patrol_finished=false
+		if s.scene_id==44 and s.departure.get("native_movement_version",0)>=31:
+			pending_wave={"group":group,"center":center,"radius":wave.radius,"route":route}
+		else:
+			_activate_wave(s,group,center,wave.radius,route)
 		break
+
+
+func _activate_wave(s,group:int,center:Vector2i,radius:int,route:int) -> void:
+	s._spawn_group(group,center,radius,route)
+	if route>0:
+		for u in s.units:
+			if u.get("group",0)==group:
+				u.patrol=route
+				u.patrol_index=0
+				u.patrol_finished=false
 
 
 func guard_target(s,u: Dictionary) -> int:

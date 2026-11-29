@@ -68,6 +68,12 @@ func waits_after_target_loss(s,unit:Dictionary) -> bool:
 	if lost_target_idle.has(id):return true
 	if unit.target<0:return false
 	var previous:Dictionary=s.find_unit(unit.target)
+	# Stationary 442 guards return to action 19 after the victim drops.
+	# Their search phase does not roll the roaming action-2 idle threshold.
+	if s.departure.native_movement_version>=31 and unit.combat.attack_id==442 and not PERIODS.has(id) and id in ordered:
+		if previous.is_empty() or previous.source_state!=1 or previous.limits.hp<=0:
+			locked.erase(id)
+			return false
 	if not previous.is_empty() and previous.source_state==1 and previous.limits.hp>0:
 		if s.departure.native_movement_version<19 or not PERIODS.has(id):return false
 		# 477980 rechecks the chasing actor's sight mask through 47C210.
