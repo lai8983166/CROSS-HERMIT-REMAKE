@@ -101,6 +101,7 @@ var timers: Array = []
 var ambushed: Array = []
 var spawn_points: Array = []
 var native_score := {}
+var student_death_ticks := {}
 var result_loot_time := -1
 var result_growth_time := -1
 var one_mission: OneBattle
@@ -487,13 +488,17 @@ func _wait_for_occupant(mover: Dictionary, cell: Vector2i) -> bool:
 	return false
 
 
+func _inactive_student(unit: Dictionary) -> bool:
+	return departure.get("native_movement_version",0)>=40 and unit.get("controllable",false) and unit.side<4 and unit.character_id in range(1,46) and unit.source_state!=1
+
+
 func _blocked(identity: int) -> Dictionary:
 	if (not january_active and scene_id not in [1,2,3,11,15,16,20,21,22,24,29,31,32,33,35,41,44,45]):return super._blocked(identity)
 	var mover:=find_unit(identity)
 	if mover.is_empty():return super._blocked(identity)
 	var blocked := {}
 	for u in _route_units(mover):
-		if u.instance_id!=identity and u.limits.hp>0:blocked[u.cell]=true
+		if u.instance_id!=identity and u.limits.hp>0 and not _inactive_student(u):blocked[u.cell]=true
 	return blocked
 
 
@@ -873,6 +878,9 @@ func _update_summoning() -> void:
 
 func _update_recovery() -> void:
 	for unit in units:
+		if _inactive_student(unit):
+			_update_inactive_recovery(unit)
+			continue
 		if unit["limits"]["hp"]<=0:continue
 		for i in 2:
 			var quantity: String=["hp","mp"][i]
@@ -891,6 +899,36 @@ func _update_recovery() -> void:
 				limits[quantity]+=1
 
 
+# Action 13 waits for animation completion, then for a timer strictly above 70.
+# Action 11 enters on the next clock and updates the inactive student's record.
+func _update_inactive_recovery(unit: Dictionary) -> void:
+	if unit.source_state not in [2,3]:return
+	var clocks := 2
+	if unit.limits.hp==0:
+		if unit.source_state!=3 or unit.dead_at<0:return
+		if student_death_ticks.is_empty():
+			student_death_ticks=JSON.parse_string(FileAccess.get_file_as_string("res://data/school_student_death_ticks.json"))
+		if not unit.has("inactive_recovery_clock"):
+			var animation_ticks: int=student_death_ticks[str(unit.job)][unit.facing]
+			unit.inactive_recovery_clock=elapsed-2+animation_ticks+73
+			unit.path.clear()
+			unit.target=-1
+			unit.recovery_clock=[0,0]
+		if elapsed<unit.inactive_recovery_clock:return
+		clocks=elapsed-unit.inactive_recovery_clock+1
+		unit.limits.hp=1
+	for i in 2:
+		var key: String=["hp","mp"][i]
+		if unit.limits[key]>=unit.limits[key+"_max"]:continue
+		var period:=maxi(1,int(unit.recovery[i])/2 if i==0 else int(unit.recovery[i])*2)
+		var timer:int=unit.recovery_clock[i]+clocks
+		unit.limits[key]=mini(unit.limits[key+"_max"],unit.limits[key]+timer/period)
+		unit.recovery_clock[i]=timer%period
+	if unit.source_state==3 and unit.limits.hp==unit.limits.hp_max:
+		unit.limits.mp=unit.limits.mp_max
+		unit.source_state=2
+
+
 func can_cast_spell(id: int, skill: int) -> bool:
 	if not ready or (not january_active and scene_id not in [1,2,3,4,6,9,10,11,13,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45]) or _ending_phase!="active":return false
 	var unit := find_unit(id)
@@ -903,7 +941,7 @@ func can_cast_spell(id: int, skill: int) -> bool:
 		if (not january_active and scene_id not in [15,16,21,22,24,29,31,32,33,35,41,44,45]) or (not personal and not healing_spell.is_empty()):return false
 	elif (skill==55 and not january_active) or skill not in [55,57,59] or (not personal and not field_spell.is_empty()):return false
 	var row := String(catalog["spells"]["rows"][str(skill)]).hex_decode()
-	return unit.get("controllable",false) and unit["limits"]["hp"]>0 and unit["limits"]["mp"]>=row.decode_u16(8) and unit.get("input",{}).get("equipped_skills",[]).has(skill)
+	return unit.get("controllable",false) and not _inactive_student(unit) and unit["limits"]["hp"]>0 and unit["limits"]["mp"]>=row.decode_u16(8) and unit.get("input",{}).get("equipped_skills",[]).has(skill)
 
 
 func _advance_twenty() -> void:
@@ -1248,7 +1286,7 @@ func _check_before_actions() -> bool:
 
 func _detect_trial_end() -> bool:
 	var sub := -1
-	var unavailable := controlled_units().filter(func(u):return u["character_id"]<=45).all(func(u):return u["limits"]["hp"]<=0)
+	var unavailable := controlled_units().filter(func(u):return u["character_id"]<=45).all(func(u):return u["limits"]["hp"]<=0 or _inactive_student(u))
 	if scene_id==11:
 		sub=eleven_mission.result(remaining_ticks,unavailable)
 	elif scene_id==1:
@@ -1470,11 +1508,11 @@ func _normal_healer(unit: Dictionary) -> bool:
 
 
 func _support_target(unit: Dictionary) -> bool:
-	return unit.get("controllable",false) or (scene_id==24 and unit.get("side")==4 and unit.get("instance_id") in [1240,1241]) or (scene_id==10 and unit.get("instance_id")==TenEscort.ELDER)
+	return (unit.get("controllable",false) and not _inactive_student(unit)) or (scene_id==24 and unit.get("side")==4 and unit.get("instance_id") in [1240,1241]) or (scene_id==10 and unit.get("instance_id")==TenEscort.ELDER)
 
 
 func _allied_targets() -> Array:
-	var targets:=controlled_units()
+	var targets:=controlled_units().filter(func(u):return not _inactive_student(u))
 	if scene_id==20:
 		for id in [1246,1245]:
 			var gate := find_unit(id)
@@ -1496,6 +1534,7 @@ func _native_map44_targeting() -> bool:
 
 
 func _admitted(unit: Dictionary, target: Dictionary) -> bool:
+	if _inactive_student(unit) or _inactive_student(target):return false
 	if opening_patrol and departure.native_movement_version>=21 and unit.get("character_id")==324 and target.get("character_id")==413:
 		return _ending_phase=="active" and unit.side==5 and target.side==0 and unit.source_state==1 and target.source_state==1 and unit.limits.hp>0 and target.limits.hp>0
 	if _native_map44_targeting() and unit.get("character_id")==389 and target.get("character_id")==413:

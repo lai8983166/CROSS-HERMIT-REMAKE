@@ -154,10 +154,14 @@ func enemies() -> Array:
 	return units.filter(func(u): return u["category"] == 5 and u["limits"]["hp"] > 0)
 
 
+func _inactive_student(_unit: Dictionary) -> bool:
+	return false
+
+
 func select(identity: int) -> bool:
 	if not ready or _ending_phase != "active": return false
 	var unit := find_unit(identity)
-	if unit.is_empty() or not unit["controllable"]: return false
+	if unit.is_empty() or not unit["controllable"] or _inactive_student(unit): return false
 	return super.select(identity)
 
 
@@ -170,14 +174,14 @@ func _blocked(identity: int) -> Dictionary:
 
 func at_cell(cell: Vector2i) -> Dictionary:
 	for unit in units:
-		if unit["cell"] == cell and unit["limits"]["hp"] > 0: return unit
+		if unit["cell"] == cell and unit["limits"]["hp"] > 0 and not _inactive_student(unit): return unit
 	return {}
 
 
 func command_move(identity: int, destination: Vector2i) -> bool:
 	if not ready or _ending_phase != "active": return false
 	var unit := find_unit(identity)
-	if unit.is_empty() or not unit["controllable"] or unit["limits"]["hp"] <= 0: return false
+	if unit.is_empty() or not unit["controllable"] or unit["limits"]["hp"] <= 0 or _inactive_student(unit): return false
 	# Base command_move calls the virtual stop for this case. Record it once.
 	if destination==unit["cell"]: return stop(identity)
 	var target := at_cell(destination)
@@ -208,7 +212,7 @@ func command_attack(identity: int, target_id: int) -> bool:
 func stop(identity: int) -> bool:
 	if not ready or _ending_phase != "active": return false
 	var unit := find_unit(identity)
-	if unit.is_empty() or not unit["controllable"] or unit["limits"]["hp"] <= 0: return false
+	if unit.is_empty() or not unit["controllable"] or unit["limits"]["hp"] <= 0 or _inactive_student(unit): return false
 	phases.erase(identity); unit["target"] = -1
 	var accepted := super.stop(identity)
 	if accepted: _record_command([5,identity])
@@ -350,7 +354,7 @@ func tick() -> void:
 	if remaining_ticks > 0: remaining_ticks = maxi(0,remaining_ticks-2)
 	# Local targeting decisions. Source immobile actors never become chasing units.
 	for unit in units:
-		if unit.get("heavy_hit_active",false):continue
+		if unit.get("heavy_hit_active",false) or _inactive_student(unit):continue
 		if unit["limits"]["hp"] <= 0 or (not unit["controllable"] and unit["category"] != 5): continue
 		if unit.get("summon_phase","") != "": continue
 		var identity := unit_key(unit)
@@ -370,7 +374,7 @@ func tick() -> void:
 		if not phases.has(identity): continue
 		var unit := find_unit(identity); var target := find_unit(phases[identity]["target"])
 		var phase: Dictionary = phases[identity]
-		if unit.limits.hp<=0 or (not phase.get("committed_action",false) and not _admitted(unit,target)):
+		if unit.limits.hp<=0 or _inactive_student(unit) or (not phase.get("committed_action",false) and not _admitted(unit,target)):
 			phases.erase(identity); unit["target"] = -1; _visual(unit,"idle"); continue
 		if frame < phase["deadline"]: continue
 		if phase["stage"] == "cast":
@@ -490,7 +494,7 @@ func _update_removal() -> void:
 		unit["source_state"] = 3
 		if unit["controllable"] and not unit["death_counted"]:
 			_own_casualties += 1; unit["death_counted"] = true
-		if frame-unit["dead_at"] < 30: continue
+		if _inactive_student(unit) or frame-unit["dead_at"] < 30: continue
 		# The trial's existing fade provides the removal boundary, not native mode timing.
 		if unit.get("life_kind",0) == 3 and unit["lives"] > 0:
 			if unit["lives"] < 99: unit["lives"] -= 1
@@ -593,7 +597,7 @@ func _begin_ending(outcome: String) -> void:
 	_result_consumer.begin_iteration(1)
 	_ending_summary = {"outcome": outcome, "initial_enemies": _initial_enemies,
 		"remaining_enemies": enemies().size(), "defeated_enemies": units.filter(func(u): return u["category"]==5 and u["limits"]["hp"]<=0).size(),
-		"surviving_students": controlled_units().filter(func(u): return u["limits"]["hp"] > 0).size(),
+		"surviving_students": controlled_units().filter(func(u): return u["limits"]["hp"] > 0 and not _inactive_student(u)).size(),
 		"total_students": controlled_units().size(), "battle_frames": frame,
 		"rewards_applied": false, "campaign_advanced": false,"terminal_choice":_terminal_choice.duplicate(true)}
 	reason = "finishing_trial"
