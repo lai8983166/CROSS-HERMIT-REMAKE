@@ -1,0 +1,76 @@
+{
+  "inputs": {
+    "original-rng-134.json": {
+      "bytes": 346142,
+      "sha256": "70624daf5c7d0d1f8a840e1a73e841197124f3dc174d86b60b955f16106bd21b"
+    },
+    "v10-draws.log": {
+      "bytes": 1588,
+      "sha256": "6b90036ecac9cb4870626285f28e59aeb547dc4df0ddaa0a52efe35c33ecd7d1"
+    },
+    "v11-draws.log": {
+      "bytes": 1688,
+      "sha256": "ff534d4a9f9eaf5cee36484dbb583981751a09cbedb4958d7d692409c88c4b4c"
+    },
+    "v11-opening.log": {
+      "bytes": 5165,
+      "sha256": "b801dc092df125814137d9035fc9d0b4f759aa2363a08f21b26500297cc0ef29"
+    }
+  },
+  "attack": {
+    "accuracy": 170,
+    "power": 94,
+    "power_range": 90
+  },
+  "defense": {
+    "evasion": 39,
+    "evasion_percent": 90,
+    "armor": 6,
+    "armor_percent": 120,
+    "mental": 32
+  },
+  "first_packet": {
+    "original": {
+      "first_draw_index": 1199,
+      "draws": [
+        9257,
+        25905,
+        19487
+      ],
+      "roll": 57,
+      "residual": 78,
+      "spread": 75,
+      "damage": 162,
+      "kind": 3,
+      "delay": 47
+    },
+    "v10": {
+      "first_draw_index": null,
+      "draws": [
+        1988395287,
+        2933167684,
+        1188939182
+      ],
+      "roll": 87,
+      "residual": 48,
+      "spread": 4,
+      "damage": 91,
+      "kind": 2,
+      "delay": 42
+    },
+    "v11": {
+      "first_draw_index": 866,
+      "draws": [
+        19739,
+        30268,
+        24515
+      ],
+      "roll": 39,
+      "residual": 96,
+      "spread": 28,
+      "damage": 115,
+      "kind": 3,
+      "delay": 25
+    }
+  }
+}

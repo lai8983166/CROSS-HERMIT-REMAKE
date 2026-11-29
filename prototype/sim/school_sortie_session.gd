@@ -315,7 +315,12 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	_capture_mask=mask
 	scene_scripts=(next_catalog if (seven or four or six or ten or thirteen or eighteen or nine or fourteen or august) else rules["scenes"][str(sid)])["scripts"].duplicate(true);spawn_points=rules["scene17_repeat_rows"]
 	_opening_pages=_pages(1);_opening_index=0;_ending_phase="opening"
-	ready=true;selected_id=ids[0];reason="opening";rng.seed=20261115+sid;_placement_rotation=rotation
+	ready=true;selected_id=ids[0];reason="opening";_placement_rotation=rotation
+	if opening_patrol and handoff.native_movement_version>=11:
+		rng=opening_patrol.rolls
+	else:
+		rng=RandomNumberGenerator.new()
+		rng.seed=20261115+sid
 	remaining_ticks=int(String(next_catalog["configuration_hex"]).hex_decode()[16])*3600 if january or eleven or sid==16 or early or winter in [32,44,29] or thirteen or nine or twenty_two or forty_one or thirty_one else 36000 if four else 108000 if sid==8 else -1;_initial_enemies=enemies().size()
 	for id in ids:_battle_stats[id]={"character_id":id,"count_field_aa":0,"contribution_field_ac":0,"status_field_ae":0}
 	if october:
@@ -534,6 +539,8 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 		phase.release_frames=ceili(Map44Attack.COMPLETION_TICK/2.0)
 	phase.committed_action=true
 	phase.deadline=frame+maxi(1,ceili(prepare/2.0))
+	if opening_patrol and departure.native_movement_version>=11 and unit.combat.attack_id==489:
+		phase.deadline+=2
 	phase.recover_frames=maxi(1,ceili(unit.combat.cast_ticks/2.0))
 
 
@@ -1473,6 +1480,10 @@ func _hit(unit: Dictionary, target: Dictionary) -> void:
 		target["limits"]["hp"]=mini(target["limits"]["hp"]+amount,target["limits"]["hp_max"])
 		return
 	super._hit(unit,target)
+	if opening_patrol and departure.native_movement_version>=11 and unit.combat.attack_id==489 and not events.is_empty():
+		var event:Dictionary=events.back()
+		if event.frame==frame and event.attacker==unit.instance_id and event.target==target.instance_id and event.damage>=0:
+			rng.randi() # 482E4F chooses the impact effect variant.
 
 
 func _training_objectives() -> Array:

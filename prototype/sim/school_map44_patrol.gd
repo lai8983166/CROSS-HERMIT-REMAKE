@@ -21,15 +21,18 @@ func guard_target(s,unit:Dictionary) -> int:
 		var previous:Dictionary=s.find_unit(locked[id])
 		if s._admitted(unit,previous):return locked[id]
 		locked.erase(id)
-	if not next_search.has(id):return -1
-	var clock:int=next_search[id]
-	if s.elapsed<clock:return -1
-	var overdue:int=s.elapsed-clock
-	next_search[id]=clock+SEARCH_PERIOD*(1+int(overdue/SEARCH_PERIOD))
-	if overdue%SEARCH_PERIOD>=2:return -1
+	if not search_due(id,s.elapsed):return -1
 	var target:int=s.siege.guard_target(s,unit)
 	if target>=0:locked[id]=target
 	return target
+
+func search_due(id:int,elapsed:int) -> bool:
+	if not next_search.has(id):return false
+	var clock:int=next_search[id]
+	if elapsed<clock:return false
+	var overdue:int=elapsed-clock
+	next_search[id]=clock+SEARCH_PERIOD*(1+int(overdue/SEARCH_PERIOD))
+	return overdue%SEARCH_PERIOD<2
 
 func advance(s) -> void:
 	if s.elapsed==0:
@@ -59,5 +62,5 @@ func advance(s) -> void:
 			var threshold:int=60 if unit.side<4 else 30+20*(rolls.randi()%10)
 			if clock-1>threshold:
 				waiting.erase(id)
-				if unit.side==5 and unit.combat.attack_id==442:next_search[id]=clock+1+SEARCH_PERIOD
+				if unit.side==5 and unit.combat.attack_id in [442,489]:next_search[id]=clock+1+SEARCH_PERIOD
 				if PERIODS.has(id):due[id]=clock+2
