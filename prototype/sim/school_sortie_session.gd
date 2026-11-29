@@ -729,6 +729,12 @@ func _set_group_ai(group: int, parameter: int) -> void:
 		if String(reserves[id]["record_hex"]).hex_decode()[0x98]==group:reserves[id]["source_ai_request"]=request.duplicate()
 
 
+func _update_summoner(boss:Dictionary,group:int,limit:int,interval:int) -> void:
+	if opening_patrol and departure.native_movement_version>=12 and boss.character_id==448:
+		opening_patrol.update_summoner(self,boss,group,limit,interval)
+	else:
+		super._update_summoner(boss,group,limit,interval)
+
 func _update_summoning() -> void:
 	# Elapsed source units advance by two at the explicitly local 30Hz scheduler.
 	if opening_patrol:opening_patrol.advance(self)

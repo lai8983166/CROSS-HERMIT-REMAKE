@@ -11,6 +11,8 @@ var rolls:=Rolls.new()
 var ordered:Array=[]
 var waiting:Dictionary={}
 var due:Dictionary={}
+var idle_epoch:Dictionary={}
+var summon_idle_from:Dictionary={}
 var next_search:Dictionary={}
 var locked:Dictionary={}
 const SEARCH_PERIOD:=60 # MAP44 attack-442 templates, AI record +0Ch
@@ -59,8 +61,69 @@ func advance(s) -> void:
 					mover.destination=goal
 			if not waiting.has(id):continue
 			var unit:Dictionary=s.find_unit(id)
-			var threshold:int=60 if unit.side<4 else 30+20*(rolls.randi()%10)
-			if clock-1>threshold:
+			if unit.is_empty() or unit.source_state!=1 or unit.limits.hp<=0:
 				waiting.erase(id)
+				continue
+			var age:int=clock-idle_epoch.get(id,0)-1
+			if age<=0:continue
+			var threshold:int=60 if unit.side<4 else 30+20*(rolls.randi()%10)
+			if age>threshold:
+				waiting.erase(id)
+				if unit.life_kind==2:summon_idle_from[id]=clock+2
 				if unit.side==5 and unit.combat.attack_id in [442,489]:next_search[id]=clock+1+SEARCH_PERIOD
 				if PERIODS.has(id):due[id]=clock+2
+
+func _wait_again(id:int,epoch:int) -> void:
+	if id not in ordered:
+		ordered.append(id)
+		ordered.sort()
+	waiting[id]=true
+	idle_epoch[id]=epoch
+
+func update_summoner(s,boss:Dictionary,group:int,limit:int,interval:int) -> void:
+	for clock in range(s.elapsed-1,s.elapsed+1):
+		if clock<summon_idle_from.get(boss.instance_id,2147483647):continue
+		match boss.summon_phase:
+			"":
+				if s.phases.has(boss.instance_id):continue
+				boss.summon_clock+=1
+				if boss.summon_clock<interval:continue
+				boss.summon_clock=0
+				if _active_count(s,group)>=limit:continue
+				boss.summon_phase="prepare"
+				boss.summon_deadline=clock+181
+				boss.path.clear()
+				boss.destination=Vector2i(-1,-1)
+				s._visual(boss,"summon_prepare")
+			"prepare":
+				if clock<boss.summon_deadline:continue
+				boss.summon_phase="animation"
+				var clip:Dictionary=s.catalog.skins[boss.skin_key].actions.summon[boss.facing]
+				boss.summon_deadline=clock+AnimTimeline.total_ticks(clip)+1
+				s._visual(boss,"summon")
+			"animation":
+				if clock<boss.summon_deadline:continue
+				var available:int=limit-_active_count(s,group)
+				var occupied:Dictionary={}
+				for u in s.units:
+					if u.source_state==1:occupied[u.cell]=true
+				var ids:Array=s.reserves.keys()
+				ids.sort()
+				for id in ids:
+					if available<=0:break
+					var record:=String(s.reserves[id].record_hex).hex_decode()
+					if record[0x98]!=group or record[0x96]!=3:continue
+					if s._activate(id,boss.cell,s._summon_view(boss),occupied):
+						available-=1
+						# Job 324 appearance action 18 lasts 64 ticks before idle entry.
+						_wait_again(id,clock+67)
+				boss.summon_phase=""
+				s._visual(boss,"idle")
+				summon_idle_from.erase(boss.instance_id)
+				_wait_again(boss.instance_id,clock+3)
+
+func _active_count(s,group:int) -> int:
+	var count:=0
+	for u in s.units:
+		if u.get("group",-1)==group and u.get("life_kind",0)==3 and u.source_state==1:count+=1
+	return count

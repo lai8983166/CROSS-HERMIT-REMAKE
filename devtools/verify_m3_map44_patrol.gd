@@ -25,4 +25,21 @@ func _initialize():
 			quit(1)
 			return
 	print("matched ",cases.size()," original patrol goals and autonomous opening orders")
+	var spawned:={1146:Vector2i(30,120),1147:Vector2i(28,120),1148:Vector2i(29,121),
+		1149:Vector2i(11,109),1150:Vector2i(12,108),1151:Vector2i(13,107)}
+	while s.elapsed<1470:s.tick()
+	for id in spawned:
+		var before:=s.find_unit(id)
+		if not before.is_empty() and before.source_state==1:
+			push_error("early summon %s" % id)
+			quit(1)
+			return
+	s.tick()
+	for id in spawned:
+		var after:=s.find_unit(id)
+		if after.is_empty() or after.source_state!=1 or after.cell!=spawned[id]:
+			push_error("summon mismatch %s at clock %s" % [id,s.elapsed])
+			quit(1)
+			return
+	print("matched six original summon cells at clock ",s.elapsed)
 	quit(0 if cases.size()==13 else 1)
