@@ -539,6 +539,15 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 		phase.release_frames=ceili(Map44Attack.COMPLETION_TICK/2.0)
 	phase.committed_action=true
 	phase.deadline=frame+maxi(1,ceili(prepare/2.0))
+	if opening_patrol and departure.native_movement_version>=25 and unit.combat.attack_id==442 and opening_patrol.next_search.has(unit.instance_id) and not Map44Patrol.PERIODS.has(unit.instance_id):
+		# The in-range transition and the return to guard each pause the search counter.
+		opening_patrol.next_search[unit.instance_id]+=2
+		if opening_patrol.close_request.has(unit.instance_id):
+			# Action 6 enters phase 10, then 20, then the release animation.
+			var start:int=opening_patrol.close_request[unit.instance_id]+3+prepare
+			opening_patrol.close_request.erase(unit.instance_id)
+			phase.animation_clock=start
+			phase.deadline=frame+1+maxi(0,ceili((start-elapsed)/2.0))
 	if opening_patrol and departure.native_movement_version>=11 and unit.combat.attack_id==489:
 		phase.deadline+=2
 		if departure.native_movement_version>=23 and unit.instance_id in opening_patrol.ordered:
@@ -1500,7 +1509,7 @@ func _packet(unit: Dictionary) -> Dictionary:
 
 func _hit(unit: Dictionary, target: Dictionary) -> void:
 	if map44_attack and unit.combat.attack_id==442 and unit.side==5:
-		map44_attack.begin(unit,elapsed)
+		map44_attack.begin(unit,phases.get(unit.instance_id,{}).get("animation_clock",elapsed))
 		return
 	if (_normal_healer(unit) and _support_target(target)) or (scene_id in [20,21,22,24,29,31,32,33,41,44,45] and unit.character_id in [393,394,395,398] and unit.side==target.side):
 		if not _admitted(unit,target) or _distance(unit,target)>unit["combat"]["attack_range"]:return

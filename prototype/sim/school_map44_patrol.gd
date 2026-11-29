@@ -22,6 +22,7 @@ var idle_epoch:Dictionary={}
 var summon_idle_from:Dictionary={}
 var next_search:Dictionary={}
 var locked:Dictionary={}
+var close_request:Dictionary={}
 const SEARCH_PERIOD:=60 # MAP44 attack-442 templates, AI record +0Ch
 
 func guard_target(s,unit:Dictionary) -> int:
@@ -30,9 +31,16 @@ func guard_target(s,unit:Dictionary) -> int:
 		var previous:Dictionary=s.find_unit(locked[id])
 		if s._admitted(unit,previous):return locked[id]
 		locked.erase(id)
+	var search_clock:int=next_search.get(id,-1)
 	if not search_due(id,s.elapsed):return -1
 	var target:int=s.siege.guard_target(s,unit)
-	if target>=0:locked[id]=target
+	if target>=0:
+		locked[id]=target
+		if s.departure.native_movement_version>=25 and unit.combat.attack_id==442 and not PERIODS.has(id):
+			# The transition from search to action 6 skips one search-counter increment.
+			next_search[id]+=1
+			if s._distance(unit,s.find_unit(target))<=unit.combat.attack_range:
+				close_request[id]=s.elapsed-(s.elapsed-search_clock)%SEARCH_PERIOD
 	return target
 
 func summon_target(s,unit:Dictionary) -> int:
