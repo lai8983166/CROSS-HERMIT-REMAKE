@@ -214,6 +214,8 @@ func advance(s) -> void:
 			if age>threshold:
 				waiting.erase(id)
 				if unit.life_kind==2:summon_idle_from[id]=clock+2
+				if s.departure.native_movement_version>=49 and unit.character_id==304:
+					next_search[id]=clock+1+SEARCH_PERIOD
 				if s.departure.native_movement_version>=21 and unit.character_id==324:
 					next_search[id]=clock+(2 if s.departure.native_movement_version>=22 else 1)+int(remaining_search.get(id,SEARCH_PERIOD))
 					remaining_search.erase(id)

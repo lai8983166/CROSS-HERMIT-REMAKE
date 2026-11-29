@@ -80,7 +80,7 @@ func advance(s) -> void:
 		# 455550 counts one native clock at a time, stopping at the first expiry.
 		for clock in range(s.elapsed-1,s.elapsed+1):
 			if not pending_wave.is_empty():
-				_activate_wave(s,pending_wave.group,pending_wave.center,pending_wave.radius,pending_wave.route)
+				_activate_wave(s,pending_wave.group,pending_wave.center,pending_wave.radius,pending_wave.route,clock)
 				if pending_wave.has("repeat_sub"):
 					_schedule_wave(s,pending_wave.repeat_sub,clock)
 				pending_wave.clear()
@@ -138,8 +138,9 @@ func _repeat_wave(s,wave: Dictionary) -> void:
 		break
 
 
-func _activate_wave(s,group:int,center:Vector2i,radius:int,route:int) -> void:
-	s._spawn_group(group,center,radius,route)
+func _activate_wave(s,group:int,center:Vector2i,radius:int,route:int,clock:=-1) -> void:
+	if clock>=0:s._spawn_group(group,center,radius,route,clock)
+	else:s._spawn_group(group,center,radius,route)
 	if route>0:
 		for u in s.units:
 			if u.get("group",0)==group:

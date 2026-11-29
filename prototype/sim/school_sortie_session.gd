@@ -662,6 +662,9 @@ func advance_opening(confirmed := false) -> bool:
 
 func _guard_target(unit: Dictionary) -> int:
 	if opening_patrol and departure.native_movement_version>=15 and unit.side==5 and opening_patrol.waits_after_target_loss(self,unit):return -1
+	if opening_patrol and departure.native_movement_version>=49 and unit.character_id==304 and unit.instance_id in opening_patrol.ordered:
+		if opening_patrol.waiting.has(unit.instance_id):return -1
+		return opening_patrol.guard_target(self,unit)
 	if opening_patrol and departure.native_movement_version>=21 and unit.character_id==324:return opening_patrol.summon_target(self,unit)
 	if opening_patrol and departure.native_movement_version>=16 and Map44Patrol.PERIODS.has(unit.instance_id):
 		return opening_patrol.guard_target(self,unit)
@@ -759,7 +762,7 @@ func _activate(identity: int, center: Vector2i, radius: int,placement:Variant=nu
 	return false
 
 
-func _spawn_group(group: int, center: Vector2i, radius: int, ai_parameter := -1) -> void:
+func _spawn_group(group: int, center: Vector2i, radius: int, ai_parameter := -1, wave_clock := -1) -> void:
 	if scene_id==44 and departure.get("native_movement_version",0)>=32:
 		# 47FC60 clears the placement reservations once. 47FE70 visits the
 		# reserve list in work-slot order within each faction (4 through 15).
@@ -777,7 +780,11 @@ func _spawn_group(group: int, center: Vector2i, radius: int, ai_parameter := -1)
 		for side in range(4,16):
 			if not slots_by_side.has(side):continue
 			slots_by_side[side].sort()
-			for id in slots_by_side[side]:_activate(id,center,radius,occupied)
+			for id in slots_by_side[side]:
+				if _activate(id,center,radius,occupied) and wave_clock>=0 and departure.native_movement_version>=49:
+					var actor:=find_unit(id)
+					if actor.side==5 and actor.character_id==304:
+						opening_patrol._wait_again(id,wave_clock+60)
 		if ai_parameter>=0:_set_group_ai(group,ai_parameter)
 		return
 	for id in reserves:
