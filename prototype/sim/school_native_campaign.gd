@@ -8,7 +8,7 @@ var origin_path := ""
 var state := {}
 var rounds: Array = []
 var save_path := ""
-var save_version := 22
+var save_version := 23
 
 func load_origin(path: String) -> bool:
 	var file := FileAccess.open(path,FileAccess.READ)
@@ -16,7 +16,7 @@ func load_origin(path: String) -> bool:
 	var next := Return.from_save(file.get_buffer(0x306d4))
 	if next.is_empty():return false
 	origin_path=path
-	save_version=22
+	save_version=23
 	state=next
 	rounds=[]
 	save_path=""
@@ -71,7 +71,7 @@ func load_progress(path: String) -> bool:
 	if input==null or input.get_length()>4194304:return false
 	var payload := input.get_as_text()
 	var body=JSON.parse_string(payload)
-	if not body is Dictionary or body.size()!=4 or not _integer(body.get("version"),1,22) or not body.get("source_path") is String or not body.get("rounds") is Array:return false
+	if not body is Dictionary or body.size()!=4 or not _integer(body.get("version"),1,23) or not body.get("source_path") is String or not body.get("rounds") is Array:return false
 	if body.rounds.is_empty() or body.rounds.size()>3:return false
 	var candidate = get_script().new()
 	if not candidate.load_origin(body.source_path) or body.get("source_sha256")!=candidate.state.origin_sha:return false

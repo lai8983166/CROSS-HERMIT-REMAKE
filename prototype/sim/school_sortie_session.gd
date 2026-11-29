@@ -541,6 +541,9 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 	phase.deadline=frame+maxi(1,ceili(prepare/2.0))
 	if opening_patrol and departure.native_movement_version>=11 and unit.combat.attack_id==489:
 		phase.deadline+=2
+		if departure.native_movement_version>=23 and unit.instance_id in opening_patrol.ordered:
+			# The gate attack releases on the first tactical clock of its deadline frame.
+			phase.release_clock=elapsed+2*(phase.deadline-frame)-3
 	phase.recover_frames=maxi(1,ceili(unit.combat.cast_ticks/2.0))
 
 

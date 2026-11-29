@@ -91,10 +91,20 @@ func advance(s) -> void:
 			ordered.append(unit.instance_id)
 			waiting[unit.instance_id]=true
 		ordered.sort()
-	if waiting.is_empty() and due.is_empty():return
+	if waiting.is_empty() and due.is_empty() and (s.departure.native_movement_version<23 or s.phases.is_empty()):return
 	for clock in range(s.elapsed+1,s.elapsed+3):
 		if clock<=1:continue
 		for id in ordered:
+			if s.departure.native_movement_version>=23 and s.phases.has(id):
+				var phase:Dictionary=s.phases[id]
+				if phase.get("release_clock",-1)==clock and phase.stage=="cast":
+					var caster:Dictionary=s.find_unit(id)
+					if caster.limits.hp>0:
+						s._hit(caster,s.find_unit(phase.target))
+						phase.stage="attack"
+						phase.deadline=s.frame+1+phase.release_frames
+						caster.visual="attack"
+						caster.visual_started_frame=s.frame+1
 			if due.get(id,-1)==clock:
 				due.erase(id)
 				var mover:Dictionary=s.find_unit(id)

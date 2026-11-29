@@ -1,0 +1,249 @@
+{
+  "version": 23,
+  "save_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "dispatch": {
+    "expected": [
+      172,
+      3,
+      28,
+      68,
+      115
+    ],
+    "original_clock": 344,
+    "original_packet": "0100ff4473cdcdcdcdcdcdcdcdcdcdcd",
+    "remake_commands": [
+      [
+        172,
+        3,
+        28,
+        68,
+        115
+      ]
+    ],
+    "status": "已进行 00:05　·　可行动 19/19　·　敌方 21"
+  },
+  "native_columns": [
+    "clock",
+    "rng_count",
+    "ray_phase",
+    "facing",
+    "goal_x",
+    "goal_y",
+    "attack_action",
+    "attack_phase",
+    "target",
+    "gate239_hp"
+  ],
+  "native": [
+    [
+      2042,
+      1166,
+      2,
+      8,
+      33,
+      101,
+      19,
+      1,
+      239,
+      946
+    ],
+    [
+      2043,
+      1166,
+      2,
+      8,
+      33,
+      101,
+      6,
+      18,
+      239,
+      946
+    ],
+    [
+      2044,
+      1166,
+      2,
+      8,
+      33,
+      101,
+      6,
+      18,
+      239,
+      946
+    ],
+    [
+      2045,
+      1168,
+      0,
+      8,
+      33,
+      101,
+      6,
+      22,
+      239,
+      945
+    ],
+    [
+      2046,
+      1170,
+      1,
+      8,
+      33,
+      101,
+      6,
+      22,
+      239,
+      945
+    ],
+    [
+      2047,
+      1170,
+      1,
+      8,
+      33,
+      101,
+      6,
+      22,
+      239,
+      945
+    ],
+    [
+      2048,
+      1170,
+      1,
+      8,
+      33,
+      101,
+      6,
+      22,
+      239,
+      945
+    ]
+  ],
+  "remake_columns": [
+    "clock",
+    "count",
+    "retry_due",
+    "ray_goal",
+    "attack_stage",
+    "target_id",
+    "gate239_hp"
+  ],
+  "remake": [
+    [
+      2042,
+      1166,
+      -1,
+      "(33, 101)",
+      "cast",
+      1239,
+      946
+    ],
+    [
+      2044,
+      1166,
+      2046,
+      "(33, 101)",
+      "cast",
+      1239,
+      946
+    ],
+    [
+      2046,
+      1170,
+      2228,
+      "(33, 101)",
+      "attack",
+      1239,
+      945
+    ],
+    [
+      2048,
+      1170,
+      2228,
+      "(33, 101)",
+      "attack",
+      1239,
+      945
+    ]
+  ],
+  "local_files": {
+    "original-order2045-click-44.json": {
+      "bytes": 1572,
+      "sha256": "48676440039cefd63a37cd95d65a5aa47c527459b323a5b424deb398e05a7fd8"
+    },
+    "original-order2045-44.json": {
+      "bytes": 1425,
+      "sha256": "627efd4f710b8d0e1912b68e285eb443c1963aeb89d4557f439362556c29d645"
+    },
+    "order2045.gd": {
+      "bytes": 2816,
+      "sha256": "cecbd5ed234f63e77529d7e7a0e4c178b99743c6491efa8378e034aa5c6c534f"
+    },
+    "track-order2045.py": {
+      "bytes": 1882,
+      "sha256": "e1242500a4f4da11d65fbaaa8ff2c4eb6a7cfe05a55963d17ef52795d89d9a62"
+    },
+    "read-order2045.py": {
+      "bytes": 13743,
+      "sha256": "7dd1f3d55bb9f262b71fc993a5d102656dc350354f15f8846db947b20c5b6586"
+    },
+    "compare-order2045.py": {
+      "bytes": 1536,
+      "sha256": "79a94538e776e8b646b50848461fde59d92e47b6e4dc938cb7fd6eb1b0b801de"
+    },
+    "v23-hits.log": {
+      "bytes": 2075,
+      "sha256": "b73e79e1e77eadd5dd04634489a610255675bf3421370715d4313d6d6f1776df"
+    }
+  },
+  "click344_hp_comparison": {
+    "checked_ticks": 2068,
+    "first_difference": {
+      "clock": 916,
+      "original": [
+        77,
+        51,
+        326
+      ],
+      "remake": [
+        77,
+        52,
+        326
+      ]
+    },
+    "first_hp_difference": {
+      "clock": 2856,
+      "original": 164,
+      "remake": 19
+    },
+    "first_sample_at_zero_hp": {
+      "original": 3062,
+      "remake": 3044
+    },
+    "first_sample_below_initial_hp": {
+      "original": 2676,
+      "remake": 2676
+    },
+    "last_equal": 914,
+    "remake_path": [
+      "(63, 59)",
+      "(64, 58)",
+      "(63, 57)",
+      "(64, 56)",
+      "(65, 56)",
+      "(66, 55)"
+    ]
+  },
+  "first_hit": {
+    "original": 162,
+    "remake": 162,
+    "remake_consumption_starts_at_draw": 1199,
+    "hp_after_hit": 164
+  },
+  "click380_first_rng_count_mismatch": [
+    2352,
+    1180,
+    1179
+  ]
+}
