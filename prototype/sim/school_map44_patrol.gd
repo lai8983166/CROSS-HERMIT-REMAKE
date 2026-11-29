@@ -87,6 +87,11 @@ func acquire_students(s) -> void:
 		if chosen>=0:
 			unit.target=chosen
 			unit.student_guard_target=chosen
+			if s.departure.native_movement_version>=84 and s._distance(unit,s.find_unit(chosen))<=unit.combat.attack_range:
+				# The searcher also requests action 6, then enters phases 18, 20 and 22.
+				unit.notified_clock=search_clock
+				unit.notification_clock=s.elapsed
+				unit.notified_enemy=chosen
 			if s.departure.native_movement_version>=69:unit.student_scan_remaining=29 if s.departure.native_movement_version>=82 else 30
 			if s.departure.native_movement_version>=67:
 				# 47B340 mode 1 sends the hostile sighting to allies within mask 15.
