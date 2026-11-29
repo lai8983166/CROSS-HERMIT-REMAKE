@@ -195,6 +195,24 @@ func _advance_guard_capture(s,guard:Dictionary,clock:int) -> bool:
 		_wait_again(id,clock)
 	return true
 
+# 47AC80 searches the weapon mask and keeps the first lowest integer HP
+# percentage in the active slot list. It returns before hostile notification.
+func _wounded_ally(s,guard:Dictionary) -> Dictionary:
+	var best:Dictionary={}
+	var lowest:=91
+	var first_slot:=2147483647
+	for ally in s.units:
+		if ally.side!=guard.side or not s._admitted(guard,ally):continue
+		if s._distance(guard,ally)>guard.combat.attack_range:continue
+		var percent:int=ally.limits.hp*100/ally.limits.hp_max
+		if percent>90:continue
+		var slot:int=s._participant_ids.find(ally.instance_id) if ally.controllable else ally.instance_id
+		if percent<lowest or (percent==lowest and slot<first_slot):
+			lowest=percent
+			first_slot=slot
+			best=ally
+	return best
+
 # 47A920 scans with the sight mask. 47B2C0 sends a successful target to
 # the nearby allied guard, whose next slot update can consume it (+4FCh).
 func _guard_495(s,guard:Dictionary,clock:int) -> void:
@@ -212,32 +230,41 @@ func _guard_495(s,guard:Dictionary,clock:int) -> void:
 		if target.is_empty() or not s._admitted(guard,target) or s._distance(guard,target)>s.reserves[id].vision:
 			guard.target=-1
 			next_search[id]=clock+31
+			if s.departure.native_movement_version>=60:
+				# Command 15 hands back to 19 two clocks after losing a target.
+				next_search[id]=clock+2+guard.get("guard_scan_remaining",29)
 			return
 	elif s.phases.has(id):return
 	elif shared_targets.has(id):
+		if s.departure.native_movement_version>=60:
+			# 477795 consumes the notification before 47A920 increments the counter.
+			guard.guard_scan_remaining=clampi(next_search.get(id,clock+29)-clock,0,29)
 		target=s.find_unit(shared_targets[id])
 		shared_targets.erase(id)
 	elif next_search.has(id) and clock>=next_search[id]:
 		next_search[id]=clock+30
-		var radius:int=s.reserves[id].vision
-		var mask:PackedByteArray=s.weapon_masks[radius]
-		var best:=9223372036854775807
-		for enemy in s.units:
-			if enemy.side!=5 or not s._admitted(guard,enemy):continue
-			if clock<=idle_epoch.get(enemy.instance_id,-1)+1 and waiting.has(enemy.instance_id):continue
-			var delta:Vector2i=enemy.cell-guard.cell
-			if absi(delta.x)>radius or absi(delta.y)>radius or mask[(delta.y+radius)*(2*radius+1)+delta.x+radius]==0:continue
-			var offset:Vector2i=(s.map44_attack._fixed_position(enemy)-s.map44_attack._fixed_position(guard)).abs()
-			var cost:int=offset.x+offset.y
-			if cost<best:
-				best=cost
-				target=enemy
-		if not target.is_empty():
-			for ally_id in [1245,1246]:
-				if ally_id==id:continue
-				var ally:Dictionary=s.find_unit(ally_id)
-				if not ally.is_empty() and ally.side==guard.side and s._distance(guard,ally)<=radius:
-					shared_targets[ally_id]=target.instance_id
+		if s.departure.native_movement_version>=60:guard.guard_scan_remaining=29
+		if s.departure.native_movement_version>=60:target=_wounded_ally(s,guard)
+		if target.is_empty():
+			var radius:int=s.reserves[id].vision
+			var mask:PackedByteArray=s.weapon_masks[radius]
+			var best:=9223372036854775807
+			for enemy in s.units:
+				if enemy.side!=5 or not s._admitted(guard,enemy):continue
+				if clock<=idle_epoch.get(enemy.instance_id,-1)+1 and waiting.has(enemy.instance_id):continue
+				var delta:Vector2i=enemy.cell-guard.cell
+				if absi(delta.x)>radius or absi(delta.y)>radius or mask[(delta.y+radius)*(2*radius+1)+delta.x+radius]==0:continue
+				var offset:Vector2i=(s.map44_attack._fixed_position(enemy)-s.map44_attack._fixed_position(guard)).abs()
+				var cost:int=offset.x+offset.y
+				if cost<best:
+					best=cost
+					target=enemy
+			if not target.is_empty():
+				for ally_id in [1245,1246]:
+					if ally_id==id:continue
+					var ally:Dictionary=s.find_unit(ally_id)
+					if not ally.is_empty() and ally.side==guard.side and s._distance(guard,ally)<=radius:
+						shared_targets[ally_id]=target.instance_id
 	if target.is_empty() or not s._admitted(guard,target) or s._distance(guard,target)>guard.combat.attack_range:return
 	guard.target=target.instance_id
 	s._start_attack(guard,target)

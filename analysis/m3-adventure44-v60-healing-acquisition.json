@@ -1,0 +1,173 @@
+{
+  "parent": "m3-adventure44-v59-guard-capture.json",
+  "version": 60,
+  "dispatch_clock": 452,
+  "departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "original_return_sha256": "9b5a5c855f32b2f1558c00c7e2a277c950a644eda88db0c2b93e6b0b25e1a8aa",
+  "source": "47A97A calls 47AC80 before hostile acquisition. Weapon category 5 uses 4DDC60 range, admits integer HP percentage <=90 and a strictly lower percentage than the best eligible active slot. 477795 consumes a shared target before 47A920 increments the search counter.",
+  "checkpoints": {
+    "5502": {
+      "original_hp189": 59,
+      "remake_hp189": 59,
+      "rng_calls_both": 2042
+    },
+    "5527": {
+      "original_guard245_target_slot": 188,
+      "remake_guard245_target_slot": 192,
+      "original_cell188": [
+        82,
+        22
+      ],
+      "remake_cell188": [
+        80,
+        24
+      ],
+      "original_cell192": [
+        80,
+        23
+      ],
+      "remake_cell192": [
+        81,
+        23
+      ]
+    }
+  },
+  "route_probe": "At the next region after the occupied detour of slot 191, the stored path starts with (91,14) but planning with current occupants from (92,13) yields (91,13), matching the next native occupied cell at clock 4093. Probe only.",
+  "return_comparison": {
+    "fields": 3000,
+    "different": 25,
+    "first_difference": [
+      "result.experience",
+      320592,
+      302047
+    ],
+    "different_fields": [
+      "result.experience",
+      "school.score",
+      "school.item_flags",
+      "member[1].level",
+      "member[1].attributes",
+      "member[1].growth_pools",
+      "member[1].staged_package",
+      "member[1].staged_total",
+      "member[7].attributes",
+      "member[7].growth_pools",
+      "member[7].staged_package",
+      "member[7].staged_total",
+      "member[11].growth_pools",
+      "member[11].staged_package",
+      "member[11].staged_total",
+      "member[11].mvp_count",
+      "member[14].growth_pools",
+      "member[14].staged_package",
+      "member[14].staged_total",
+      "member[20].skill_statuses",
+      "member[32].skill_statuses",
+      "member[4].attributes",
+      "member[4].growth_pools",
+      "member[4].staged_package",
+      "member[4].staged_total"
+    ],
+    "original_kills": 14,
+    "remake_kills": 9,
+    "times": "remake settlement wall clock, original baseline separate"
+  },
+  "legacy_v59_export": "1db6797458185c623c47b8cd201eb001db2f0728a928a8ccb65b34461c214393",
+  "files": [
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v60-scan-return/january-3-d3cef1f3f2036561457e19c174716e9db59fd7cc2a5a8c261ae208528f9b4000.chschool",
+      "bytes": 459,
+      "sha256": "d3cef1f3f2036561457e19c174716e9db59fd7cc2a5a8c261ae208528f9b4000"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v60-scan-return/state.json",
+      "bytes": 119554,
+      "sha256": "b243a4f9dc811f09430cb47d4245a4caaeef587f7826b798de7fbd61a0dcb0c1"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-final.py",
+      "bytes": 801,
+      "sha256": "d918095caa80d8170241d22ac25bb632f2e2323d83fcebf5fc810ce658221e5a"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-legacy.py",
+      "bytes": 818,
+      "sha256": "2811f3131a8e2878c0692d65ee13ba98b6a9b92b539f97c85e8ad42685f38993"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-phases.gd",
+      "bytes": 7775,
+      "sha256": "f06ab2cf802f4bf64c50f691adc233ba4cd52c4881c3ba803fef91506d130022"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-phases.py",
+      "bytes": 808,
+      "sha256": "429ec465de5adb6664a77d3d91d3212cd5fa883a85c94fc1cd2ab7cde808dcfd"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-refresh.gd",
+      "bytes": 7800,
+      "sha256": "290000109780c3c81d17b4e6dfd1e64f83caaf15014f3d46ba5ad10652b52b25"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-refresh.log",
+      "bytes": 1655,
+      "sha256": "c157671a16e40694e95983d1562285592296183cc6a1a01f37366b214cc93c06"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-refresh.py",
+      "bytes": 809,
+      "sha256": "118f75b068dfbf23c367751c15da0a1884e9440d9041eb5c2c69cb4f3fc7d5ea"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-resume.log",
+      "bytes": 1277,
+      "sha256": "567c209bf5f43d537d75fd997f3a08d082937365790148b3350d29e640cde4d4"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-resume.py",
+      "bytes": 801,
+      "sha256": "b6ac2bd17835da0b2cf04f361d7d9f8d68cdacbea6accc92f94374ca4fb5c618"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-return.log",
+      "bytes": 2319,
+      "sha256": "0edfa3519a0f43b323df42670230d07b80ed2bcb03330e60244f4c1c43dfe0b1"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-route.gd",
+      "bytes": 7743,
+      "sha256": "b3cd2ed7cf3a1ea406d11eb4d8c876c127528291ca45bb70da2c693ebbf540ed"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-route.py",
+      "bytes": 807,
+      "sha256": "e0bc0a942f89a409bb9266575a3abdf18f0250e6e55be011528fd89357dbee28"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-summary-window.log.zlib",
+      "bytes": 7307,
+      "sha256": "1b3cb0dff07019eb486c239475258d6ed46594f5bafbfe5eeb612a2391ae706a"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-tie.py",
+      "bytes": 807,
+      "sha256": "7f7a903de6c38f85a90919d06f23d770ea3eb04fb3a68a451be14e37766a1330"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-wave.gd",
+      "bytes": 7763,
+      "sha256": "3e73c46961b67f1968f74d37ec2e191c36146e52f366ab7e82ab3affc73d71eb"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-wave.log.zlib",
+      "bytes": 1257,
+      "sha256": "856069ca7fdd595ad9b69ac76a175d3320427141b7932dd67967eba985a4b3e2"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v62-wave.py",
+      "bytes": 806,
+      "sha256": "ea1ff7632b304b7be75bc44eae070f54d1acb86c20c642a8c4ddfba435c4777b"
+    }
+  ]
+}
