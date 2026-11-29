@@ -43,14 +43,16 @@ func _run() -> void:
 		return
 	var replay_clock := clock
 	if args.size()==6:
-		if args[3]!="return" or args[4] not in ["floor","ceil"] or not DirAccess.dir_exists_absolute(args[5]) or not DirAccess.get_files_at(args[5]).is_empty():
+		if args[3]!="return" or args[4] not in ["floor","ceil","exact"] or not DirAccess.dir_exists_absolute(args[5]) or not DirAccess.get_files_at(args[5]).is_empty():
 			quit(2)
 			return
-		if clock%2==1:replay_clock+=-1 if args[4]=="floor" else 1
+		if clock%2==1:replay_clock+=-1 if args[4]!="ceil" else 1
 	while battle.elapsed<replay_clock and battle._ending_phase=="active":battle.tick()
 	if battle.elapsed!=replay_clock:
 		quit(1)
 		return
+	var second_clock:bool=args.size()==6 and args[4]=="exact" and clock%2==1
+	if second_clock:battle.advance(0.5/float(battle.catalog.interaction.logic_hz))
 	trial._refresh()
 	var event := InputEventMouseButton.new()
 	event.button_index=MOUSE_BUTTON_RIGHT
@@ -61,6 +63,7 @@ func _run() -> void:
 	trial.canvas._gui_input(event)
 	var rows: Array=battle.battle_trace().commands.slice(before)
 	var expected := [battle._trace_clock,3,receipt.role,packet[3],packet[4]]
+	if second_clock:expected.append(1)
 	print(JSON.stringify({"original_clock":clock,"original_packet":packet.hex_encode(),"remake_commands":rows,"expected":expected,"status":trial.status.text}))
 	if rows!=[expected]:
 		quit(1)
@@ -74,7 +77,7 @@ func _run() -> void:
 		if battle._ending_phase!="summary" or not campaign.finish(battle,args[5]):
 			quit(1)
 			return
-		print(JSON.stringify({"original_clock":clock,"replay_clock":replay_clock,"returned_save":campaign.save_path,"result":battle.result_inputs()}))
+		print(JSON.stringify({"original_clock":clock,"replay_clock":replay_clock+int(second_clock),"returned_save":campaign.save_path,"result":battle.result_inputs()}))
 		quit()
 		return
 	if args.size()==5:

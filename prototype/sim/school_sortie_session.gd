@@ -1189,7 +1189,20 @@ func _apply_healing_impacts() -> void:
 		healing_impacts.remove_at(i)
 
 
+# An input can arrive between the two native clocks in a simulation frame.
+func move_from_canvas(id:int, cell:Vector2i) -> bool:
+	if departure.get("native_movement_version",0)>=43 and map44_movement and _accumulator*float(catalog.interaction.logic_hz)>=0.5:
+		return move_on_second_clock(id,cell)
+	return command_move(id,cell)
+
+func move_on_second_clock(id:int, cell:Vector2i) -> bool:
+	if departure.get("native_movement_version",0)<43 or not map44_movement:return false
+	return _sortie_move(id,cell,true)
+
 func command_move(id: int, cell: Vector2i) -> bool:
+	return _sortie_move(id,cell,false)
+
+func _sortie_move(id:int, cell:Vector2i, second_clock:bool) -> bool:
 	if field_spell.get("caster",-1)==id or healing_spell.get("caster",-1)==id or aimed_skills.has(id) or other_field_casts.has(id):return false
 	if (january_active or scene_id in [9,14,15,16,20,21,22,24,29,31,32,33,35,41,44,45]):
 		var object := at_cell(cell)
@@ -1205,7 +1218,11 @@ func command_move(id: int, cell: Vector2i) -> bool:
 	planned_move={}
 	var accepted:=super.command_move(id,cell)
 	if accepted and map44_attack and map44_attack.reactions.has(id):map44_attack.reactions[id].goal=cell
-	if accepted and not planned_move.is_empty():map44_movement.orders[id]=planned_move
+	if accepted and not planned_move.is_empty():
+		map44_movement.orders[id]=planned_move
+		if second_clock:
+			planned_move.delay+=1
+			if not _trace_overflow:_trace.back().append(1)
 	planning_move=-1
 	planned_move={}
 	return accepted

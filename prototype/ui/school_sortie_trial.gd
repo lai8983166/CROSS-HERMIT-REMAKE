@@ -160,7 +160,7 @@ func _command_cell(cell: Vector2i) -> bool:
 		var accepted: bool=session.cast_field_spell(session.selected_id,cell,skill)
 		if accepted:spell_choice.select(0)
 		return accepted
-	return super._command_cell(cell)
+	return session.move_from_canvas(session.selected_id,cell)
 
 
 func _focus_target(id: int) -> void:

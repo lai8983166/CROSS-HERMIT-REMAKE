@@ -43,7 +43,9 @@ static func run_trace(session: Combat, trace: Dictionary, observe: Callable = Ca
 		match row[1]:
 			1: accepted = session.advance_opening(row[2]==1)
 			2: accepted = session.advance_event()
-			3: accepted = session.command_move(row[2],Vector2i(row[3],row[4]))
+			3:
+				var cell:=Vector2i(row[3],row[4])
+				accepted=session.call("move_on_second_clock",row[2],cell) if row.size()==6 else session.command_move(row[2],cell)
 			4: accepted = session.command_attack(row[2],row[3])
 			5: accepted = session.stop(row[2])
 			6: accepted = session.request_return()

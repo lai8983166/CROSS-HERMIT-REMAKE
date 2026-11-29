@@ -8,7 +8,7 @@ var origin_path := ""
 var state := {}
 var rounds: Array = []
 var save_path := ""
-var save_version := 42
+var save_version := 43
 var weapon_subtypes := {}
 
 func load_origin(path: String) -> bool:
@@ -21,7 +21,7 @@ func load_origin(path: String) -> bool:
 	for id in next.school.student_ids:
 		weapon_subtypes[id]=raw[0x7bc6ac-Return.Native.BASE+int(id)*0x4a0+0x72]
 	origin_path=path
-	save_version=42
+	save_version=43
 	state=next
 	rounds=[]
 	save_path=""
@@ -42,7 +42,7 @@ func finish(battle: Sortie, directory := SAVE_DIR) -> bool:
 	var admission := departure()
 	if admission.is_empty() or admission!=battle.departure or battle.scene_id!=admission.prepared.adventure_id:return false
 	var trace := battle.battle_trace()
-	if not _valid_trace(trace):return false
+	if not _valid_trace(trace,admission.get("native_movement_version",0)>=43):return false
 	var facts := battle.result_inputs()
 	if admission.get("record_result_times",false):
 		if battle.result_growth_time<0:battle.result_growth_time=int(Time.get_unix_time_from_system())
@@ -86,14 +86,14 @@ func load_progress(path: String) -> bool:
 	if input==null or input.get_length()>4194304:return false
 	var payload := input.get_as_text()
 	var body=JSON.parse_string(payload)
-	if not body is Dictionary or body.size()!=4 or not _integer(body.get("version"),1,42) or not body.get("source_path") is String or not body.get("rounds") is Array:return false
+	if not body is Dictionary or body.size()!=4 or not _integer(body.get("version"),1,43) or not body.get("source_path") is String or not body.get("rounds") is Array:return false
 	if body.rounds.is_empty() or body.rounds.size()>3:return false
 	var candidate = get_script().new()
 	if not candidate.load_origin(body.source_path) or body.get("source_sha256")!=candidate.state.origin_sha:return false
 	candidate.save_version=int(body.version)
 	for entry in body.rounds:
 		var admission: Dictionary=candidate.departure()
-		if admission.is_empty() or not entry is Dictionary or entry.size()!=(4 if admission.get("record_result_times",false) else 3) or entry.get("scene")!=admission.prepared.adventure_id or not _valid_trace(entry.get("trace")):return false
+		if admission.is_empty() or not entry is Dictionary or entry.size()!=(4 if admission.get("record_result_times",false) else 3) or entry.get("scene")!=admission.prepared.adventure_id or not _valid_trace(entry.get("trace"),admission.get("native_movement_version",0)>=43):return false
 		if admission.get("record_result_times",false) and not _valid_times(entry.get("result_times")):return false
 		var battle := Sortie.new()
 		if not battle.open(admission):return false
@@ -124,7 +124,7 @@ static func _state_hash(value: Dictionary) -> String:
 	return JSON.stringify(value,"",true).sha256_text()
 
 
-static func _valid_trace(value: Variant) -> bool:
+static func _valid_trace(value: Variant, second_clock:=false) -> bool:
 	if not value is Dictionary or value.size()!=4 or value.get("version")!=1 or value.get("overflow")!=false:return false
 	if not value.get("commands") is Array or value.commands.size()>Record.MAX_COMMANDS:return false
 	if not _integer(value.get("ticks"),0,Record.MAX_SORTIE_TICKS):return false
@@ -133,7 +133,8 @@ static func _valid_trace(value: Variant) -> bool:
 		if not row is Array or row.size()<2 or not _integer(row[0],previous,int(value.ticks)) or not _integer(row[1],1,11):return false
 		previous=int(row[0])
 		var sizes := [0,3,2,5,4,3,2,5,5,5,4,4]
-		if row.size()!=sizes[int(row[1])]:return false
+		if row.size()!=sizes[int(row[1])]:
+			if not (second_clock and row[1]==3 and row.size()==6 and _integer(row[5],1,1)):return false
 		for i in range(2,row.size()):
 			if not _integer(row[i],0,1249):return false
 	return true
