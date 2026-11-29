@@ -80,6 +80,7 @@ func advance(s) -> void:
 					var path:=Move.Fine.raster(mover.cell,goal)
 					s.map44_movement.orders[id]={"path":path,"length":path.size(),"switches":{},"delay":3,
 						"period":PERIODS[id],"walked":0,"rest":0}
+					if s.departure.native_movement_version>=18:s.map44_movement.orders[id].patrol_facing=direction
 					mover.path=path
 					mover.destination=goal
 				elif s.departure.native_movement_version>=17:

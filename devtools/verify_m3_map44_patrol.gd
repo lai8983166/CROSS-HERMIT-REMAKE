@@ -35,6 +35,12 @@ func _initialize():
 	print("matched ",cases.size()," original patrol goals and autonomous opening orders")
 	var spawned:={1146:Vector2i(30,120),1147:Vector2i(28,120),1148:Vector2i(29,121),
 		1149:Vector2i(11,109),1150:Vector2i(12,108),1151:Vector2i(13,107)}
+	while s.elapsed<846:s.tick()
+	var patrol:=s.find_unit(1132)
+	if patrol.destination!=Vector2i(34,91):
+		push_error("slot 132 did not turn east after the northeast segment")
+		quit(1)
+		return
 	while s.elapsed<1470:s.tick()
 	for id in spawned:
 		var before:=s.find_unit(id)

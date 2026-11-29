@@ -95,7 +95,9 @@ func advance(s,unit:Dictionary) -> bool:
 		unit.from_cell=unit.cell
 		unit.cell=fixed/65536/TILE
 		unit.move_started_frame=s.frame
-		var facing:=step.sign()
+		# 470250 leaves +4EC pointing from the segment start cell to its end cell.
+		# Patrol rays run in exactly one of the eight keypad directions.
+		var facing:Vector2i=order.get("patrol_facing",step.sign())
 		if facing!=Vector2i.ZERO:
 			unit.facing=("S" if facing.y>0 else "N" if facing.y<0 else "")+("E" if facing.x>0 else "W" if facing.x<0 else "")
 			s._visual(unit,"move")
