@@ -568,6 +568,12 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 		match unit.combat.attack_id:
 			108:phase.release_frames=13
 			109,110:phase.release_frames=24
+		if departure.native_movement_version>=72 and unit.combat.attack_id==108 and unit.get("last_release_enemy",-1)==target.instance_id:
+			# 25 native animation clocks, 120 recovery clocks and four action transitions.
+			var due:int=unit.last_release_clock+149
+			if due>=elapsed-1:
+				phase.notified_release_clock=due
+				phase.deadline=maxi(phase.deadline,frame+1+ceili((due-elapsed)/2.0))
 	if opening_patrol and departure.native_movement_version>=25 and unit.combat.attack_id==442 and opening_patrol.next_search.has(unit.instance_id) and not Map44Patrol.PERIODS.has(unit.instance_id):
 		# The in-range transition and the return to guard each pause the search counter.
 		opening_patrol.next_search[unit.instance_id]+=2
@@ -1704,13 +1710,17 @@ func _hit(unit: Dictionary, target: Dictionary) -> void:
 	if opening_patrol and departure.native_movement_version>=11 and (unit.combat.attack_id==489 or (departure.native_movement_version>=56 and unit.combat.attack_id==495) or phases.get(unit.instance_id,{}).get("notified_attack",false)) and not events.is_empty():
 		var event:Dictionary=events.back()
 		if event.frame==frame and event.attacker==unit.instance_id and event.target==target.instance_id and event.damage>=0:
+			if departure.native_movement_version>=72 and unit.combat.attack_id==108:
+				var due:int=phases[unit.instance_id].get("notified_release_clock",elapsed)
+				unit.last_release_clock=due if due in [elapsed-1,elapsed] else elapsed
+				unit.last_release_enemy=target.instance_id
 			rng.randi() # 482E4F chooses the impact effect variant.
 			if departure.native_movement_version>=68 and phases.get(unit.instance_id,{}).get("notified_attack",false) and unit.combat.attack_class==2 and target.limits.hp>0:
 				var mental:int=_packet(target).mental
 				if event.damage>3*mental:map44_attack.interrupt(self,unit,target,elapsed)
 				elif event.damage>mental:
 					var release_clock:int=clampi(phases[unit.instance_id].get("notified_release_clock",elapsed),elapsed-1,elapsed)
-					map44_attack.stagger(target,release_clock)
+					map44_attack.stagger(target,release_clock,departure.native_movement_version>=72)
 
 
 func _training_objectives() -> Array:

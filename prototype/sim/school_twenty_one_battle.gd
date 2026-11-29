@@ -126,7 +126,9 @@ func _advance_units(s) -> void:
 			var best: int=u.combat.attack_range+1
 			var allied_sentry:bool=s.scene_id==44 and s.departure.get("native_movement_version",0)>=70 and u.side==0 and u.character_id==389
 			var notified:int=u.get("notified_target",-1)
+			var notification_clock:int=u.get("notified_sentry_clock",-1)
 			if allied_sentry:u.erase("notified_target")
+			if notification_clock>=0:u.erase("notified_sentry_clock")
 			if not nearby.has(u.instance_id):
 				var reach: int=u.combat.attack_range
 				nearby[u.instance_id]=s.units.filter(func(t):var offset: Vector2i=(t.cell-u.cell).abs();return offset.x<=reach and offset.y<=reach)
@@ -153,6 +155,11 @@ func _advance_units(s) -> void:
 						# starts one clock after the scan-counter origin for the next period.
 						s.phases[u.instance_id].release_clock=s.opening_patrol.next_search[u.instance_id]-s.opening_patrol.SEARCH_PERIOD+1
 					u.native_turret_rearmed=true
+				if allied_sentry and notification_clock>=0 and notified==closest.instance_id:
+					# Action 19 accepts the message, then phases 18 and 20 precede release.
+					var phase:Dictionary=s.phases[u.instance_id]
+					phase.erase("release_clock")
+					phase.deadline=s.frame+1+maxi(0,ceili((notification_clock+3-s.elapsed)/2.0))
 
 
 func _wave(s) -> void:

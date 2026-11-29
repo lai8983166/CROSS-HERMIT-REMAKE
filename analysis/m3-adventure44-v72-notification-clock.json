@@ -1,0 +1,227 @@
+{
+  "parent": "m3-adventure44-v71-stagger-replan.json",
+  "version": 72,
+  "departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "original_return_sha256": "9b5a5c855f32b2f1558c00c7e2a277c950a644eda88db0c2b93e6b0b25e1a8aa",
+  "original_receipt_clock": 452,
+  "timing": {
+    "native_report": "m3-adventure44-native-continuation-12000.json",
+    "role7_skill108_release_clocks": [
+      7148,
+      7297,
+      7446
+    ],
+    "slot5_remaining_scan_clocks_after_first_and_second_notification": [
+      29,
+      28
+    ],
+    "native_and_remake_slot5_reacquires_191": 7540,
+    "native_slots15_16_154_release": 7543,
+    "native_and_remake_hp191_and_rng_at_7544": [
+      63,
+      2140
+    ],
+    "stagger_restart": "478850 clears busy on timer >45; native slot 191 requests another action 8 at 7598 and enters phase 1 at 7599. Both samples show HP 45, RNG 2143 at 7600.",
+    "next_issue": "At 7662 native RNG 2149 versus remake 2148. Slot 191 reaches 72,48 at 7678 versus 7688, then original has 27 HP at 7682 whereas remake is defeated at 7690. Earlier slot 190 in 78,26 slowed slot 191: native entered 78,27 at 5379 just before resting, remake rested one pixel step short and entered at 5410."
+  },
+  "return_comparison": {
+    "fields": 3000,
+    "different": 31,
+    "first_difference": [
+      "result.experience",
+      320592,
+      327452
+    ],
+    "different_fields": [
+      "result.experience",
+      "school.score",
+      "school.item_flags",
+      "member[1].level",
+      "member[1].attributes",
+      "member[1].growth_pools",
+      "member[1].staged_package",
+      "member[1].staged_total",
+      "member[7].attributes",
+      "member[7].growth_pools",
+      "member[7].staged_package",
+      "member[7].staged_total",
+      "member[9].level",
+      "member[9].attributes",
+      "member[9].growth_pools",
+      "member[9].staged_package",
+      "member[9].staged_total",
+      "member[9].mvp_count",
+      "member[11].attributes",
+      "member[11].growth_pools",
+      "member[11].staged_package",
+      "member[11].staged_total",
+      "member[11].mvp_count",
+      "member[13].level",
+      "member[13].attributes",
+      "member[13].growth_pools",
+      "member[13].staged_package",
+      "member[13].staged_total",
+      "member[20].skill_statuses",
+      "member[21].skill_statuses",
+      "member[32].skill_statuses"
+    ],
+    "original_kills": 14,
+    "remake_kills": 10
+  },
+  "legacy_v71_export_sha256": "58561fd8a4a4093426d7eb788f2c3945174c4d0ac79e527b8286faaa64ee5b35",
+  "retired": [
+    [
+      "v82-legacy-state.json",
+      119548,
+      "58561fd8a4a4093426d7eb788f2c3945174c4d0ac79e527b8286faaa64ee5b35"
+    ],
+    [
+      "v82-counter.log",
+      1638,
+      "6056005da6fd7aeb0f23a427d81eb41c671c7f1749716a8b42ce74bed93a884d"
+    ],
+    [
+      "v82-cross.log",
+      11608,
+      "6810b152514274b09b44c4b335cb6b8e057a1d0c07eda77ede7bff9b82074a66"
+    ],
+    [
+      "v82-export.log",
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    [
+      "v82-final.log",
+      2331,
+      "f4166a780320ed8f2f5d1f82ee80c5c92008117d9ec9a820f27657b9d4cb47f7"
+    ],
+    [
+      "v82-legacy.log",
+      80,
+      "6038ffebd796e5e276b58f03c28cf3eba2bbe6d85eea3592e6d3c3d87f0fe143"
+    ],
+    [
+      "v82-notified.log",
+      67023,
+      "04d870753501f672efab976a760226cb054484757609fc4b114c96e3ce766b3a"
+    ],
+    [
+      "v82-release.log",
+      67042,
+      "75bcf4fbad74d699952808370d5b04695f7f78d1cb59fe8a1824b72c8a375e57"
+    ],
+    [
+      "v82-rest.log",
+      10269,
+      "a23729a259c575bd5d01a974403e0f6bbc5844bce939cb45777f10100eff1224"
+    ],
+    [
+      "v82-restart.log",
+      66912,
+      "c538c3c56dadeccbd688b4741a5d9ff4b48db59576843b819b8e4268192ab5b6"
+    ],
+    [
+      "v82-scan.log",
+      1638,
+      "8142c3d7b34ccbeb6f1bf3720dd4f666c8167ce168c0c3243de6759102229e44"
+    ]
+  ],
+  "local_evidence": [
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v72-notified-release-return/january-3-36df6e7861bdb6ccac7c6694cc87a47ba8f72bbca39b52c14dfa95ff5200ad0a.chschool",
+      "bytes": 459,
+      "sha256": "36df6e7861bdb6ccac7c6694cc87a47ba8f72bbca39b52c14dfa95ff5200ad0a"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v72-notified-release-return/state.json",
+      "bytes": 119558,
+      "sha256": "5dd046e02365b4ddb8f23936fd6b7cfbd88f746b1b773bdc3e5a953a2045a907"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-counter.log.zlib",
+      "bytes": 503,
+      "sha256": "4d9bda9f0869d56e87153882561099ef7fadc0bcbbe564aa2dd4b58ac772dc51"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-cross.gd",
+      "bytes": 8022,
+      "sha256": "591276d9eb9574d93d73ffae57755d3b580c281b55c531f4f8377cea23b995df"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-cross.log.zlib",
+      "bytes": 1135,
+      "sha256": "605fd2b4873c3d39e19b529df4cda4eb146c51b6d3e2227d8deadaaa140dd7ca"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-cross.py",
+      "bytes": 811,
+      "sha256": "040976131d7827e68656ed1a24fbdda2b1f4dcf7477b1f3cde69360b5acb8f26"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-final.log.zlib",
+      "bytes": 607,
+      "sha256": "632f20a2dcb2d5f5b548b3f127f396d3d11bf2881fd51f1c3576bd46ce03d51f"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-final.py",
+      "bytes": 849,
+      "sha256": "a0ab091b6e246eda551096cdae1fa4c668d455cbab20d6292c04446e82065846"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-legacy.py",
+      "bytes": 856,
+      "sha256": "13d383a4e1ca4c09555207634d88c5641d23a74f12f3b81ab7d372d82b8acfd9"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-notified.log.zlib",
+      "bytes": 11309,
+      "sha256": "434fb0b0f451f259b50138ad9f99b7a2028cbbaf407f296419eb1d8dae32bd08"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-release.log.zlib",
+      "bytes": 11315,
+      "sha256": "d5e65db420ac14b7f971f054d93def0150bcd567b72df30aa8099996b9606929"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-report.py",
+      "bytes": 2936,
+      "sha256": "2ef64cdcdcb09d3b1207774d07c05ab0e8b2d135f3af0733ab49c4e6d71d14d3"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-rest.gd",
+      "bytes": 8183,
+      "sha256": "eb7963495630783510ccc3f2ab15793ba8a6c7dc6d0cd27104cbd77c36fc6769"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-rest.log.zlib",
+      "bytes": 2425,
+      "sha256": "0907f01dd8a7f4a5f5810f8386cc71a387c91be779ac419e23338ad1031bc5c8"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-rest.py",
+      "bytes": 810,
+      "sha256": "8408155f7b028d6bcc1901b6036ef05f78916e31d1e6754b1f04a8db686889aa"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-restart.log.zlib",
+      "bytes": 11223,
+      "sha256": "7c60c3d19d7a0056bef057ba25a2727444a729519cd93a786d070e4c7ce64248"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-scan.gd",
+      "bytes": 8169,
+      "sha256": "4f6fbd3e7abb7e5e68c9f5af95b952ba4963bcd44213d9e5f3e98e4743ee435e"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-scan.log.zlib",
+      "bytes": 504,
+      "sha256": "dcdaf3c1aab005c69d66da47ed7d2b73ad861407cd3455d3a90cf4b699891f58"
+    },
+    {
+      "path": ".venv-audit/native-worker/m3-new-baseline/v82-scan.py",
+      "bytes": 810,
+      "sha256": "e9c84c220296d54dae6a096b2fab417be32faec72f395e48761f4be2bf11dd78"
+    }
+  ],
+  "local_bytes": 190484
+}

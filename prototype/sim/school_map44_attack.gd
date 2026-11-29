@@ -9,9 +9,11 @@ const Motion := preload("res://sim/school_heavy_hit_motion.gd")
 var reactions := {}
 var staggers := {}
 
-func stagger(unit:Dictionary,clock:int) -> void:
+func stagger(unit:Dictionary,clock:int,restart_recovering:bool=false) -> void:
 	var id:int=unit.instance_id
-	if staggers.has(id) or reactions.has(id):return
+	if reactions.has(id):return
+	# 478850 clears the busy flag after timer 45, before action 8 completes.
+	if staggers.has(id) and (not restart_recovering or clock-int(staggers[id])<=45):return
 	unit.heavy_hit_active=true
 	staggers[id]=clock+1
 

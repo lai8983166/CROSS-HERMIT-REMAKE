@@ -55,12 +55,19 @@ func acquire_students(s) -> void:
 				unit.student_guard_target=unit.target
 				if s.departure.native_movement_version>=69:
 					unit.student_scan_remaining=clampi(unit.get("next_student_search",s.elapsed)-s.elapsed,0,30)
+					if s.departure.native_movement_version>=72 and unit.has("notified_clock"):
+						# The initial counter expires on the odd half of its Godot frame.
+						var due_clock:int=unit.get("next_student_search",s.elapsed)-int(not unit.has("guard_idle_until"))
+						unit.student_scan_remaining=clampi(due_clock-unit.notified_clock,0,30)
 				unit.notification_clock=s.elapsed
 				if s.departure.native_movement_version>=68:unit.notified_enemy=unit.target
 				continue
 		if s._normal_healer(unit):continue
 		if s.elapsed<unit.get("next_student_search",244):continue
-		unit.next_student_search=s.elapsed+30
+		var search_clock:int=s.elapsed
+		if s.departure.native_movement_version>=72 and unit.has("guard_idle_until"):
+			search_clock=clampi(unit.next_student_search,s.elapsed-1,s.elapsed)
+		unit.next_student_search=search_clock+30
 		var radius:int=unit.combat.attack_rate
 		var mask:PackedByteArray=s.weapon_masks[radius]
 		var origin:Vector2i=s.map44_attack._fixed_position(unit)
@@ -87,12 +94,15 @@ func acquire_students(s) -> void:
 						if s.departure.native_movement_version>=69:
 							# A search resumed on this clock can notify later slots immediately.
 							var clock:int=s.elapsed if unit.get("guard_idle_until",-1)==s.elapsed else s.elapsed-1
+							if s.departure.native_movement_version>=72 and unit.has("guard_idle_until"):clock=search_clock
 							if s._participant_ids.find(ally.instance_id)<s._participant_ids.find(unit.instance_id):clock+=1
 							ally.notified_clock=clock
 				if s.departure.native_movement_version>=70:
 					for ally in s.units:
 						if ally.character_id==389 and ally.side==unit.side and ally.source_state==1 and ally.limits.hp>0 and s._distance(unit,ally)<=15:
 							ally.notified_target=chosen
+							if s.departure.native_movement_version>=72:
+								ally.notified_sentry_clock=search_clock if unit.has("guard_idle_until") else s.elapsed-1
 
 func guard_target(s,unit:Dictionary) -> int:
 	var id:int=unit.instance_id
