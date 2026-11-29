@@ -38,6 +38,11 @@ static func advance(s) -> void:
 		var target:Dictionary=s.find_unit(impact[2])
 		if target.is_empty() or target.source_state!=1 or target.limits.hp<=0:continue
 		var caster:Dictionary=s.find_unit(impact[1])
+		var was_full:bool=target.limits.hp==target.limits.hp_max
 		s._statue_damage(caster,target,impact[3])
+		if was_full and target.limits.hp>0 and target.limits.hp<target.limits.hp_max and s.departure.get("native_movement_version",0)>=27:
+			# 472370 counts the injury clock. Recovery for this two-clock frame
+			# already ran while HP was full, before the queued impact was applied.
+			target.recovery_clock[0]=clampi(s.elapsed-impact[0]+1,1,2)
 		if impact.size()==5 and impact[4]==3 and target.limits.hp>0 and s.departure.get("native_movement_version",0)>=7:
 			s.map44_attack.interrupt(s,caster,target,impact[0])

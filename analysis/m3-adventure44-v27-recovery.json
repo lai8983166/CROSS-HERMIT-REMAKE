@@ -1,0 +1,94 @@
+{
+  "version": 27,
+  "input_clock": 344,
+  "source_function": "472370",
+  "hp_recovery_period": 213,
+  "native_hp_events": [
+    [
+      2675,
+      164
+    ],
+    [
+      2867,
+      56
+    ],
+    [
+      2887,
+      57
+    ],
+    [
+      3062,
+      0
+    ]
+  ],
+  "local_hp_events": [
+    [
+      2676,
+      164
+    ],
+    [
+      2868,
+      56
+    ],
+    [
+      2888,
+      57
+    ],
+    [
+      3022,
+      41
+    ],
+    [
+      3058,
+      0
+    ]
+  ],
+  "first_unmatched_damage": {
+    "clock": 3022,
+    "attacker_slot": 137,
+    "target_role": 28,
+    "damage": 16
+  },
+  "comparison": {
+    "checked_ticks": 2068,
+    "first_difference": {
+      "clock": 916,
+      "original": [
+        77,
+        51,
+        326
+      ],
+      "remake": [
+        77,
+        52,
+        326
+      ]
+    },
+    "first_hp_difference": {
+      "clock": 3022,
+      "original": 57,
+      "remake": 41
+    },
+    "first_sample_at_zero_hp": {
+      "original": 3062,
+      "remake": 3058
+    },
+    "first_sample_below_initial_hp": {
+      "original": 2676,
+      "remake": 2676
+    },
+    "last_equal": 914,
+    "remake_path": [
+      "(63, 59)",
+      "(64, 58)",
+      "(63, 57)",
+      "(64, 56)",
+      "(65, 56)",
+      "(66, 55)"
+    ]
+  },
+  "local_log": {
+    "bytes": 2238,
+    "sha256": "033fa1ebaab0ada8ea29bacebbda412607dc14ded5bf898096df0a481caba155"
+  }
+}

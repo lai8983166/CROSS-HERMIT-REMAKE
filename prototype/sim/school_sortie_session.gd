@@ -841,7 +841,12 @@ func _update_recovery() -> void:
 				unit["recovery_clock"][i]=0
 				continue
 			unit["recovery_clock"][i]+=2
-			if unit["recovery_clock"][i]>=maxi(1,unit["recovery"][i]):
+			var period:int=maxi(1,unit["recovery"][i])
+			if departure.get("native_movement_version",0)>=27:
+				var ticks:int=unit.recovery_clock[i]
+				limits[quantity]=mini(limits[quantity+"_max"],limits[quantity]+int(ticks/period))
+				unit.recovery_clock[i]=0 if limits[quantity]==limits[quantity+"_max"] else ticks%period
+			elif unit["recovery_clock"][i]>=period:
 				unit["recovery_clock"][i]=0
 				limits[quantity]+=1
 
