@@ -120,8 +120,8 @@ godot --headless --path prototype --script ../devtools/verify_school_year_replay
 
 ### M4 Chapter309 同档对照进度（2026-11-30）
 
-原版十二月学校检查点位于本地 。用
- 检查原文件得到以下观察。
+原版十二月学校检查点位于本地 .venv-audit/native-worker/m3-new-baseline/。用
+ devtools.compare_m3_native_saves.snapshot 检查原文件得到以下观察。
 
 | 原版检查点 | SHA-256 | 人数 | 0x7a55f6 |
 | --- | --- | ---: | ---: |
@@ -129,10 +129,10 @@ godot --headless --path prototype --script ../devtools/verify_school_year_replay
 | school-12-2.sav | c61e3fe19850a64e1a52718c691dd0610162fa3c82bfc6bd0e9cde7679191106 | 34 | 11 |
 
 两份名单顺序一致，19、20、21 均已在队。两个周界读数无法区分玩家答复，也不能定位旗标写入时点。
-本轮以第一个 SHA 调用 Godot 4.7.2 的 ，原档载入返回失败（退出码 1）。
- 只分派四月和一月的出击解码，另一路学年流程的
- 要求结算前为 17 名学生。后续须补十二月原档进入实际剧情的路径，
+本轮以第一个 SHA 调用 Godot 4.7.2 的 devtools/export_m3_native_school.gd，原档载入返回失败（退出码 1）。
+school_native_return.gd::from_save 只分派四月和一月的出击解码，另一路学年流程的
+join_chapter309 要求结算前为 17 名学生。后续须补十二月原档进入实际剧情的路径，
 并记录原版对已在队成员的处理。不能从该检查点推算普通新局的入队差异。
 
-本轮重跑  通过。
+本轮重跑 python -B -m unittest tools.tests.test_school_december_two_story 通过。
 它核对两个选项的原文字节码路径、说话人和入队指令。两端同档的选择回执、章节退出和返校旗标读数仍待采集。
