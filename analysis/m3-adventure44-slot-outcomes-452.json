@@ -1,0 +1,347 @@
+{
+  "parent": "m3-adventure44-v86-wave341.json",
+  "departure_sha256": "215a6de8c40c73b1fe06d8c05b10a65ffc2f276d92c47554771b2c4e942602ec",
+  "dispatch": [
+    452,
+    "0100ff4473cdcdcdcdcdcdcdcdcdcdcd"
+  ],
+  "native_event_columns": [
+    "zero_hp_clock",
+    "enemy_slot",
+    "enemy_role",
+    "hp_before_zero",
+    "credited_character",
+    "credit_clock"
+  ],
+  "native_credit_events": [
+    [
+      6996,
+      189,
+      304,
+      5,
+      7,
+      6997
+    ],
+    [
+      7446,
+      190,
+      304,
+      9,
+      7,
+      7447
+    ],
+    [
+      7722,
+      191,
+      304,
+      27,
+      14,
+      7722
+    ],
+    [
+      7940,
+      187,
+      304,
+      4,
+      7,
+      7941
+    ],
+    [
+      8100,
+      188,
+      304,
+      12,
+      14,
+      8101
+    ],
+    [
+      8265,
+      192,
+      304,
+      2,
+      14,
+      8266
+    ],
+    [
+      11072,
+      177,
+      305,
+      47,
+      11,
+      11073
+    ],
+    [
+      11470,
+      175,
+      305,
+      20,
+      7,
+      11471
+    ],
+    [
+      12141,
+      174,
+      305,
+      39,
+      11,
+      12142
+    ],
+    [
+      13148,
+      176,
+      305,
+      18,
+      11,
+      13149
+    ],
+    [
+      13583,
+      178,
+      305,
+      4,
+      14,
+      13584
+    ],
+    [
+      14764,
+      176,
+      305,
+      19,
+      11,
+      14765
+    ],
+    [
+      15099,
+      175,
+      305,
+      20,
+      14,
+      15100
+    ],
+    [
+      18175,
+      173,
+      305,
+      16,
+      7,
+      18176
+    ]
+  ],
+  "remake_event_columns": [
+    "clock",
+    "enemy_slot",
+    "enemy_role",
+    "credited_character"
+  ],
+  "remake_credit_events": [
+    [
+      6996,
+      189,
+      304,
+      7
+    ],
+    [
+      7446,
+      190,
+      304,
+      7
+    ],
+    [
+      7722,
+      191,
+      304,
+      14
+    ],
+    [
+      7940,
+      187,
+      304,
+      7
+    ],
+    [
+      8100,
+      188,
+      304,
+      14
+    ],
+    [
+      8266,
+      192,
+      304,
+      14
+    ],
+    [
+      15988,
+      171,
+      327,
+      14
+    ],
+    [
+      18336,
+      172,
+      327,
+      4
+    ],
+    [
+      21528,
+      207,
+      341,
+      1
+    ]
+  ],
+  "both_first_304": [
+    187,
+    188,
+    189,
+    190,
+    191,
+    192
+  ],
+  "original_only_305_by_activation": {
+    "10803": [
+      177,
+      175,
+      174,
+      176,
+      178
+    ],
+    "14406": [
+      176,
+      175,
+      173
+    ]
+  },
+  "remake_only_by_activation": {
+    "10804": [
+      [
+        171,
+        327
+      ],
+      [
+        172,
+        327
+      ],
+      [
+        207,
+        341
+      ]
+    ]
+  },
+  "first_divergent_credit": {
+    "slot": 177,
+    "role": 305,
+    "native_activation": 10803,
+    "native_hp_series": [
+      [
+        10803,
+        213
+      ],
+      [
+        10870,
+        193
+      ],
+      [
+        10871,
+        94
+      ],
+      [
+        10988,
+        72
+      ],
+      [
+        11020,
+        47
+      ],
+      [
+        11072,
+        0
+      ]
+    ],
+    "credit": [
+      11073,
+      11
+    ],
+    "remake_first_activation": 13358,
+    "remake_first_zero_without_credit": 16270
+  },
+  "settlement_experiment": {
+    "baseline_difference_count": 19,
+    "native_credits_difference_count": 3,
+    "remaining": [
+      "school.item_flags",
+      "member[20].skill_statuses",
+      "member[32].skill_statuses"
+    ],
+    "experience": [
+      320592,
+      324144
+    ],
+    "baseline_and_native_credits_member1_level": [
+      38,
+      37
+    ],
+    "baseline_and_native_credits_member11_mvp_count": [
+      1,
+      2
+    ]
+  },
+  "local_root": ".venv-audit/native-worker/m3-new-baseline",
+  "local_evidence": {
+    "v104-terminal-slots.py": {
+      "bytes": 10981,
+      "sha256": "e79db20bdf4e5a46cae4e9b679717853e3b5ec2d7234b204e745d62e64aa5341"
+    },
+    "v104-terminal-slots.json": {
+      "bytes": 8458,
+      "sha256": "85569f91aa4dd8a4a6ad0ef017150f1ac93466e8c22533125d9f89c8f1d73614"
+    },
+    "original-actions-v104-click-44.json": {
+      "bytes": 1435,
+      "sha256": "b1da038fe4596862df9b36b8e4bf59196542f69cd22f3d0123b364b1ea43f5be"
+    },
+    "original-actions-v104-44.json": {
+      "bytes": 72159,
+      "sha256": "f5bab1216e32fe965acdb7928a9114766bac2785b5e638a51d0a5d24f2c75847"
+    },
+    "v105-reader.py": {
+      "bytes": 13767,
+      "sha256": "ec9f7131b497cdbf018f8b5c585146491d9966215e272a9b7e7215d8a011df95"
+    },
+    "v105-run.py": {
+      "bytes": 2165,
+      "sha256": "5c77b20198b26c2b132a3b6200dc90b705d3ff0f0ee9cb9f3bb5564761be8a36"
+    },
+    "v105-onset.py": {
+      "bytes": 1093,
+      "sha256": "af03c527cd6587c8a1845f0394840af1a2871a05f65b68d13ef5a2eda1609a6f"
+    },
+    "v105-remake.gd": {
+      "bytes": 8042,
+      "sha256": "e6ea0f728544815de3e966ce49327d06e61fec9d7c1d2c16a8f747457393cc62"
+    },
+    "v105-remake.log": {
+      "bytes": 56307,
+      "sha256": "d48beb43e0e6b3165724231d520876fec17e0be1170c291f3e4e152257496a96"
+    },
+    "original-actions-v105-click-44.json": {
+      "bytes": 1601,
+      "sha256": "1326da2920aecfdacba5f120c7c895eb85e73a5c969e0446ad7b29da4d85cc4b"
+    },
+    "original-actions-v105-44.json": {
+      "bytes": 39031,
+      "sha256": "4046c5e85d1ab51bb7d72a80f406cad05ce57b5295d1c0edd300a65fa686522f"
+    },
+    "v105-pair.py": {
+      "bytes": 1075,
+      "sha256": "258e83004aeb4af806f758109b3103125c9b82e6a03fedb5cb617031b54057e0"
+    },
+    "v105-credit-growth.gd": {
+      "bytes": 1017,
+      "sha256": "a3a22bea08149e18acaaa68d6d6c059db2c388308d0e23357a45f81e4312c5a0"
+    },
+    "v105-credit-growth.json": {
+      "bytes": 2308,
+      "sha256": "9c3cd5e54008789909a4464eabd8be0c5f29439c20bf7d77967d4c1bc00f3c91"
+    }
+  }
+}
