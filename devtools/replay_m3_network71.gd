@@ -13,12 +13,15 @@ func _run() -> void:
 	if entry.size()!=1:quit(1);return
 	var args:=OS.get_cmdline_user_args()
 	var scenario:=71 if args.is_empty() else int(args[0])
-	entry[0].get_popup().id_pressed.emit(scenario)
+	var menu:PopupMenu=entry[0].get_popup()
+	if menu.get_item_index(scenario)<0:quit(1);return
+	menu.id_pressed.emit(scenario)
 	var view=school.sortie_trial
-	if not view.visible or not view.session.ready:quit(1);return
+	if not view.visible or not view.session.ready or view.session.scene_id!=scenario:quit(1);return
 	await process_frame
 	var arena:=view.session as Arena
 	var attacks:=0
+	var observed_damage:=false
 	for tick in 27500:
 		if tick%60==0 and arena._ending_phase=="active":
 			for student in arena.controlled_units():
@@ -35,10 +38,12 @@ func _run() -> void:
 					view.member_buttons[student.character_id].pressed.emit()
 					if view._command_cell(opponents[0].cell) and student.target==opponents[0].instance_id:attacks+=1
 		arena.tick()
+		if not observed_damage:
+			observed_damage=arena.units.any(func(u):return u.limits.hp<u.limits.hp_max)
 		if arena._ending_phase=="summary":break
 	print("Scene ",scenario," local practice ",arena._terminal_choice," attacks ",attacks," elapsed ",arena.elapsed," damage events ",arena.events.size())
 	if arena._ending_phase!="summary":print("survivors ",arena.controlled_units().map(func(u):return [u.character_id,u.cell,u.limits.hp,u.target])," boss ",arena.find_unit(1249).get("cell"))
-	var passed:=arena._ending_phase=="summary" and attacks>0 and not arena.events.is_empty()
+	var passed:=arena._ending_phase=="summary" and attacks>0 and observed_damage and not arena.events.is_empty()
 	view._continue()
 	await process_frame
-	quit(0 if passed and not view.visible and not arena.ready else 1)
+	quit(0 if passed and not view.visible and not arena.ready and school.panel.visible else 1)

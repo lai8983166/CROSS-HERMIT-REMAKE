@@ -3,6 +3,9 @@ extends "res://sim/standalone_battle_session.gd"
 const DATA := "res://assets/network_battle/catalog.json"
 const DATA_SHA := "22183594aada0c94d9f0afcea77780633b9f8d484aa0a5fa819f65e1c5a67234"
 
+const TERRAIN_MAPS := {93:23,94:30,64:64,75:75}
+const DungeonTerrain := preload("res://sim/school_january_dungeon.gd")
+
 var guards:=preload("res://sim/school_twenty_four_battle.gd").new()
 
 func start(home: Array, away: Array, scenario := 71) -> bool:
@@ -22,6 +25,16 @@ func start(home: Array, away: Array, scenario := 71) -> bool:
 		catalog=extra.scene
 		catalog.skins=source.skins.duplicate()
 		catalog.skins.merge(extra.skins,true)
+	elif scenario in [64,75]:
+		var floor_id:=68 if scenario==64 else 40
+		var floors:=DungeonTerrain.manifest(48 if scenario==64 else 37)
+		if not floors.has(str(floor_id)):return false
+		var raw_floor:=DungeonTerrain.catalog_text(floor_id)
+		if raw_floor.sha256_text()!=floors[str(floor_id)].sha256:return false
+		var terrain:Dictionary=Limits._source_numbers(JSON.parse_string(raw_floor)).scenes[str(floor_id)]
+		for key in ["atlas","atlas_sha256","cells","passability","configuration_hex"]:
+			catalog[key]=terrain[key]
+		catalog.cell_size=terrain.dimensions
 	elif scenario!=71:return false
 	combat_rules=source.attack_rules
 	_open_terrain()
@@ -40,8 +53,8 @@ func start(home: Array, away: Array, scenario := 71) -> bool:
 		if group.is_empty() or group.size()>source.roster.size():return false
 		var origin:=Vector2i(config[7+side*2],config[8+side*2])
 		var radius:=int(config[15])
-		if scenario in [93,94]:
-			origin=Vector2i(config[7],config[8])+Vector2i(side*7,side*7)
+		if TERRAIN_MAPS.has(scenario):
+			origin=Vector2i(config[7],config[8])+Vector2i(-7 if scenario in [64,75] else 7,7)*side
 			radius=12
 		var seen:={}
 		for i in group.size():

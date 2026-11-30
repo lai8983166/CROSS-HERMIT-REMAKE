@@ -175,8 +175,9 @@ func _ready() -> void:
 	practice.text="对战练习"
 	for map_id in [71,42,43]:practice.get_popup().add_item("MAP%d" % map_id,map_id)
 	practice.get_popup().add_separator()
-	practice.get_popup().add_item("MAP23 · 地形演练",93)
-	practice.get_popup().add_item("MAP30 · 地形演练",94)
+	var terrain_maps:=preload("res://sim/network_battle_session.gd").TERRAIN_MAPS
+	for scenario in terrain_maps:
+		practice.get_popup().add_item("MAP%d · 地形演练" % terrain_maps[scenario],scenario)
 	practice.get_popup().id_pressed.connect(func(map_id):
 		var names:={1000:_name(4),1001:_name(8)}
 		for role in [3,4,6,8,9,10,11,12]:names[role]=_name(role)
