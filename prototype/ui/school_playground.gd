@@ -79,6 +79,9 @@ var field_trial: FieldTrial
 var combat_trial: CombatTrial
 const NativeCampaign := preload("res://sim/school_native_campaign.gd")
 var imported_campaign: NativeCampaign
+var native_chapter_dialog: AcceptDialog
+var native_reader: NativeCampaign.Chapter309Reader
+var native_choices: Array[Button] = []
 var native_return_dialog: ConfirmationDialog
 var imported_sortie_open := false
 var sortie_trial: Control
@@ -161,6 +164,15 @@ func _ready() -> void:
 		if action=="resume":
 			var folder := ProjectSettings.globalize_path(NativeCampaign.SAVE_DIR)
 			if DirAccess.make_dir_recursive_absolute(folder)==OK:native_file.current_dir=folder)
+	native_chapter_dialog=AcceptDialog.new()
+	native_chapter_dialog.title="Chapter309"
+	native_chapter_dialog.dialog_hide_on_ok=false
+	native_chapter_dialog.confirmed.connect(_advance_native_chapter)
+	for index in range(2):
+		var button := native_chapter_dialog.add_button("",false,str(index))
+		native_choices.append(button)
+	native_chapter_dialog.custom_action.connect(_select_native_chapter)
+	add_child(native_chapter_dialog)
 	native_return_dialog=ConfirmationDialog.new()
 	native_return_dialog.title="返校记录"
 	native_return_dialog.cancel_button_text="返回学校菜单"
@@ -302,6 +314,14 @@ func _ready() -> void:
 		refresh())
 	sortie_trial.result_confirmed.connect(func(trace):
 		if imported_sortie_open:
+			if imported_campaign!=null and sortie_trial.session.scene_id==31:
+				var route := imported_campaign.chapter309(sortie_trial.session)
+				if route.is_empty():
+					sortie_trial.help_label.text="当前战果或队伍无法接续十二月剧情。"
+					return
+				native_reader=NativeCampaign.Chapter309Reader.new(route)
+				_show_native_chapter()
+				return
 			if imported_campaign==null or not imported_campaign.finish(sortie_trial.session):
 				sortie_trial.help_label.text="本次返校记录未保存。可重试，或返回学校菜单。"
 				return
@@ -1003,6 +1023,36 @@ func _play_imported_sortie() -> void:
 		return
 	_message="当前队伍或任务尚未接入战场。"
 	refresh()
+
+
+func _show_native_chapter() -> void:
+	var page_data: Dictionary=native_reader.pages[native_reader.cursor]
+	var question := native_reader.question()
+	native_chapter_dialog.dialog_text=page_data.speaker+String.chr(10)+String.chr(10)+page_data.text
+	native_chapter_dialog.get_ok_button().visible=not question
+	native_chapter_dialog.ok_button_text="返校" if native_reader.choice>=0 and native_reader.cursor==native_reader.pages.size()-1 else "下一页"
+	for index in range(native_choices.size()):
+		native_choices[index].visible=question
+		native_choices[index].text=native_reader.route.choice_labels[index]
+	if not native_chapter_dialog.visible:native_chapter_dialog.popup_centered(Vector2i(820,300))
+
+
+func _select_native_chapter(action: StringName) -> void:
+	if action not in [&"0",&"1"] or not native_reader.select(int(str(action))):return
+	_show_native_chapter()
+
+
+func _advance_native_chapter() -> void:
+	if not native_reader.complete and not native_reader.advance():return
+	if not native_reader.complete:
+		_show_native_chapter()
+	else:
+		if not imported_campaign.finish(sortie_trial.session,NativeCampaign.SAVE_DIR,native_reader.choice):
+			native_chapter_dialog.dialog_text="返校记录保存失败。请重试。"
+			return
+		native_chapter_dialog.hide()
+		sortie_trial._leave()
+		_show_native_return()
 
 
 func _show_native_return() -> void:

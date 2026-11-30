@@ -23,7 +23,8 @@ static func _array(raw: PackedByteArray, start: int, count: int, step: int, kind
 
 static func from_save(raw: PackedByteArray) -> Dictionary:
 	var january := raw.size()==0x306d4 and raw.decode_s16(0x1a6)==13
-	var handoff := Native.decode_january(raw) if january else Native.decode(raw)
+	var december := raw.size()==0x306d4 and raw.decode_s16(0x1a6)==12
+	var handoff := Native.decode_december(raw) if december else Native.decode_january(raw) if january else Native.decode(raw)
 	if handoff.is_empty():return {}
 	var count := raw.decode_s16(0x178)
 	var roster := _array(raw,0x128,count,2,"short")
@@ -39,7 +40,10 @@ static func from_save(raw: PackedByteArray) -> Dictionary:
 		"score":handoff.initial_total,"availability":_array(raw,0x7a5120-Native.BASE,45,1,"byte"),
 		"item_flags":_array(raw,0x7aacac-Native.BASE,360,2,"word"),"origin_sha":handoff.native_sha256,
 		"ledger":{"entries":[],"unlock_flags":_array(raw,0x7a55fc-Native.BASE+1,100,1,"byte")} }
-	if january:
+	if december:
+		# The original load menu clears the runtime return flag (4D7E80).
+		state["flags"]={"0x7a55f6":raw.decode_s16(0x7a55f6-Native.BASE),"0x7e11a0":0}
+	if january or december:
 		state["source_departure"]=handoff
 		state["lecture_work_fields"]=[]
 		for address in [0x7aab10,0x7aab12,0x7aab16,0x7aab14]:
@@ -72,6 +76,8 @@ static func from_save(raw: PackedByteArray) -> Dictionary:
 
 
 static func handoff(state: Dictionary) -> Dictionary:
+	if state.school.month==12:
+		return state.get("source_departure",{}).duplicate(true) if state.school.week==1 else {}
 	if state.school.month==13:
 		return state.get("source_departure",{}).duplicate(true) if state.school.week==2 else {}
 	var sid: int=state.school.week
@@ -102,7 +108,7 @@ static func handoff(state: Dictionary) -> Dictionary:
 		"round_index":0,"rounds":[{"scene_id":sid,"student_ids":ids,"teacher_ids":teachers}]}}
 
 
-static func settle(before: Dictionary, sortie: Dictionary, facts: Dictionary, score: Dictionary) -> Dictionary:
+static func settle(before: Dictionary, sortie: Dictionary, facts: Dictionary, score: Dictionary, chapter_choice := -1) -> Dictionary:
 	var sid: int=sortie.prepared.adventure_id
 	var month: int=before.school.month
 	if sortie.date!=[month,before.school.week] or not score.get("supported",false) or facts.get("scene_id")!=sid:return {}
@@ -141,8 +147,9 @@ static func settle(before: Dictionary, sortie: Dictionary, facts: Dictionary, sc
 	var input := FileAccess.get_file_as_string(preparation[0]).replace("\r\n","\n")
 	if input.sha256_text()!=preparation[1]:return {}
 	var loot_rules: Dictionary=Battle.Roles._integers(JSON.parse_string(input).rules)
-	if sid==44:
-		var rewards: Dictionary=preload("res://sim/school_winter_battle.gd").mission_rules(sid).get("rewards",{})
+	if sid in [31,44]:
+		var mission := preload("res://sim/school_return_adventures.gd").mission_rules(31) if sid==31 else preload("res://sim/school_winter_battle.gd").mission_rules(44)
+		var rewards: Dictionary=mission.get("rewards",{})
 		if rewards.get("task_id")!=sid:return {}
 		for key in ["loot_quotas","fixed_items","objective_rewards"]:loot_rules[key]=rewards[key]
 	else:
@@ -164,12 +171,27 @@ static func settle(before: Dictionary, sortie: Dictionary, facts: Dictionary, sc
 			calls.append({"from":teacher,"to":id,"delta":delta})
 	Courses._apply_relationships(working,calls)
 	if mvp>=0:state.members[mvp].mvp_count=mini(5,state.members[mvp].mvp_count+1)
+	if sid==31:
+		if chapter_choice not in [0,1]:return {}
+		var attempted := [20,21] if chapter_choice==0 else [19]
+		for id in attempted:
+			# Original 4D3E90 checks availability before writing any character or roster data.
+			if state.availability[id]!=1 or not state.school.student_ids.has(id):return {}
+		state["chapter309_choice"]=chapter_choice
+		state["chapter309_existing_members"]=attempted
+		state["chapter309_exit_flags"]=state.flags.duplicate()
 	var week := Week.project({"month":month,"week":before.school.week,"participants":state.members.values(),"availability":state.availability,
-		"item_flags":state.item_flags,"flags":{"0x7a55fa":1,"0x7a4e62":0,"0x7a55f6":0,"0x7e11a0":0}},rules.week,true)
+		"item_flags":state.item_flags,"flags":{"0x7a55fa":1,"0x7a4e62":0,"0x7a55f6":state.get("flags",{}).get("0x7a55f6",0),"0x7e11a0":state.get("flags",{}).get("0x7e11a0",0)}},rules.week,true)
 	if not week.supported:return {}
 	for updated in week.after.participants:state.members[updated.character_id].merge(updated,true)
 	state.item_flags=week.after.item_flags
 	state.school.week=week.after.week
+	if sid==31:
+		var year := preload("res://sim/school_year_loop.gd")
+		for key in state.flags.keys():state.flags[key]=week.after.flags[key]
+		if not year.apply_arrival_effects(state,false):return {}
+		state["workroom_flags"]=state.flags.duplicate()
+		if not year.apply_arrival_effects(state,true):return {}
 	state.score=score.total_after
 	state.grades[sid-1]=score.task_grade
 	state.ledger=Ledger.advance(state.ledger,sid)

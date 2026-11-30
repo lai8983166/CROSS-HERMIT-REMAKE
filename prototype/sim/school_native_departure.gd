@@ -21,6 +21,12 @@ static func decode(raw: PackedByteArray) -> Dictionary:
 	return _decode_mission(raw,[4,week],week,SCENES[week])
 
 
+static func decode_december(raw: PackedByteArray) -> Dictionary:
+	var scene: Dictionary=preload("res://sim/school_return_adventures.gd").mission_rules(31).get("scene",{})
+	if scene.is_empty():return {}
+	return _decode_mission(raw,[12,1],31,scene)
+
+
 static func decode_january(raw: PackedByteArray) -> Dictionary:
 	var scene: Dictionary=preload("res://sim/school_winter_battle.gd").mission_rules(44).get("scene",{})
 	if scene.is_empty():return {}
@@ -97,7 +103,7 @@ static func _decode_mission(raw: PackedByteArray, date: Array, mission: int, sce
 				member.equipped_skills.append(raw.decode_s16(role+0x52+2*i))
 				member.equipped_items.append(raw.decode_s16(role+0x62+2*i))
 			for i in range(84):member.skill_statuses.append(raw[role+0xb8+12*i])
-			if mission==44:
+			if mission in [31,44]:
 				var pack: int=0x7cf34c-BASE+id*0x124
 				member["unlock_flags"]=Array(raw.slice(pack+0xf9,pack+0xf9+30))
 			members.append(member)
@@ -133,8 +139,9 @@ static func score(handoff: Dictionary, facts: Dictionary) -> Dictionary:
 	var rules: Dictionary=tables.preparation.score.duplicate(true)
 	# Mission rows at 73BEF4h + mission*100h through 73BF1Bh + mission*100h.
 	var bases := {1:[20000,20000,18000,15000,12500],2:[36000,30000,24000,18000,12000],3:[36000,34000,32000,21000,14000]}
-	if sid==44:
-		var rewards: Dictionary=preload("res://sim/school_winter_battle.gd").mission_rules(sid).get("rewards",{})
+	if sid in [31,44]:
+		var mission := preload("res://sim/school_return_adventures.gd").mission_rules(31) if sid==31 else preload("res://sim/school_winter_battle.gd").mission_rules(44)
+		var rewards: Dictionary=mission.get("rewards",{})
 		if rewards.get("task_id")!=sid:return {}
 		for key in ["task_id","base_points","unit_bonus","time_bonuses","count_bonuses"]:rules[key]=rewards[key]
 	elif bases.has(sid):

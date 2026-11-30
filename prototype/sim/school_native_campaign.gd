@@ -37,10 +37,51 @@ func departure() -> Dictionary:
 	return handoff
 
 
-func finish(battle: Sortie, directory := SAVE_DIR) -> bool:
+class Chapter309Reader:
+	var pages: Array
+	var route: Dictionary
+	var cursor := 0
+	var choice := -1
+	var complete := false
+
+	func _init(source: Dictionary):
+		route=source
+		pages=source.pre_week
+
+	func question() -> bool:
+		return choice<0 and cursor==pages.size()-1
+
+	func select(index: int) -> bool:
+		if not question() or index not in [0,1]:return false
+		choice=index
+		pages=route.choice_pages[index]
+		cursor=0
+		return true
+
+	func advance() -> bool:
+		if complete or question():return false
+		if cursor+1<pages.size():cursor+=1
+		else:complete=true
+		return true
+
+
+func chapter309(battle: Sortie) -> Dictionary:
+	if state.is_empty() or state.school.month!=12 or state.school.week!=1:return {}
+	if battle.scene_id!=31 or battle._ending_phase!="summary" or battle.departure!=departure():return {}
+	if not battle.native_score.get("supported",false):return {}
+	for id in [19,20,21]:
+		if state.availability[id]!=1 or not state.school.student_ids.has(id):return {}
+	var story := preload("res://sim/school_year_loop.gd").story(12,1)
+	return story if story.get("supported",false) else {}
+
+
+func finish(battle: Sortie, directory := SAVE_DIR, chapter_choice := -1) -> bool:
 	if state.is_empty() or battle._ending_phase!="summary":return false
 	var admission := departure()
 	if admission.is_empty() or admission!=battle.departure or battle.scene_id!=admission.prepared.adventure_id:return false
+	if battle.scene_id==31:
+		if chapter_choice not in [0,1] or chapter309(battle).is_empty():return false
+	elif chapter_choice!=-1:return false
 	var trace := battle.battle_trace()
 	if not _valid_trace(trace,admission.get("native_movement_version",0)>=43):return false
 	var facts := battle.result_inputs()
@@ -49,9 +90,10 @@ func finish(battle: Sortie, directory := SAVE_DIR) -> bool:
 		facts.clock_seed=battle.result_loot_time
 		facts.growth_seed=battle.result_growth_time
 		if not _valid_times([facts.clock_seed,facts.growth_seed]):return false
-	var next := Return.settle(state,admission,facts,battle.native_score)
+	var next := Return.settle(state,admission,facts,battle.native_score,chapter_choice)
 	if next.is_empty():return false
 	var entry := {"scene":battle.scene_id,"trace":trace,"state_sha256":_state_hash(next)}
+	if battle.scene_id==31:entry["choice"]=chapter_choice
 	if admission.get("record_result_times",false):entry["result_times"]=[facts.clock_seed,facts.growth_seed]
 	var completed := rounds.duplicate()
 	completed.append(entry)
@@ -60,7 +102,7 @@ func finish(battle: Sortie, directory := SAVE_DIR) -> bool:
 	var hash := payload.sha256_text()
 	var root_path := ProjectSettings.globalize_path(directory)
 	if DirAccess.make_dir_recursive_absolute(root_path)!=OK:return false
-	var month := "january" if next.school.month==13 else "april"
+	var month := "january" if next.school.month==13 else "december" if next.school.month==12 else "april"
 	var path := root_path.path_join("%s-%d-%s.%s" % [month,next.school.week,hash,EXTENSION])
 	if FileAccess.file_exists(path):
 		if FileAccess.get_file_as_string(path)!=payload:return false
@@ -93,7 +135,7 @@ func load_progress(path: String) -> bool:
 	candidate.save_version=int(body.version)
 	for entry in body.rounds:
 		var admission: Dictionary=candidate.departure()
-		if admission.is_empty() or not entry is Dictionary or entry.size()!=(4 if admission.get("record_result_times",false) else 3) or entry.get("scene")!=admission.prepared.adventure_id or not _valid_trace(entry.get("trace"),admission.get("native_movement_version",0)>=43):return false
+		if admission.is_empty() or not entry is Dictionary or entry.size()!=(4 if admission.get("record_result_times",false) or admission.prepared.adventure_id==31 else 3) or entry.get("scene")!=admission.prepared.adventure_id or not _valid_trace(entry.get("trace"),admission.get("native_movement_version",0)>=43):return false
 		if admission.get("record_result_times",false) and not _valid_times(entry.get("result_times")):return false
 		var battle := Sortie.new()
 		if not battle.open(admission):return false
@@ -102,7 +144,11 @@ func load_progress(path: String) -> bool:
 			battle.result_growth_time=int(entry.result_times[1])
 		var trace: Dictionary=Sortie.Limits._source_numbers(entry.trace)
 		if not Record.run_trace(battle,trace).supported or battle.battle_trace()!=trace or battle._ending_phase!="summary":return false
-		var next := Return.settle(candidate.state,admission,battle.result_inputs(),battle.native_score)
+		var choice := -1
+		if battle.scene_id==31:
+			if not _integer(entry.get("choice"),0,1) or candidate.chapter309(battle).is_empty():return false
+			choice=int(entry.choice)
+		var next := Return.settle(candidate.state,admission,battle.result_inputs(),battle.native_score,choice)
 		if next.is_empty() or _state_hash(next)!=entry.get("state_sha256"):return false
 		candidate.state=next
 		candidate.rounds.append(Sortie.Limits._source_numbers(entry))

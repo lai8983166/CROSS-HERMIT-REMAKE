@@ -136,3 +136,33 @@ join_chapter309 要求结算前为 17 名学生。后续须补十二月原档进
 
 本轮重跑 python -B -m unittest tools.tests.test_school_december_two_story 通过。
 它核对两个选项的原文字节码路径、说话人和入队指令。两端同档的选择回执、章节退出和返校旗标读数仍待采集。
+
+
+### M4 Chapter309 同档实测
+
+Godot 的「原档出击」支持上节的十二月第 1 周存档。学校有 34 名学生，五班的 18 名学生实际出击。确认冒险 31 战果后进入 Chapter309，逐页阅读到问题，选择答复后继续到返校。续档记录所选答复，冷读时重放出击并核对返校状态。
+
+| 玩家答复 | 选后原文索引（包含首末） | 原脚本请求入队 |
+| --- | --- | --- |
+| 第一项，尊重不动的桥墩的选择 | 49–92 | 派洛斯（20）、昱荻（21） |
+| 第二项，希望对方加入 | 93–141 | 加德摩斯（19） |
+
+两条路线共用原文 0–46，47 和 48 是菜单选项。原版使用这份存档时，三名候选人均已在队。入队函数 4D3E90 先检查角色可用位；仅当该位为零时才追加名单并初始化角色。普通新局在 17 人时触发的入队仍由学年流程处理。
+
+同一台隔离 Windows 客体运行原版和 Godot 4.7.2 无窗口回放。两次原版都逐页送出确认，第一支采到 40/91 个不同的台词索引（含选后首末句），第二支采到 96/96 个。两次都经读档菜单载入同一文件，再将八段客体内存与档内原字节核对，包括五个班的编班和全部 65 份成长记录。Godot 从该文件重建队伍，按同一份重制战斗操作分别重开两支。原版两次冒险 31 均显示 BAD LUCK，重制战斗回放为评价 2。两端均由战后正常流程抵达问题；本次结论限定在 Chapter309 及其返校交接。
+
+| 实测位置 | 0x7a55f6 | 0x7e11a0 |
+| --- | ---: | ---: |
+| 十二月第 1 周，章节退出 | 9 | 0 |
+| 十二月第 2 周，职务室 | 11 | 0 |
+| 十二月第 2 周，回到学校 | 11 | 1 |
+
+原版观察器定时读取活动脚本、程序计数器、操作码和选项值。两个选项都采到了 3172（0xc64）处的终止交接。原版客体显示中文有乱码；表中的剧情文字根据实际运行的指令位置和同一份繁中脚本还原。重制端另经界面按钮逐页走完两支，分别冷读返校续档，并验证改写选项会被拒绝。
+
+复核文件包括 [Godot 战斗操作](../analysis/m4-chapter309-map31-inputs.json)、[剧情回放](../devtools/verify_native_chapter309.gd)、[双端现场](../analysis/m4-chapter309-paired.json.gz) 和 [对照工具](../devtools/compare_native_chapter309.py)。在仓库根目录运行以下命令，最后一个 Godot 参数是可写的续档目录。
+
+```sh
+SAVE=.venv-audit/native-worker/m3-new-baseline/school-12-1.sav
+godot --headless --path prototype --script ../devtools/verify_native_chapter309.gd -- "<absolute path to school-12-1.sav>" "<absolute path to analysis/m4-chapter309-map31-inputs.json>" "<absolute output directory>"
+python -B devtools/compare_native_chapter309.py "$SAVE" analysis/m4-chapter309-paired.json.gz
+```

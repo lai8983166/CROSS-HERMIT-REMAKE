@@ -137,6 +137,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	if native_january and handoff.get("native_movement_version",1)>=2 and not January.load_movement():return false
 	if not january and not early and not october and not eleven and winter==0 and handoff.get("date") not in [[5,1],[5,2],[5,3],[5,4],[5,5],[6,1],[6,2],[6,3],[6,4],[6,5],[7,1],[7,2],[7,3],[7,4],[7,5],[8,2],[8,3],[8,4],[8,5],[9,3],[9,4],[11,3],[12,1]]: return false
 	var thirty_one: bool=handoff.date==[12,1]
+	var native_december := thirty_one and str(handoff.get("native_sha256","")).length()==64
 	var forty_one: bool=handoff.date==[11,3]
 	var twenty_four: bool=handoff["date"]==[9,4]
 	var twenty_two: bool=handoff["date"]==[9,3]
@@ -170,7 +171,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	var round_data: Dictionary=prepared["rounds"][0]
 	var teachers=round_data.get("teacher_ids")
 	if round_data.get("scene_id")!=sid:return false
-	if january or early or native_january:
+	if january or early or native_january or native_december:
 		if not teachers is Array or teachers.is_empty() or teachers.size()>5:return false
 		for teacher in teachers:
 			if teacher<101 or teacher>120 or teachers.count(teacher)!=1:return false
@@ -180,7 +181,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 			if teacher not in ([101,107,110,112,113,115,116,118] if winter else [101,107,110,115,116,118] if thirty_one else [101,110,115,116,118] if october or eleven or august_training or twenty_two or twenty_four or forty_one else [101,110,115,118] if june_five or eighteen or nine or fourteen or august else [101,110,115]) or teachers.count(teacher)!=1:return false
 	elif teachers not in ([[101],[110],[101,110],[110,101]] if seven else [[101]]):return false
 	var ids: Array=round_data.get("student_ids",[])
-	if ids.is_empty() or ids.size()>(20 if january or early or october or eleven else 25 if winter else 17 if thirty_one else 15 if forty_one else 11 if thirty_five or twenty_two or twenty_four else 10 if august or expanded_training else 8 if fourteen or nine or eighteen or june_five or six or ten or thirteen else 7 if four else 6 if may_five else 5 if seven else 4) or not handoff.get("participants") is Array or not handoff.get("growth") is Array:return false
+	if ids.is_empty() or ids.size()>(20 if january or early or october or eleven or native_december else 25 if winter else 17 if thirty_one else 15 if forty_one else 11 if thirty_five or twenty_two or twenty_four else 10 if august or expanded_training else 8 if fourteen or nine or eighteen or june_five or six or ten or thirteen else 7 if four else 6 if may_five else 5 if seven else 4) or not handoff.get("participants") is Array or not handoff.get("growth") is Array:return false
 	if ids.size()!=handoff["participants"].size() or ids.size()!=handoff["growth"].size():return false
 	var source: Dictionary=Limits._source_numbers(JSON.parse_string(raw))
 	if floor_id:sid=floor_id
@@ -206,7 +207,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	var candidates: Array[Dictionary]=[];var seen := {}
 	var promoted_jobs: Dictionary={}
 	for id in ids:
-		if not native_january and not next_catalog["player_skins"].has(str(id)):return false
+		if not (native_january or native_december) and not next_catalog["player_skins"].has(str(id)):return false
 		if seen.has(id):return false
 		seen[id]=true
 		var p: Array=handoff["participants"].filter(func(v):return v.get("character_id")==id)
@@ -218,7 +219,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 			var job_id: int=p[0].get("job",0)
 			if job_id!=original_skin.trim_prefix("job").get_slice("_v",0).to_int():
 				var flags=p[0].get("unlock_flags",[])
-				if not Limits._numbers(flags,30,0,1) or job_id<1 or job_id>30 or flags[job_id-1]!=1:return false
+				if not Limits._numbers(flags,30,0,1) or job_id<1 or job_id>30 or (not native_december and flags[job_id-1]!=1):return false
 				if promoted_jobs.is_empty():
 					var jobs_raw := FileAccess.get_file_as_string("res://assets/school_winter_jobs/catalog.json").replace(String.chr(13),"")
 					if jobs_raw.sha256_text()!=WINTER_JOBS_SHA:return false
@@ -229,7 +230,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 				if not source.skins.has(skin_key):source.skins[skin_key]=promoted_jobs.skins[skin_key]
 				source.attack_rules.jobs[str(job_id)]=promoted_jobs.jobs[str(job_id)]
 				unlocked_job=job_id
-		var unit := PlayerUnits.project(p[0],g[0],source["attack_rules"],forty_one,thirty_one,january or eleven or october or winter!=0 or early,unlocked_job,early or native_january,january)
+		var unit := PlayerUnits.project(p[0],g[0],source["attack_rules"],forty_one,thirty_one,january or eleven or october or winter!=0 or early or native_december,unlocked_job,early or native_january or native_december,january or native_december)
 		if unit.is_empty():return false
 		if (january or winter or forty_one or thirty_one) and not _attach_personal_actions(source.skins[next_catalog.player_skins[str(id)]],unit):return false
 		unit.merge({"instance_id":id,"skin_key":next_catalog["player_skins"][str(id)],"controllable":true,"category":0,
@@ -1901,7 +1902,7 @@ func sortie_trace() -> Dictionary:
 
 func advance_exit() -> void:
 	super.advance_exit()
-	if departure.has("native_sha256") and scene_id in [1,2,3,44] and _ending_phase=="summary" and not _terminal_choice.is_empty() and native_score.is_empty():
+	if departure.has("native_sha256") and scene_id in [1,2,3,31,44] and _ending_phase=="summary" and not _terminal_choice.is_empty() and native_score.is_empty():
 		if departure.get("record_result_times",false) and result_loot_time<0:result_loot_time=int(Time.get_unix_time_from_system())
 		native_score=Native.score(departure,result_inputs())
 
