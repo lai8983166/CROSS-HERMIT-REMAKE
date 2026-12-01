@@ -98,6 +98,7 @@ var _postbattle: Postbattle
 
 
 var _last_save_digest := ""
+var _last_save_mods := []
 var _last_save_path := ""
 var replay_progress: Callable
 
@@ -667,8 +668,11 @@ func export_save() -> Dictionary:
 	if session == null:
 		return {}
 	var version := _save_version()
-	return {"version":version,"context":SAVE_CONTEXTS[version],"rules":_save_fingerprints(version,_uses_personal_skills(_commands)),
+	var payload := {"version":version,"context":SAVE_CONTEXTS[version],"rules":_save_fingerprints(version,_uses_personal_skills(_commands)),
 		"commands":_commands.duplicate(true),"state_sha256":JSON.stringify(state(),"",true).sha256_text()}
+	var packages := preload("res://sim/mod_loader.gd").manifest()
+	if not packages.is_empty(): payload["mods"] = packages
+	return payload
 
 
 func _save_version() -> int:
@@ -857,6 +861,12 @@ func read_postbattle() -> Dictionary:
 
 
 func restore(payload: Variant) -> Dictionary:
+	if payload is Dictionary:
+		if payload.get("mods",[]) != preload("res://sim/mod_loader.gd").manifest():
+			return _failure("save_mods_changed")
+		if payload.has("mods"):
+			payload = payload.duplicate()
+			payload.erase("mods")
 	if not payload is Dictionary or payload.size() != 5 \
 			or not ["version","context","rules","commands","state_sha256"].all(func(k): return payload.has(k)):
 		return _failure("invalid_save")
@@ -955,14 +965,16 @@ func _read(path: String) -> Dictionary:
 	if result.supported:
 		_last_save_path=path
 		_last_save_digest=content.sha256_text()
+		_last_save_mods = preload("res://sim/mod_loader.gd").manifest()
 	return result
 
 
 func load_file(path := SAVE_PATH) -> Dictionary:
+	path = preload("res://sim/mod_loader.gd").school_save_path(path)
 	var result := _read(path)
 	if result["supported"]:
 		return result
-	if result.get("reason")=="replay_canceled":return result
+	if result.get("reason") in ["replay_canceled","save_mods_changed"]:return result
 	var backup := _read(path+".bak")
 	if backup["supported"]:
 		return {"supported":true,"status":"recovered_backup","primary_reason":result["reason"]}
@@ -970,6 +982,7 @@ func load_file(path := SAVE_PATH) -> Dictionary:
 
 
 func save_file(path := SAVE_PATH) -> Dictionary:
+	path = preload("res://sim/mod_loader.gd").school_save_path(path)
 	var payload := export_save()
 	if payload.is_empty():
 		return _failure("not_started")
@@ -989,10 +1002,14 @@ func save_file(path := SAVE_PATH) -> Dictionary:
 	# Existing valid saves rotate to backup; a corrupt primary cannot replace it.
 	var previous := ""
 	if FileAccess.file_exists(path):
-		var valid := path==_last_save_path and FileAccess.get_sha256(path)==_last_save_digest
+		var valid: bool = path==_last_save_path and _last_save_mods==payload.get("mods",[]) and FileAccess.get_sha256(path)==_last_save_digest
 		if not valid:
 			var checker = get_script().new()
-			valid=checker._read(path).supported
+			var checked: Dictionary = checker._read(path)
+			if checked.get("reason") == "save_mods_changed":
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary))
+				return checked
+			valid=checked.supported
 		previous = path+".bak" if valid else path+".corrupt"
 		if FileAccess.file_exists(previous):
 			if previous.ends_with(".corrupt"):
@@ -1008,6 +1025,7 @@ func save_file(path := SAVE_PATH) -> Dictionary:
 		return _failure("save_replace_failed")
 	_last_save_path=path
 	_last_save_digest=content.sha256_text()
+	_last_save_mods = payload.get("mods",[])
 	return {"supported":true,"status":"saved"}
 
 

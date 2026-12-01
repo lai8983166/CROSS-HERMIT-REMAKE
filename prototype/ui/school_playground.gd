@@ -224,6 +224,9 @@ func _ready() -> void:
 	workroom_button = _button("职务室",func(): page = "workroom"; _message = ""; refresh())
 	workroom_button.custom_minimum_size = Vector2(74,38)
 	toolbar.add_child(workroom_button)
+	var mods_button := _button("模组",_open_mods)
+	mods_button.tooltip_text = "查看模组目录、加载顺序和数据重载结果"
+	toolbar.add_child(mods_button)
 	restart_dialog = ConfirmationDialog.new()
 	restart_dialog.title = "重新开始本段试玩"
 	restart_dialog.dialog_text = "将清空本段的编班、课程和成长结果，\n并替换当前保存的试玩进度。"
@@ -1330,6 +1333,36 @@ static func _clear(container: Node) -> void:
 		container.remove_child(child)
 		child.queue_free()
 
+
+const Mods := preload("res://sim/mod_loader.gd")
+
+func _open_mods() -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "模组"
+	dialog.ok_button_text = "返回学校"
+	dialog.add_button("重新加载",true,"reload")
+	dialog.add_button("打开目录",true,"folder")
+	var update := func(message: String):
+		var names := PackedStringArray()
+		for package in Mods.manifest(): names.append(package.id)
+		dialog.dialog_text = "%s\n加载顺序：%s\n%s" % [message," → ".join(names) if not names.is_empty() else "原版数据",ProjectSettings.globalize_path(Mods.ROOT)]
+	dialog.custom_action.connect(func(action):
+		if action == "folder":
+			var folder := ProjectSettings.globalize_path(Mods.ROOT)
+			if DirAccess.make_dir_recursive_absolute(folder) == OK: OS.shell_open(folder)
+		else:
+			update.call(_reload_mods()))
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	add_child(dialog)
+	update.call("目录中排序靠后的模组优先。")
+	dialog.popup_centered()
+
+func _reload_mods() -> String:
+	var error := Mods.reload_packages()
+	_save_message = "已载入 %d 个模组" % Mods.manifest().size() if error.is_empty() else error
+	refresh()
+	return _save_message
 
 func _input(event: InputEvent) -> void:
 	if postbattle_panel!=null and postbattle_panel.visible and event is InputEventKey and event.pressed and not event.echo:

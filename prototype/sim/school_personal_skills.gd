@@ -8,6 +8,7 @@ const COMMAND_SKILLS := [11,20,31,57,59]
 const JANUARY_SKILLS := [2,3,5,33,48,55,75]
 const TITLES := "res://data/school_purchase_names.json"
 static var _titles: Array = []
+static var _titles_revision := -1
 static var _catalog: Dictionary={}
 static var _job_rules: Dictionary={}
 
@@ -20,9 +21,12 @@ static func rules() -> Dictionary:
 
 
 static func skill_name(skill:int) -> String:
-	if _titles.is_empty():
-		var parsed = JSON.parse_string(FileAccess.get_file_as_string(TITLES))
+	const Mods := preload("res://sim/mod_loader.gd")
+	Mods._ensure()
+	if _titles_revision != Mods.revision:
+		var parsed = Mods.read_data(TITLES)
 		if parsed is Array and parsed.size() == 84:_titles = parsed
+		_titles_revision = Mods.revision
 	if skill >= 1 and skill <= _titles.size():return _titles[skill-1]
 	return ""
 

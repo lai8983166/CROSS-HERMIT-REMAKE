@@ -42,8 +42,7 @@ static func start(setup: Dictionary, seed: int, p_map: SimMapData = null) -> Bat
 	var b := Battle.new()
 	b.rng.seed = seed
 	b.map = p_map
-	b.walk_rules = JSON.parse_string(
-		FileAccess.get_file_as_string("res://data/walk_rules.json"))
+	b.walk_rules = preload("res://sim/mod_loader.gd").read_data("res://data/walk_rules.json")
 	b.move_interval = maxi(1, int(setup.get("move_interval", 12)))
 	b.attack_interval = maxi(1, int(setup.get("attack_interval", 30)))
 	b.skill_demo = setup.get("skill_demo", {})
