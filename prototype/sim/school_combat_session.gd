@@ -1,5 +1,6 @@
 extends "res://sim/school_field_session.gd"
 ## Source initial actors and scalar math; scheduler/HP application are remake-only.
+
 const Inputs := preload("res://sim/school_attack_inputs.gd")
 const ResultConsumer := preload("res://sim/tactics_result_consumer.gd")
 const Progression := preload("res://sim/school_scene5_progression.gd")
@@ -291,6 +292,7 @@ func _apply_damage(unit:Dictionary,target:Dictionary,value:int) -> void:
 
 
 func _record_defeat(attacker: Dictionary, target: Dictionary) -> void:
+	unit_voice_event.emit(target,113)
 	# 4799C0 mode2 entry: signed AA/AC add only when the new value is greater;
 	# AE saturates at127. Credit uses the defeated record+A8, not damage dealt.
 	var victim := unit_key(target)
@@ -389,6 +391,7 @@ func tick() -> void:
 			_hit(unit,target); phase["stage"] = "attack"; phase["deadline"] = frame+phase["release_frames"]
 			unit["visual"] = "attack"; unit["visual_started_frame"] = frame
 		elif phase["stage"] == "attack":
+			unit_voice_event.emit(unit,106)
 			phase["stage"] = "recover"; phase["deadline"] = frame+phase["recover_frames"]
 			unit["visual"] = "recover"; unit["visual_started_frame"] = frame
 		else:

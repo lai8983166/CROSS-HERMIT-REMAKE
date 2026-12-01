@@ -39,6 +39,8 @@ static func advance(s) -> void:
 		if target.is_empty() or target.source_state!=1 or target.limits.hp<=0:continue
 		var caster:Dictionary=s.find_unit(impact[1])
 		var was_full:bool=target.limits.hp==target.limits.hp_max
+		if impact.size()==5 and impact[3]>=0 and impact[4] in [2,3]:
+			s.unit_voice_event.emit(target,106+int(impact[4]))
 		s._statue_damage(caster,target,impact[3])
 		if target.limits.hp==0 and s.departure.get("native_movement_version",0)>=48:
 			target.defeat_impact_clock=impact[0]

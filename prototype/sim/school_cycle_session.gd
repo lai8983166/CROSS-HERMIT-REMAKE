@@ -17,6 +17,7 @@ func load_school(bytes: PackedByteArray) -> bool:
 	if fields.is_empty() or fields.date not in [[15,5],[4,1]]:
 		return false
 	raw = bytes.duplicate()
+	player = Player.new()
 	source_sha = fields.source_sha256
 	phase = "final_school" if fields.date == [15,5] else "school"
 	return true

@@ -14,7 +14,8 @@ var active_sha := ""
 func _ready() -> void:
 	add_child(audio)
 	visibility_changed.connect(func():
-		if not visible: audio.stop_all())
+		if not visible: audio.stop_all()
+		elif not cycle.raw.is_empty(): _refresh())
 	title = "周目继承"
 	ok_button_text = "返回学校"
 	var column := VBoxContainer.new()
@@ -41,6 +42,7 @@ func load_path(path: String) -> void:
 	if not cycle.load_school(FileAccess.get_file_as_bytes(path)):
 		subtitle.text = "无法读取该日期的学校存档"
 		return
+	audio.stop_all()
 	active_path = path
 	active_sha = cycle.source_sha
 	_refresh()
@@ -62,7 +64,13 @@ func _refresh() -> void:
 	var week := cycle.raw.decode_s16(0x1a8)
 	subtitle.text = "第%d周目　%d月第%d周" % [cycle.raw.decode_s16(0x1a4),(month-1)%12+1,week]
 	if cycle.phase not in ["opening","entry"]:
-		audio.stop_all()
+		audio.voice.stop()
+		audio.voice.stream = null
+		var id := cycle.raw.decode_s16(0x7a55f6-Cycle.BASE)
+		var flag := int(cycle.player.state.get("flags",{}).get("0x7e11a0",0)) if cycle.phase == "workroom" or cycle.phase == "school" else 0
+		if flag == 0 and id != audio.requested_music:
+			var issue := audio.request_music(id)
+			if not issue.is_empty(): subtitle.text += "　" + issue
 	match cycle.phase:
 		"final_school":
 			body.text = "本学年的学校安排已就绪。"

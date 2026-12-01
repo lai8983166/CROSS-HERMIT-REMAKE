@@ -115,6 +115,9 @@ var fit_button: Button
 var terrain_button: Button
 var zoom_in_button: Button
 var zoom_out_button: Button
+var audio := preload("res://ui/chapter_audio.gd").new()
+var audio_seed := 1
+var entrance_voices: Array = []
 var member_buttons: Dictionary = {}
 var roster: HBoxContainer
 var info: Label
@@ -126,6 +129,11 @@ var _sprites: Dictionary = {}
 
 
 func _ready() -> void:
+	add_child(audio)
+	visibility_changed.connect(func():
+		if not visible:
+			entrance_voices.clear()
+			audio.stop_all())
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	z_index = 110; mouse_filter = Control.MOUSE_FILTER_STOP
 	var background := ColorRect.new()
@@ -160,7 +168,7 @@ func _ready() -> void:
 	column.add_child(canvas)
 	canvas.resized.connect(func():
 		if visible and session.ready: canvas.focus_units())
-	canvas.chosen.connect(func(identity): session.select(identity); _refresh())
+	canvas.chosen.connect(func(identity): _select_member(identity); _refresh())
 	canvas.commanded.connect(func(cell):
 		var accepted := _command_cell(cell)
 		status.text = "目的格 %d,%d · %s" % [cell.x,cell.y,"已下达指令" if accepted else "当前无法对该目标下达指令"]
@@ -218,14 +226,74 @@ func _mount_session(next, names: Dictionary) -> bool:
 	for unit in session.controlled_units():
 		var identity: int = unit["character_id"]
 		var command_id: int=session.unit_key(unit)
-		var button := _button("",func(): session.select(command_id); _refresh())
+		var button := _button("",func(): _select_member(command_id); _refresh())
 		button.toggle_mode = true; button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.custom_minimum_size.y = 54; roster.add_child(button)
 		member_buttons[identity] = button
 	status.text = "选择学生，在地图上右键指定目的格。"
+	audio.stop_all()
+	entrance_voices.clear()
+	audio_seed = randi()
+	var scene := int(next.scene_id) if "scene_id" in next else 5
+	var tracks: Array = audio.catalog.scenes.get(str(scene),[])
+	if not tracks.is_empty():
+		var issue := audio.request_music(int(tracks[_audio_draw() % 3]))
+		if not issue.is_empty(): status.text = issue
+	next.unit_voice_event.connect(_unit_voice)
+	for unit in next.controlled_units(): _unit_voice(unit,25)
 	visible = true; canvas.focus_units(); canvas.call_deferred("focus_units")
 	_refresh(); close_button.grab_focus()
 	return true
+
+
+func _audio_draw() -> int:
+	audio_seed = (audio_seed * 214013 + 2531011) & 0xffffffff
+	return (audio_seed >> 16) & 32767
+
+
+func _select_member(identity: int) -> void:
+	if not session.select(identity): return
+	var unit: Dictionary = session.find_unit(identity)
+	if int(unit.get("source_state",1)) in [0,1,2]: _unit_voice(unit,151)
+
+
+func _physics_process(delta: float) -> void:
+	if not visible or session.paused: return
+	for waiting in entrance_voices.duplicate():
+		waiting.ticks -= delta * 60.0
+		if waiting.ticks > 0.000001: continue
+		entrance_voices.erase(waiting)
+		if waiting.unit.get("source_state",1) == 1 and waiting.unit.limits.hp > 0:
+			_unit_voice(waiting.unit,waiting.event)
+
+
+func _unit_voice(unit: Dictionary,event: int) -> void:
+	var character := int(unit.get("character_id",0))
+	if character < 1 or character > 12 or unit.get("side",0) != 0: return
+	if event in [1,25]:
+		var ticks := int(audio.catalog.entrance_ticks.get(str(unit.job),0))
+		if ticks > 0: entrance_voices.append({"unit":unit,"ticks":float(ticks),"event":event+100})
+		if event == 1: return
+	var kind := int(audio.catalog.event_types.get(str(event),-1))
+	if kind < 0: return
+	var threshold := 50
+	match event:
+		3,112,113,150: threshold = 0
+		106: threshold = 80
+		108,109,110: threshold = 40
+		125: threshold = 60
+		148,149: threshold = 70
+		151: threshold = 55
+	if _audio_draw() % 100 < threshold: return
+	var variant := _audio_draw() % 100
+	match kind:
+		6: if variant < 40: kind = 47
+		9: if variant < 50: kind = 8
+		38: if variant < 50: kind = 39
+		39: if variant < 50: kind = 38
+		47: if variant < 60: kind = 6
+	var slots := {2:4,4:5,6:0,7:1,8:2,31:6,32:6,34:8,36:7,47:3}
+	if slots.has(kind): audio.play_unit(character,slots[kind])
 
 
 func _refresh() -> void:

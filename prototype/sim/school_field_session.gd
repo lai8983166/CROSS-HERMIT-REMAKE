@@ -1,4 +1,5 @@
 extends RefCounted
+signal unit_voice_event(unit: Dictionary,event: int)
 ## Transient deployment/navigation. Original enemy/world/result loops are absent.
 const Limits := preload("res://sim/school_combat_limits.gd")
 const CATALOG := "res://assets/school_field/catalog.json"
@@ -153,6 +154,7 @@ func command_move(identity: int, destination: Vector2i) -> bool:
 	var path := _navigation_path(unit,destination,_blocked(identity))
 	if path.is_empty() or path.back() != destination:
 		reason = "unreachable"; return false
+	if unit["path"].is_empty(): unit_voice_event.emit(unit,4)
 	unit["path"] = path; unit["destination"] = destination
 	reason = "moving"; return true
 

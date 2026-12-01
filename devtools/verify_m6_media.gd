@@ -138,8 +138,8 @@ func _run() -> void:
 			if dialog.audio.voice.playing: heard_voice = true
 			if dialog.audio.music.playing: heard_music = true
 			dialog.actions.get_child(0).pressed.emit()
-		if not heard_music or not heard_voice or dialog.cycle.phase != "workroom" or dialog.audio.music.playing:
-			_fail("Cycle opening did not play its media or stop on the workroom transition")
+		if not heard_music or not heard_voice or dialog.cycle.phase != "workroom" or dialog.audio.requested_music != dialog.cycle.raw.decode_s16(0x7a55f6-dialog.cycle.BASE) or dialog.audio.voice.playing:
+			_fail("Cycle opening did not hand music to the workroom or release its last voice")
 			return
 		dialog.hide()
 	school.queue_free()

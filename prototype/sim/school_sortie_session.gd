@@ -1805,8 +1805,11 @@ func _apply_attack_hit(unit:Dictionary,target:Dictionary) -> void:
 			rng.randi() # 482E4F chooses the impact effect variant.
 			if departure.native_movement_version>=68 and phases.get(unit.instance_id,{}).get("notified_attack",false) and target.limits.hp>0 and (unit.combat.attack_class==2 or physical_reaction>=0):
 				var mental:int=_packet(target).mental
-				if physical_reaction==3 or (physical_reaction<0 and event.damage>3*mental):map44_attack.interrupt(self,unit,target,elapsed)
+				if physical_reaction==3 or (physical_reaction<0 and event.damage>3*mental):
+					unit_voice_event.emit(target,109)
+					map44_attack.interrupt(self,unit,target,elapsed)
 				elif physical_reaction==2 or (physical_reaction<0 and event.damage>mental):
+					unit_voice_event.emit(target,108)
 					var release_clock:int=clampi(phases[unit.instance_id].get("notified_release_clock",elapsed),elapsed-1,elapsed)
 					map44_attack.stagger(target,release_clock,departure.native_movement_version>=72)
 

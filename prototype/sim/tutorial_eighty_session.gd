@@ -96,6 +96,7 @@ func call_student(at: Vector2i) -> bool:
 	ally.side=0
 	ally.controllable=true
 	ally.category=0
+	unit_voice_event.emit(ally,1)
 	lesson=4
 	_next_lesson(4)
 	return true
@@ -103,6 +104,7 @@ func call_student(at: Vector2i) -> bool:
 func withdraw_student(id: int) -> bool:
 	var unit:=find_unit(id)
 	if lesson!=4 or _ending_phase!="active" or not unit.get("controllable",false):return false
+	unit_voice_event.emit(unit,114)
 	unit.source_state=2
 	unit.controllable=false
 	lesson=5

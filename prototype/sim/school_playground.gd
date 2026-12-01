@@ -856,6 +856,12 @@ func _save_fingerprints(version: int, personal_skills := false) -> Dictionary:
 	return result
 
 
+func school_music_flags() -> Dictionary:
+	for phase in [_school_entry,_fifth_exit,_week]:
+		if not phase.is_empty(): return phase.after.flags
+	return {"0x7a55f6":11,"0x7e11a0":0}
+
+
 func read_postbattle() -> Dictionary:
 	return {} if _postbattle==null else _postbattle.snapshot()
 

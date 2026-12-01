@@ -8,6 +8,7 @@ var audio := preload("res://ui/chapter_audio.gd").new()
 var media_status := Label.new()
 var opening := preload("res://ui/original_opening.gd").new()
 var movie := VideoStreamPlayer.new()
+var credits_screen := preload("res://ui/school_cinema.gd").new()
 var screening := AcceptDialog.new()
 var movie_picker := FileDialog.new()
 var chapters := OptionButton.new()
@@ -20,9 +21,13 @@ var save_picker := FileDialog.new()
 
 func _ready() -> void:
 	add_child(audio)
+	add_child(credits_screen)
+	credits_screen.visibility_changed.connect(func():
+		if not credits_screen.visible: audio.music.stream_paused = false)
 	visibility_changed.connect(func():
 		if not visible:
 			audio.stop_all()
+			credits_screen.hide()
 			screening.hide())
 	title = "剧情章节"
 	ok_button_text = "返回学校"
@@ -43,12 +48,13 @@ func _ready() -> void:
 	bar.add_child(ending_button)
 	var film_bar := HBoxContainer.new()
 	column.add_child(film_bar)
-	var full_op := audio.data_root.path_join("MOVIE/OPENING.OGV")
-	if FileAccess.file_exists(full_op):
-		_button(film_bar,"播放片头影片",_show_movie.bind(full_op))
-	var full_ed := audio.data_root.path_join("MOVIE/ENDING.OGV")
-	if FileAccess.file_exists(full_ed):
-		_button(film_bar,"播放片尾影片",_show_movie.bind(full_ed))
+	const Cinema := preload("res://ui/school_cinema.gd")
+	for kind in Cinema.NAMES:
+		var path := Cinema.source(kind,audio.data_root)
+		if not path.is_empty():
+			_button(film_bar,"播放" + Cinema.LABELS[kind],_show_movie.bind(path,kind=="demo")).name = "watch_" + kind
+		elif FileAccess.file_exists(audio.data_root.path_join(Cinema.Original.FILMS[kind][0])):
+			_button(film_bar,"播放"+Cinema.LABELS[kind],_play_original.bind(kind)).name = "watch_" + kind
 	_button(film_bar,"播放原版片头首镜",_opening).name = "opening_preview"
 	_button(film_bar,"打开过场影片…",func():movie_picker.popup_centered_ratio(0.7))
 	column.add_child(origin)
@@ -76,7 +82,8 @@ func _ready() -> void:
 	screening.add_child(opening)
 	screening.add_child(movie)
 	movie.expand = true
-	movie.finished.connect(screening.hide)
+	movie.finished.connect(func():
+		if not movie.loop: screening.hide())
 	opening.finished.connect(screening.hide)
 	screening.visibility_changed.connect(func():
 		if not screening.visible:
@@ -99,13 +106,14 @@ func _opening() -> void:
 	screening.popup_centered(Vector2i(720,560))
 
 
-func _show_movie(path: String) -> void:
+func _show_movie(path: String, repeat := false) -> void:
 	audio.voice.stop()
 	audio.music.stream_paused = true
 	opening.hide()
 	var clip := VideoStreamTheora.new()
 	clip.file = path
 	movie.stream = clip
+	movie.loop = repeat
 	movie.show()
 	screening.title = path.get_file()
 	screening.popup_centered(Vector2i(720,560))
@@ -173,6 +181,16 @@ func _refresh() -> void:
 func _advance(choice: int) -> void:
 	player.advance(choice)
 	_refresh()
+	if player.status == "end" and player.chapter.begins_with("097") and player.chapter.length() == 4:
+		_play_original("ending")
+
+func _play_original(kind: String) -> void:
+	audio.voice.stop()
+	audio.music.stream_paused = true
+	if not credits_screen.play_film(kind,audio.data_root):
+		audio.music.stream_paused = false
+		media_status.text = "无法播放，请检查原版 DATA 目录。"
+		media_status.show()
 
 func _ending() -> void:
 	if initial.get("date",[]) not in [[15,4],[15,5]]:

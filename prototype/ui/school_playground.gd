@@ -16,7 +16,12 @@ const FieldTrial := preload("res://ui/school_field_trial.gd")
 const CombatTrial := preload("res://ui/school_combat_trial.gd")
 const ART := "res://assets/school/"
 
+var school_audio := preload("res://ui/chapter_audio.gd").new()
+var audio_overlays: Array = []
+var school_music := 11
 var model := Playground.new()
+var cinema := preload("res://ui/school_cinema.gd").new()
+static var _startup_presented := false
 var auto_load := true
 var autosave := true
 var save_path := Playground.SAVE_PATH
@@ -154,6 +159,8 @@ func _ready() -> void:
 	var library := preload("res://ui/school_ybc_library.gd").new()
 	library.name = "ChapterLibrary"
 	add_child(library)
+	add_child(cinema)
+	if auto_load: _play_startup.call_deferred()
 	var story_button := _button("剧情章节",func():library.popup_centered(Vector2i(760,420)))
 	story_button.name = "open_chapter_library"
 	var year_button := _button("学年试玩",func():_open_year(true))
@@ -363,6 +370,10 @@ func _ready() -> void:
 		panel.show()
 		refresh()
 		if model.read_postbattle().is_empty() and is_instance_valid(adventure_combat_button): adventure_combat_button.grab_focus())
+	add_child(school_audio)
+	audio_overlays = [library,cinema,cycle_dialog,story_reader,field_trial,combat_trial,sortie_trial]
+	for overlay in audio_overlays:
+		overlay.visibility_changed.connect(_sync_school_audio)
 	var started := model.start()
 	if not started["supported"]:
 		_status.text = "试玩初始化失败"
@@ -377,6 +388,14 @@ func _ready() -> void:
 		elif loaded["reason"] != "save_missing":
 			_save_message = "存档读取失败，当前为新试玩"
 	refresh()
+
+
+func _sync_school_audio() -> void:
+	if audio_overlays.any(func(overlay): return overlay.visible):
+		school_audio.stop_all()
+	elif school_music >= 0 and school_audio.requested_music != school_music:
+		var issue := school_audio.request_music(school_music)
+		if not issue.is_empty(): _status.text = issue
 
 
 func _open_battle() -> void:
@@ -601,16 +620,24 @@ func _cancel() -> void:
 	refresh()
 
 
+func _play_startup() -> void:
+	if not _startup_presented and get_tree().current_scene == self:
+		_startup_presented = true
+		cinema.play_film("opening",$ChapterLibrary.audio.data_root)
+
 func _act(command: Dictionary) -> bool:
 	if model.stage() == "fifth_planning" and command["op"] in ["mode","course"]:
 		command = command.duplicate(true)
 		command["op"] = "plan_"+command["op"]
+	var finishing_story: bool = model.stage() == "post_story"
 	var result := model.execute(command)
 	if not result["supported"]:
 		_message = "本段操作次数已达保存上限，当前进度已保留。" if result.get("reason") == "save_command_limit" \
 			else "当前安排还不能完成这一步，请检查教师、学生和课程。"
 		return false
 	_save()
+	if finishing_story and model.stage() == "school_year_complete":
+		cinema.play_film("ending",$ChapterLibrary.audio.data_root)
 	return true
 
 
@@ -739,6 +766,9 @@ func refresh() -> void:
 	if model.session == null:
 		return
 	var post := model.read_postbattle()
+	var flags: Dictionary = post.get("bundle",{}).get("flags",{}) if not post.is_empty() else model.school_music_flags()
+	school_music = int(flags.get("0x7a55f6",11)) if int(flags.get("0x7e11a0",0)) == 0 else -1
+	_sync_school_audio()
 	if not post.is_empty():
 		panel.hide();story_reader.hide();arrival.hide();workroom.hide()
 		var names := {}
