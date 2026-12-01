@@ -20,6 +20,7 @@ var phases: Dictionary = {}
 var events: Array[Dictionary] = []
 var rng: Variant = RandomNumberGenerator.new()
 var source_actors: Dictionary = {}
+var party_standby := false
 var trial_complete := false
 var _ending_phase := "closed"
 var _ending_outcome := ""
@@ -210,6 +211,32 @@ func command_attack(identity: int, target_id: int) -> bool:
 	return true
 
 
+# Native command 13 writes the AI preference per addressed actor. A running
+# movement or attack completes before idle can enter mode 3 (476250).
+func set_party_standby(enabled: bool) -> bool:
+	if not ready or _ending_phase != "active" or party_standby == enabled: return false
+	party_standby = enabled
+	for unit in controlled_units():
+		if unit.get("side",0) >= 4 or _inactive_student(unit) or unit.limits.hp <= 0: continue
+		if enabled:
+			unit["standby_idle_ticks"] = 0
+		else:
+			unit.erase("standby_idle_ticks")
+	_record_command([16,3 if enabled else 0])
+	return true
+
+
+func _advance_standby(unit: Dictionary, identity: int) -> bool:
+	if not unit.has("standby_idle_ticks"): return false
+	if phases.has(identity) or not unit.path.is_empty() or _admitted(unit,find_unit(unit.target)):
+		unit.standby_idle_ticks = 0
+		return false
+	if unit.standby_idle_ticks <= 60:
+		unit.standby_idle_ticks += 2
+		if unit.standby_idle_ticks > 60: unit_voice_event.emit(unit,3)
+	return unit.standby_idle_ticks > 60
+
+
 func stop(identity: int) -> bool:
 	if not ready or _ending_phase != "active": return false
 	var unit := find_unit(identity)
@@ -368,7 +395,7 @@ func tick() -> void:
 		if unit["limits"]["hp"] <= 0 or (not unit["controllable"] and unit["category"] != 5): continue
 		if unit.get("summon_phase","") != "": continue
 		var identity := unit_key(unit)
-		if phases.has(identity): continue
+		if _advance_standby(unit,identity) or phases.has(identity): continue
 		if unit["category"] == 5:
 			unit["target"] = _guard_target(unit)
 		var target := find_unit(unit["target"])
@@ -676,6 +703,7 @@ func battle_trace() -> Dictionary:
 
 
 func close() -> void:
+	party_standby = false
 	super.close(); combat_rules.clear(); phases.clear(); events.clear(); source_actors.clear(); trial_complete = false
 	_ending_phase = "closed"; _ending_outcome = ""; _ending_summary.clear()
 	_result_consumer = null; _initial_enemies = 0; _record_calls = 0

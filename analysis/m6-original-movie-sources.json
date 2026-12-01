@@ -1,0 +1,308 @@
+{
+  "format": 1,
+  "local_directory": ".venv-audit/m6-media",
+  "native_executable_sha256": "030dca584a3a0b20751a72609f7acc823e8d79d820cebf1fcde8be6a791a9df7",
+  "analysis_image_sha256": "588b4288e4c737dc489d2b9bc0652cca85e3d668b1784942ef4b4bda916f1005",
+  "native_environment": "Existing m3-new-baseline isolated Windows guest, 2 virtual CPUs, 4 GiB. All new guest storage is inside its F-drive virtual disk.",
+  "graphics": [
+    "0",
+    "Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org",
+    "OpenGL API 4.1 (Core Profile) Mesa 20.0.0-devel (git-392c167f32) - Compatibility - Using Device: VMware, Inc. - SVGA3D; build: RELEASE;  LLVM;"
+  ],
+  "acquisition": {
+    "opening": "Native title idle naturally requests OP; all phases 0 through 22, 100 and return to title 1 observed.",
+    "demo": "While the original title publishes its pending OP request, the qualified fixture selects native scene 23. Original DEMO worker, music, phase progression and first natural loop 17 -> 100 -> 0 observed.",
+    "ending": "Same controlled selection of native scene 18. Original phase 4 -> 100 -> school 9 and ten V098 trigger ticks observed.",
+    "sound": "Optional OGV files pair full native captured visuals with the original installed MP3s. Ending lines use the measured guest voice trigger times. Native audible mixing and guest-device dropouts are preserved separately in lossless loopback sources. Opening used blocking loopback capture; the other two also record ADC timestamps.",
+    "image": "GDI sampled the native 1024x768 guest display. Optional 768x576 OGV carries a 24 fps stream including repeated frames. PNG witnesses separately bracket the read-only cumulative movie tick."
+  },
+  "gpu_comparison": "analysis/m6-cinema-frames.json",
+  "audio_comparison": "analysis/m6-cinematic-audio-review.json",
+  "movies": {
+    "opfull": {
+      "path": "MOVIE/OPENING.OGV",
+      "bytes": 23720476,
+      "sha256": "cb2221221d4fba97356b8165e9c405f4c130a5f2147e4bcce6a7939f97fe70d6",
+      "capture_seconds": 271.4291522502899,
+      "encoded_seconds": 271.46,
+      "average_sampled_fps": 17.48
+    },
+    "demotitle": {
+      "path": "MOVIE/DEMO.OGV",
+      "bytes": 46360634,
+      "sha256": "c519149ca2d2d4e0c904d895fd2adbaf4d1bf44e6d59fa77a73940fa920b6500",
+      "capture_seconds": 297.0829493999481,
+      "encoded_seconds": 297.08,
+      "average_sampled_fps": 19.18
+    },
+    "edtitle": {
+      "path": "MOVIE/ENDING.OGV",
+      "bytes": 37469639,
+      "sha256": "6ba2f4e410ab0f8ebbdd225f26085a2e89778b19f69deec587ebd213cde4ff39",
+      "capture_seconds": 396.94613575935364,
+      "encoded_seconds": 396.96,
+      "average_sampled_fps": 17.31
+    }
+  },
+  "screenshot_indices": {
+    "opframes": {
+      "movie": "opening",
+      "frames": 3
+    },
+    "opdeep": {
+      "movie": "opening",
+      "frames": 1
+    },
+    "demoframes": {
+      "movie": "demo",
+      "frames": 6
+    },
+    "edsample": {
+      "movie": "ending",
+      "frames": 5
+    }
+  },
+  "retained": [
+    {
+      "path": "MOVIE/DEMO.OGV",
+      "bytes": 46360634,
+      "sha256": "c519149ca2d2d4e0c904d895fd2adbaf4d1bf44e6d59fa77a73940fa920b6500"
+    },
+    {
+      "path": "MOVIE/ENDING.OGV",
+      "bytes": 37469639,
+      "sha256": "6ba2f4e410ab0f8ebbdd225f26085a2e89778b19f69deec587ebd213cde4ff39"
+    },
+    {
+      "path": "MOVIE/OPENING.OGV",
+      "bytes": 23720476,
+      "sha256": "cb2221221d4fba97356b8165e9c405f4c130a5f2147e4bcce6a7939f97fe70d6"
+    },
+    {
+      "path": "capture_driver.py",
+      "bytes": 1369,
+      "sha256": "ef3ece75ea7b9d4d69cff6649fecfb60ed0891ca76acc676ba2c6f9b80bc772c"
+    },
+    {
+      "path": "demo-loopback.flac",
+      "bytes": 32699952,
+      "sha256": "4aa6e5d74b164cd18b7cff888c57980397b8af8fe22f12e6d65d5bb8caf5ade4"
+    },
+    {
+      "path": "demoframes-12000.png",
+      "bytes": 775480,
+      "sha256": "54ce1eaf8a61d5a36b7c48ea844d7d7a7410701aa5bdf8e49f44b6046dac6211"
+    },
+    {
+      "path": "demoframes-150.png",
+      "bytes": 24073,
+      "sha256": "419b93f4f3fb31e5ffe904e749242d7d924f8fb6cf5808ab62fe651d57fc8075"
+    },
+    {
+      "path": "demoframes-16500.png",
+      "bytes": 570130,
+      "sha256": "ead914549748e38f4df156a40c37f692ca16e3e0dfed0d32cf2ead4ef5638055"
+    },
+    {
+      "path": "demoframes-1800.png",
+      "bytes": 413531,
+      "sha256": "18fbec9cb6228db11e1aa651ae3fd8c36f9602829f47f0539bdf65c54981665c"
+    },
+    {
+      "path": "demoframes-4500.png",
+      "bytes": 445964,
+      "sha256": "5ac41c0985149edb704bd3c371905cbd2fee0fa751c5f401bf23d6c86dd69f71"
+    },
+    {
+      "path": "demoframes-8200.png",
+      "bytes": 315173,
+      "sha256": "8b1c7f00c0e8e482c19db95cba911a0eb5ccd1b939d7d0e6a3d1c4a436dfed0c"
+    },
+    {
+      "path": "demoframes.json",
+      "bytes": 928,
+      "sha256": "5a7c3011ed6f0730d8a7fbbd3708faf3994538eb64d0acb4a1548fa5ec48e485"
+    },
+    {
+      "path": "demotitle-encoded.json",
+      "bytes": 1626,
+      "sha256": "2c796ff4844202f78c28c0448b5c45abd7b9a4f3b14ae8ac7f7b3b92b6963f25"
+    },
+    {
+      "path": "demotitle-loopback.json",
+      "bytes": 574,
+      "sha256": "73758d0fd017c5274adbc27724a2dd0ef2eee8158969a6d280c658520043e3a7"
+    },
+    {
+      "path": "demotitle.json",
+      "bytes": 2687,
+      "sha256": "a403ba10c3fcb53aad0f6e2eb301ecb53fcf431bb60e189a709681f7513973e1"
+    },
+    {
+      "path": "demotitle.times.gz",
+      "bytes": 266841,
+      "sha256": "fb697b1a3a37ba5be82e5adba57854828d675364715dd724f549e5c8537d8639"
+    },
+    {
+      "path": "ed-loopback.flac",
+      "bytes": 42665517,
+      "sha256": "a9fc2caf6ee07521b6ba142e1391228e255a6a2fc9883ba301cab2eb7e10f8fd"
+    },
+    {
+      "path": "edsample-13000.png",
+      "bytes": 48278,
+      "sha256": "f3e21aa9ea354bf67c0cc6d823e302fb3f2972320b034645849274fab4f3ae8f"
+    },
+    {
+      "path": "edsample-19500.png",
+      "bytes": 9753,
+      "sha256": "fed13f253e04b26ef3966b48ea3b697275722d03cb0eac4d59c4f50e11989664"
+    },
+    {
+      "path": "edsample-21200.png",
+      "bytes": 36538,
+      "sha256": "1b8018ea47702d8d14544406864997885ae96da7da26bf8464f904a8a66dcf74"
+    },
+    {
+      "path": "edsample-23500.png",
+      "bytes": 53992,
+      "sha256": "af301ef27c0a86ee00de9f72f15a5e27463dd2f0ca69036f677a25a4ee14841f"
+    },
+    {
+      "path": "edsample-5000.png",
+      "bytes": 39132,
+      "sha256": "f651695e867002538bc8e95f247e992f47ab53b619056a80e55e3fd746a9c7d6"
+    },
+    {
+      "path": "edsample.json",
+      "bytes": 808,
+      "sha256": "189551f6a78039cd5b1891369529e16a2ca2f1f6f6af969ea9dc8ac7560a9a17"
+    },
+    {
+      "path": "edtitle-encoded.json",
+      "bytes": 1337,
+      "sha256": "ea7bc006922d1a854b4364145f90c0e912372ef1399ec373a515a9c559d9f07f"
+    },
+    {
+      "path": "edtitle-loopback.json",
+      "bytes": 568,
+      "sha256": "61375c15e6ce148a21947610f2b5f53c703063a64eb6aa3d74f795e1818dbc24"
+    },
+    {
+      "path": "edtitle.json",
+      "bytes": 1514,
+      "sha256": "a31bcb6cb150a9a0b84ef09e9ed549e6b13927b75b7f736a6cde73dff692be87"
+    },
+    {
+      "path": "edtitle.times.gz",
+      "bytes": 337554,
+      "sha256": "e869d62076cf953f06dd014511acb92e51f74cd3d9be68c5f3719d9a1399d71d"
+    },
+    {
+      "path": "edvoices.json",
+      "bytes": 958,
+      "sha256": "d551c2f1f9febc40d4ef2ac13315d77acad6d6a7d61ec2a941cf4b20322331e3"
+    },
+    {
+      "path": "finish_movie.py",
+      "bytes": 4719,
+      "sha256": "727f4eaec7143c7dc532e4394613e581f11776c324b0b89a37e1ae6da888928d"
+    },
+    {
+      "path": "guest-retirement.json",
+      "bytes": 8276,
+      "sha256": "5d2ae1d302b226981a81119ff99ea9a8cebb61928af37fa72aaed164f1ff5c0d"
+    },
+    {
+      "path": "guest_capture.py",
+      "bytes": 8456,
+      "sha256": "ce53b4ade774d5dd568f9f20aa3f94560ada75eb83f8a23237ee693b5ce653a0"
+    },
+    {
+      "path": "guest_godot.py",
+      "bytes": 2400,
+      "sha256": "04828df0f3925736506723af07c658cff8a24795bc52e8e9ea0168d75430ead6"
+    },
+    {
+      "path": "host-retirement.json",
+      "bytes": 13043,
+      "sha256": "0417c9b9d81ef49295a0f4d54a0a116631f49e2f0504256af20562cfcdde8679"
+    },
+    {
+      "path": "op-loopback.flac",
+      "bytes": 28304402,
+      "sha256": "1d33ce700592cf9d4736cd35e63e1eebaa0a652f8ae4a83cfb2524ca5267a571"
+    },
+    {
+      "path": "opdeep-6900.png",
+      "bytes": 103407,
+      "sha256": "26ee1bb92295ffd95abc703e88627b5e85122684ecfe13b8bff492a67ad506d0"
+    },
+    {
+      "path": "opdeep.json",
+      "bytes": 305,
+      "sha256": "363bc2ee3d90c5301c9ef129fdab704e086e9848f6bad1f31800b7943c2af7ee"
+    },
+    {
+      "path": "opframes-1800.png",
+      "bytes": 423060,
+      "sha256": "d540014c246e990da000c7d80cf8ebde1392e8616b7d3adb5b6acf42f357b3a5"
+    },
+    {
+      "path": "opframes-3200.png",
+      "bytes": 425097,
+      "sha256": "e2fec4f40e728c16e6a87e15d9cd4dcfe25448990d1c82f85087aa1fd73851ad"
+    },
+    {
+      "path": "opframes-4500.png",
+      "bytes": 432815,
+      "sha256": "ce92d6b7f901db949a4d5702a259ebe26b071f81be7d92ba2049e2c828558dda"
+    },
+    {
+      "path": "opframes.json",
+      "bytes": 551,
+      "sha256": "308dc6918e7ead20b022cc3d2db4f26b406413c2fc0010c41f54b76b30e621f8"
+    },
+    {
+      "path": "opfull-encoded.json",
+      "bytes": 1733,
+      "sha256": "d9196b16cc5dab1d0f46566df5cbf59f453b9d98f4eed12581cd306f0db88aa9"
+    },
+    {
+      "path": "opfull-loopback.json",
+      "bytes": 531,
+      "sha256": "f5af5d5126aad5f7e782803cbe0242cdcfc17aea509b03f876e0aaf0b80670a0"
+    },
+    {
+      "path": "opfull.json",
+      "bytes": 2861,
+      "sha256": "b04f4d68073d5e7bbc3fa90c0f0daecf9dca24dac8d793cfa47c144d52e76982"
+    },
+    {
+      "path": "remake-frames.zip",
+      "bytes": 6843665,
+      "sha256": "dc9ecb9f312e77d05995e49289c745c777820eb5c1fc2a080c484763d5ef4233"
+    },
+    {
+      "path": "seal_audio.py",
+      "bytes": 1772,
+      "sha256": "ba2f4f26d1430b854c14ed8c39276d9737919ac50e92cd032ff6cccd2e843554"
+    },
+    {
+      "path": "stage_godot.py",
+      "bytes": 2887,
+      "sha256": "8c7ec79dab8c344cd6389e482ac17a94fab371241b9ffe15fce4e2997ae81375"
+    }
+  ],
+  "retained_bytes": 222845006,
+  "cleanup": {
+    "host_files": 54,
+    "host_released_logical_bytes": 763874272,
+    "host_receipt": "host-retirement.json",
+    "guest_receipt": "guest-retirement.json",
+    "guest_receipted_logical_bytes": 967386842,
+    "guest_unreceipted": "The initial cleanup also removed the temporary extracted PyAudio package, its 99876-byte wheel and the cleanup script before retrying a read-only file. The final dedicated guest inventory contained no m6-prefixed files or folders.",
+    "host_virtual_disk": "Original VM already existed. Guest paths were deleted; its host on-disk allocation change was not measured from a before/after baseline. No VM compaction was run."
+  },
+  "reproduction": "Provision m6-capture.exe (FFmpeg with gdigrab and mpeg4) and PyAudioWPatch 0.2.12.9 cp310 win_amd64 as m6-audio.whl in C:/ChaomofaWorker of a qualified guest. Run the preserved guest_capture.py with opening/demo/ending and a fresh case label. capture_driver.py uses the repository VM root/credential helper. Use ffmpeg with libtheora and libvorbis for finish_movie.py. Source archive SHA identities are in the retirement receipts. Run devtools/m6_native_movie_samples.py for independent original-frame witnesses and devtools/verify_m6_cinema_frames.gd for Godot GPU captures."
+}

@@ -76,9 +76,48 @@ func _run() -> void:
 		if battle.unit_channels.has(role) and battle.unit_channels[role].playing: break
 	var attack := AudioStreamWAV.load_from_file(battle.data_root.path_join("SOUND/PLW/UNITVOICE/TV%03d_0009.WAV" % role))
 	if not speech.playing or speech.stream.data != attack.data: return _fail("attack WAV")
-	# Check every fixed suffix against decoded original PCM, including the
-	# mode-3 dispatcher branch that has no all-party command in this UI.
-	for row in [[3,"0005"],[4,"0008"],[101,"0003"],[108,"0032"],[109,"0032"],[114,"0035"]]:
+	# Issue the command through the visible battle control and inspect original PCM.
+	speech.stop()
+	var standby_events := []
+	trial.session.unit_voice_event.connect(func(actor,event):
+		if event == 3: standby_events.append(actor.instance_id))
+	trial.standby_button.pressed.emit()
+	for i in 30: trial.session.tick()
+	if not standby_events.is_empty(): return _fail("premature standby")
+	trial.session.tick()
+	var wait_wave := AudioStreamWAV.load_from_file(battle.data_root.path_join("SOUND/PLW/UNITVOICE/TV%03d_0005.WAV" % role))
+	if not standby_events.has(unit.instance_id) or not speech.playing or speech.stream.data != wait_wave.data: return _fail("standby UI WAV")
+	var count := standby_events.size()
+	trial.session.tick()
+	if standby_events.size() != count: return _fail("repeated standby")
+	trial.standby_button.pressed.emit()
+	var trace: Dictionary = trial.session.battle_trace()
+	var record := preload("res://sim/school_battle_record.gd")
+	if not record.valid_trace(trace) or trace.commands.back().slice(1) != [16,0]: return _fail("standby trace")
+	var replay := preload("res://sim/network_battle_session.gd").new()
+	if not replay.start([3,6],[4,8],71): return _fail("standby replay setup")
+	var replay_wait := []
+	replay.unit_voice_event.connect(func(actor,event):
+		if event==3: replay_wait.append(actor.instance_id))
+	if not record.run_trace(replay,trace).supported or replay_wait != standby_events or replay.battle_trace()!=trace:
+		return _fail("standby replay")
+	var malformed: Dictionary = trace.duplicate(true)
+	malformed.commands.back()[2] = 4
+	if record.valid_trace(malformed): return _fail("invalid standby packet")
+	var moving: Dictionary = replay.controlled_units()[0]
+	var moved := false
+	for offset in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]:
+		if replay.command_move(moving.instance_id,moving.cell+offset):
+			moved = true
+			break
+	if not moved: return _fail("standby movement fixture")
+	var path_before: Array = moving.path.duplicate()
+	if not replay.set_party_standby(true) or moving.path != path_before or path_before.is_empty():
+		return _fail("standby interrupted ordered movement")
+	if not replay.set_party_standby(false) or moving.has("standby_idle_ticks"):
+		return _fail("pending standby cancellation")
+	replay.close()
+	for row in [[4,"0008"],[101,"0003"],[108,"0032"],[109,"0032"],[114,"0035"]]:
 		speech.stop()
 		for seed_value in 64:
 			trial.audio_seed = seed_value

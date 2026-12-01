@@ -109,6 +109,7 @@ var session = Field.new()
 var canvas: FieldCanvas
 var close_button: Button
 var pause_button: Button
+var standby_button: Button
 var stop_button: Button
 var center_button: Button
 var fit_button: Button
@@ -159,6 +160,7 @@ func _ready() -> void:
 	var tools := HBoxContainer.new(); column.add_child(tools)
 	pause_button = _button("暂停",toggle_pause); tools.add_child(pause_button)
 	stop_button = _button("停止移动",func(): session.stop(session.selected_id); _refresh()); tools.add_child(stop_button)
+	standby_button = _button("全员待命",func(): session.set_party_standby(not session.party_standby); _refresh()); tools.add_child(standby_button)
 	center_button = _button("查看队伍",func(): canvas.focus_units()); tools.add_child(center_button)
 	fit_button = _button("显示全图",func(): canvas.fit_map()); tools.add_child(fit_button)
 	zoom_out_button = _button("−",func(): canvas.zoom_at(0.8,canvas.size*0.5)); tools.add_child(zoom_out_button)
@@ -298,6 +300,10 @@ func _unit_voice(unit: Dictionary,event: int) -> void:
 
 func _refresh() -> void:
 	if not session.ready: return
+	standby_button.visible = session.has_method("set_party_standby")
+	if standby_button.visible:
+		standby_button.disabled = session._ending_phase != "active"
+		standby_button.text = "解除全员待命" if session.party_standby else "全员待命"
 	pause_button.text = "继续" if session.paused else "暂停"
 	terrain_button.text = "隐藏阻挡" if canvas.show_terrain else "显示阻挡"
 	for unit in session.controlled_units():

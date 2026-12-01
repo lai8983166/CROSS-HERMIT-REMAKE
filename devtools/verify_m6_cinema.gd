@@ -36,6 +36,13 @@ func _run() -> void:
 			check(false,"Original movie or soundtrack did not start: "+kind)
 			continue
 		var frames: int = film.frame_count
+		if kind == "demo":
+			var music_length: float = film.music.stream.get_length()
+			check(not film.music.stream.loop and frames/60.0-music_length > 25,"Demo lost its silent tail")
+			film.set_process(false)
+			film.music.seek(music_length-0.15)
+			await create_timer(0.5).timeout
+			check(not film.music.playing,"Demo repeated its music before the film restarted")
 		var spoken := 0
 		var sampled := []
 		for n in frames:

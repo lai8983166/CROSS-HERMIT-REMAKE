@@ -48,6 +48,7 @@ static func run_trace(session: Combat, trace: Dictionary, observe: Callable = Ca
 				accepted=session.call("move_on_second_clock",row[2],cell) if row.size()==6 else session.command_move(row[2],cell)
 			4: accepted = session.command_attack(row[2],row[3])
 			5: accepted = session.stop(row[2])
+			16: accepted = session.set_party_standby(row[2]==3)
 			6: accepted = session.request_return()
 			10,11,12,15: accepted = session.call("cast_aimed_skill",row[2],row[3],2 if row[1]==15 else 75 if row[1]==12 else 11 if row[1]==10 else 20)
 			9,13,14: accepted = session.call("cast_field_spell",row[2],Vector2i(row[3],row[4]),48 if row[1]==14 else 55 if row[1]==13 else 31)
@@ -83,6 +84,7 @@ static func valid_trace(trace: Variant, sortie := false, seven := false, may_fiv
 	for row in trace["commands"]:
 		if not _valid_command_row(row,previous,trace.ticks,11 if full_roster else 9 if august_twenty_one else 8 if july_battle or june_one or june_two or wide_june else 6):return false
 		previous=row[0]
+		if row[1]==16:continue
 		if december_thirty_one:
 			if not _valid_december_command(row):return false
 			continue
@@ -111,7 +113,9 @@ static func _valid_trace_header(trace: Variant, tick_limit: int) -> bool:
 
 
 static func _valid_command_row(row: Variant, previous: int, ticks: int, maximum_op: int) -> bool:
-	if not row is Array or row.size()<2 or not Roles._bounded(row[0],previous,ticks) or not Roles._bounded(row[1],1,maximum_op):return false
+	if not row is Array or row.size()<2 or not Roles._bounded(row[0],previous,ticks) or not row[1] is int:return false
+	if row[1]==16:return row.size()==3 and row[2] is int and row[2] in [0,3]
+	if not Roles._bounded(row[1],1,maximum_op):return false
 	return row.size()==[0,3,2,5,4,3,2,5,5,5,4,4,4,5,5,4][row[1]] and row.all(func(value):return value is int)
 
 
@@ -126,6 +130,7 @@ static func valid_winter_trace(trace: Variant, bounds: Vector2i, actor_count: in
 
 static func _valid_winter_command(row: Array, bounds: Vector2i, actor_count: int) -> bool:
 	match row[1]:
+		16:return true # _valid_command_row checked the preference.
 		1:return row[2]==1
 		3,7,8,9,13,14:
 			var actor_ok:bool=Roles._bounded(row[2],1,33)

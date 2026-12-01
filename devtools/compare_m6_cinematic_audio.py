@@ -92,10 +92,16 @@ def main():
     for label, title, marks in [('opfull','opening',[7,43,89,131,179,219,257]),
                                 ('edtitle','ending',[7,43,89,131,179,219,275,312])]:
         if title not in args.native: continue
-        wav = args.capture/(label+'.wav')
-        if not wav.is_file(): raise FileNotFoundError(wav)
         events = json.loads((args.capture/(label+'.json')).read_bytes())
-        assert events[-1]['kind']=='complete' and wav.stat().st_size==events[-1]['audio_bytes']
+        assert events[-1]['kind']=='complete'
+        wav = args.capture/(label+'.wav')
+        if wav.is_file():
+            assert wav.stat().st_size==events[-1]['audio_bytes']
+        else:
+            manifest = json.loads((args.capture/(label+'-loopback.json')).read_bytes())
+            wav = args.capture/manifest['lossless_flac']
+            assert manifest['original_bytes']==events[-1]['audio_bytes']
+            assert digest(wav)==manifest['flac_sha256']
         bias = next(e['epoch'] for e in events if e['kind']=='scene' and e['state'][2]==0) - next(e['epoch'] for e in events if e['kind']=='audio-start')
         capture = decode(wav)
         music = refs['SOUND/BGM/'+title.upper()+'.MP3']
@@ -105,7 +111,8 @@ def main():
             result = match(music[t*RATE:(t+2)*RATE],capture,max(0,t+bias-40),min(len(capture)/RATE,t+bias+45))
             entry['music_windows'].append({'source_s':t,**result})
         if title == 'ending':
-            clock = np.loadtxt(args.capture/(label+'.times'))
+            clock_file = args.capture/(label+'.times')
+            clock = np.loadtxt(clock_file if clock_file.exists() else clock_file.with_suffix('.times.gz'))
             epochs = clock[:,0] - clock[:,1] + clock[:,2]
             adc_gaps = np.diff(clock[:,2])-clock[:-1,3]/48000
             samples_before = np.r_[0.,np.cumsum(clock[:-1,3])]
