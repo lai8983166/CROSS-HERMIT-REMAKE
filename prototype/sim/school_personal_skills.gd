@@ -6,6 +6,8 @@ const Return := preload("res://sim/school_postbattle_return.gd")
 const SHA := "28663fe9659cebbbff20934116e864890e121ce8dc31d039a4967884257db85e"
 const COMMAND_SKILLS := [11,20,31,57,59]
 const JANUARY_SKILLS := [2,3,5,33,48,55,75]
+const TITLES := "res://data/school_purchase_names.json"
+static var _titles: Array = []
 static var _catalog: Dictionary={}
 static var _job_rules: Dictionary={}
 
@@ -18,15 +20,11 @@ static func rules() -> Dictionary:
 
 
 static func skill_name(skill:int) -> String:
-	if skill==2:return "爆碎斬"
-	if skill==3:return "鐵壁"
-	if skill==5:return "生命的活力"
-	if skill==33:return "隱者之護" # SKILLEXP.YBC +2238h.
-	if skill==48:return "生命泉源" # SKILLEXP.YBC +2876h.
-	if skill==55:return "大地調和" # SKILLEXP.YBC +2B9Ah.
-	if skill==75:return "新星振盪" # SKILLEXP.YBC +3368h.
-	if skill==29:return "復原" # Equipped in the starting roster. SKILLEXP.YBC +2108h.
-	return rules().get("names",{}).get(str(skill),"")
+	if _titles.is_empty():
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(TITLES))
+		if parsed is Array and parsed.size() == 84:_titles = parsed
+	if skill >= 1 and skill <= _titles.size():return _titles[skill-1]
+	return ""
 
 
 static func slot_count(job:int) -> int:
@@ -84,15 +82,62 @@ static func equip(before: Dictionary,member:int,skill:int,slot:int) -> Dictionar
 	if previous!=0:changed.skill_statuses[previous-1]=3
 	changed.equipped_skills[slot]=skill
 	changed.skill_statuses[skill-1]=6
-	var permitted:Dictionary=job_rules.classes[changed.job-1]
-	_refresh_skills(changed,permitted)
-	for i in after.item_flags.size():
-		var flags:int=after.item_flags[i]
-		var kind: int=(flags>>8)&15
-		if kind not in [1,2,3,4]:continue
-		var item:Array=job_rules.items[i]
-		var allowed:bool=changed.level_50>=item[1] and item[0] in permitted.item_types
-		var next_kind: int=(1 if kind<=2 else 3)+(0 if allowed else 1)
-		after.item_flags[i]=(flags&0xf0ff)|(next_kind<<8)
+	_refresh_loadout(changed,after.item_flags,job_rules)
 	after.growth[index].skill_statuses=changed.skill_statuses.duplicate()
 	return Return._result(after,"skill_equipped")
+
+
+static var _role_rules: Dictionary = {}
+
+static func purchases(bundle: Dictionary, member: int) -> Dictionary:
+	if _role_rules.is_empty():
+		_role_rules = Return._rules().get("role",{})
+	if _role_rules.is_empty():return {}
+	var growth := Return._find(bundle.growth, member)
+	if growth.is_empty() or Return.Growth._total(growth,_role_rules) >= _role_rules.level_thresholds[-1]:
+		return {}
+	var prices := {}
+	for index in growth.skill_statuses.size():
+		if growth.skill_statuses[index] in [1,2,4]:
+			var price: int = _role_rules.skills[index].learned_points
+			if price <= bundle.school.global_total_511c:
+				prices[index+1] = price
+	return prices
+
+
+static func purchase(bundle: Dictionary, member: int, skill: int) -> Dictionary:
+	if bundle.get("phase") != "school_returned" or member not in bundle.school.student_ids.slice(0,bundle.school.student_count):
+		return {"supported":false,"reason":"unknown_skill_student"}
+	var offers := purchases(bundle,member)
+	if not offers.has(skill):
+		return {"supported":false,"reason":"skill_purchase_unavailable"}
+	var after := bundle.duplicate(true)
+	var price: int = offers[skill]
+	var student := Return._find(after.participants,member)
+	var growth := Return._find(after.growth,member)
+	student.skill_statuses[skill-1] = 3
+	growth.skill_statuses[skill-1] = 3
+	student.level_50 = Return.Growth._level(Return.Growth._total(growth,_role_rules),_role_rules.level_thresholds)
+	_refresh_loadout(student,after.item_flags,_equipment_rules())
+	growth.skill_statuses = student.skill_statuses.duplicate()
+	growth.level_50 = student.level_50
+	for profile in after.school.member_profiles:
+		if profile.member_id == member:
+			profile.level_50 = student.level_50
+	after.school.global_total_511c -= price
+	var ledger: Dictionary = after.get("personal_spending",{})
+	ledger[member] = wrapi(int(ledger.get(member,0)) + price,-2147483648,2147483648)
+	after.personal_spending = ledger
+	return Return._result(after,"skill_purchased")
+
+static func _refresh_loadout(student: Dictionary, item_flags: Array, job_rules: Dictionary) -> void:
+	var permitted: Dictionary = job_rules.classes[student.job-1]
+	_refresh_skills(student,permitted)
+	for i in item_flags.size():
+		var flags: int = item_flags[i]
+		var kind := (flags >> 8) & 15
+		if kind not in [1,2,3,4]:continue
+		var item: Array = job_rules.items[i]
+		var usable: bool = student.level_50 >= item[1] and item[0] in permitted.item_types
+		var next_kind := (1 if kind <= 2 else 3) + int(not usable)
+		item_flags[i] = (flags & 0xf0ff) | (next_kind << 8)

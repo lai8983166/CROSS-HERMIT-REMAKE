@@ -49,8 +49,8 @@ static func has_arrival(month: int, week: int) -> bool:
 	return Winter.arrival(month,week) or (month==10 and week in range(3,6)) or (month==11 and week in [1,2,3,5]) or (month==12 and week in [1,2,3])
 
 
-static func story(month: int, week: int, grades: Dictionary={}, choices: Array=[]) -> Dictionary:
-	if Winter.departure(month,week):return Winter.story(month,week,grades,choices)
+static func story(month: int, week: int, grades: Dictionary={}, choices: Array=[], spending: Dictionary={}) -> Dictionary:
+	if Winter.departure(month,week):return Winter.story(month,week,grades,choices,spending)
 	var data := _source(month+1,1) if week==5 else _source(month,week+1)
 	for route in data.get("arrivals",[]):
 		if route.departure != [month,week]:continue
@@ -133,7 +133,7 @@ static func phase_for(play_phase: String) -> String:
 
 static func accepts(play_phase: String, op: String) -> bool:
 	match play_phase:
-		"returned_school":return op in ["return_plan","return_job","return_skill","return_gear","return_move","return_mode","return_course","return_select","return_settle","return_depart"]
+		"returned_school":return op in ["return_plan","return_job","return_skill","return_purchase","return_gear","return_move","return_mode","return_course","return_select","return_settle","return_depart"]
 		"sortie_pending":return op=="sortie_finish"
 		"course_result":return op=="course_story"
 		"sortie_result":return op=="post_next"

@@ -62,8 +62,7 @@ static func _section(section: Dictionary, grades: Dictionary, choices: Array, sp
 	return {}
 
 
-# 49EE30 clears personal spending at new game. Current campaign commands do
-# not purchase skills or goods, so their input to the ending selector is empty.
+# 49EE30 resets this ledger at the start of each cycle.
 static func story(month: int, week: int, grades: Dictionary, choices: Array=[], spending: Dictionary={}) -> Dictionary:
 	for row in source().get("arrivals",[]):
 		if row.departure!=[month,week]:continue

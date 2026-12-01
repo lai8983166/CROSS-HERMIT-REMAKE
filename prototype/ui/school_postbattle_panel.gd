@@ -3,6 +3,7 @@ extends PanelContainer
 signal command(value: Dictionary)
 signal save_requested
 signal load_requested
+signal inherit_year_requested
 signal year_requested
 signal sortie_requested
 const JobEligibility := preload("res://sim/school_job_eligibility.gd")
@@ -133,7 +134,10 @@ func show_state(view: Dictionary, names: Dictionary, message: String) -> void:
 	if phase=="school_year_complete":
 		heading.text=date+"　｜　学年结束"
 		speaker.text="结业"
-		dialogue.text="三月第 5 周的结局剧情已结束。可以保存本次学年记录。"
+		dialogue.text="三月第 5 周的结局剧情已结束。可以保存本次学年记录，或带着学生的成长开始下一周目。"
+		var inherit := _button("进入下一周目",func():inherit_year_requested.emit())
+		inherit.name = "inherit_completed_year"
+		plans.add_child(inherit)
 		progress.text=""
 	if phase in ["chapter309_choice","chapter310_choice"]:
 		heading.text=date+"　｜　战后剧情"
@@ -181,6 +185,7 @@ func show_state(view: Dictionary, names: Dictionary, message: String) -> void:
 				change.disabled=picker.get_selected_id()==students[0].job or picker.item_count==0
 				picker.item_selected.connect(func(_index):change.disabled=picker.get_selected_id()==students[0].job)
 				choices.add_child(change)
+				if view.has("planning"):_purchase_options(view.bundle,students[0])
 				if view.has("planning"):_skill_options(students[0],[school.month,school.week]==[13,5])
 				if view.has("planning") and [school.month,school.week]==[13,5]:_gear_options(view.bundle,students[0])
 		var waiting := _label(17);waiting.text="待命："+", ".join((school["idle_teacher_ids"]+school["idle_student_ids"]).map(func(id):return names.get(id,str(id))))
@@ -412,3 +417,18 @@ static func _button(text: String, action: Callable) -> Button:
 
 static func _label(size: int) -> Label:
 	var label := Label.new();label.add_theme_font_size_override("font_size",size);label.add_theme_color_override("font_color",Color("e7e5d6"));label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;return label
+
+func _purchase_options(bundle: Dictionary, student: Dictionary) -> void:
+	var offers := PersonalSkills.purchases(bundle,student.character_id)
+	if offers.is_empty():return
+	var row := HBoxContainer.new()
+	var picker := OptionButton.new()
+	for skill in offers:
+		var label := PersonalSkills.skill_name(skill)
+		picker.add_item("%s · %d 点" % [label if not label.is_empty() else "技能%d" % skill, offers[skill]],skill)
+	row.add_child(picker)
+	row.add_child(_button("学习技能",func():
+		var skill := picker.get_selected_id()
+		_confirm("return_purchase","用 %d 点为这名学生学习技能？学校现有 %d 点。" % [offers[skill],bundle.school.global_total_511c],
+			{"member_id":student.character_id,"skill":skill})))
+	assignments.add_child(row)

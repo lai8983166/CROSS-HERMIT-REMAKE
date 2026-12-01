@@ -6,6 +6,7 @@ var player := Player.new()
 var initial := {}
 var chapters := OptionButton.new()
 var origin := Label.new()
+var ending_button := Button.new()
 var scene_title := Label.new()
 var body := RichTextLabel.new()
 var controls := VBoxContainer.new()
@@ -24,6 +25,11 @@ func _ready() -> void:
 	bar.add_child(chapters)
 	_button(bar,"开始章节",_begin)
 	_button(bar,"读取原版存档",func():save_picker.popup_centered_ratio(0.75)).name = "import_school_save"
+	ending_button.text = "按存档重看结局"
+	ending_button.name = "read_saved_ending"
+	ending_button.disabled = true
+	ending_button.pressed.connect(_ending)
+	bar.add_child(ending_button)
 	column.add_child(origin)
 	column.add_child(scene_title)
 	body.custom_minimum_size = Vector2(600,200)
@@ -55,6 +61,7 @@ func _import_save(path: String) -> void:
 		origin.text = "无法读取此学校存档"
 		return
 	initial = data
+	ending_button.disabled = data.date not in [[15,4],[15,5]]
 	origin.text = "%s · %d月第%d周" % [path.get_file(),(int(data.date[0])-1)%12+1,data.date[1]]
 	_begin()
 
@@ -91,3 +98,12 @@ func _refresh() -> void:
 func _advance(choice: int) -> void:
 	player.advance(choice)
 	_refresh()
+
+func _ending() -> void:
+	if initial.get("date",[]) not in [[15,4],[15,5]]:
+		return
+	for index in chapters.item_count:
+		if chapters.get_item_metadata(index) == "097":
+			chapters.select(index)
+			_begin()
+			return

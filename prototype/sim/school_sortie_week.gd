@@ -52,7 +52,7 @@ const JUNE_STORIES := [Return.JUNE_TWO,["res://data/school_june_week3_story.json
 const STORIES := [[PATH,SHA],[WEEK3_PATH,WEEK3_SHA],[WEEK4_PATH,WEEK4_SHA],Return.WEEK_FIVE,Return.JUNE_ONE]
 
 
-static func story(start_week: int = 1, month: int = 5, grades: Dictionary={}, choices: Array=[]) -> Dictionary:
+static func story(start_week: int = 1, month: int = 5, grades: Dictionary={}, choices: Array=[], spending: Dictionary={}) -> Dictionary:
 	if [month,start_week]==[11,3]:
 		var data := _november_four()
 		if data.is_empty() or FileAccess.get_sha256(data.date_card.image)!=data.date_card.png_sha256:
@@ -61,7 +61,7 @@ static func story(start_week: int = 1, month: int = 5, grades: Dictionary={}, ch
 		return {"supported":true,"pre_week":scenes[0].pages+scenes[1].pages,
 			"pre_week_join_page":scenes[0].pages.size(),"date_card":data.date_card,
 			"week_start":scenes[2].pages,"school_entry":scenes[3].pages}
-	if YearLoop.has_departure(month,start_week):return YearLoop.story(month,start_week,grades,choices)
+	if YearLoop.has_departure(month,start_week):return YearLoop.story(month,start_week,grades,choices,spending)
 	var dated: Array = {5:STORIES,6:JUNE_STORIES,7:JULY_STORIES,8:AUGUST_STORIES,9:SEPTEMBER_STORIES,10:[OCTOBER_TWO]}.get(month,[])
 	if start_week<1 or start_week>dated.size():
 		return {"supported":false,"reason":"outside_sortie_story_week"}

@@ -8,7 +8,7 @@ const SortieSettlement := preload("res://sim/school_sortie_settlement.gd")
 const SortieWeek := preload("res://sim/school_sortie_week.gd")
 const JobEligibility := preload("res://sim/school_job_eligibility.gd")
 const PersonalSkills := preload("res://sim/school_personal_skills.gd")
-const PLAN_OPS := ["return_plan","return_job","return_skill","return_gear","return_mode","return_course","return_select","return_settle","return_depart"]
+const PLAN_OPS := ["return_plan","return_job","return_skill","return_purchase","return_gear","return_mode","return_course","return_select","return_settle","return_depart"]
 const STORY_PATH := "res://data/school_postbattle_story.json"
 const STORY_SHA := "7810a795b702e90cd439e3916e03ecaf824646c9f09db93c5ba6e1c7a5be1aaf"
 var bundle: Dictionary = {}
@@ -73,7 +73,7 @@ func _settle_replayed_sortie(facts: Dictionary) -> Dictionary:
 	if phase!="sortie_pending":return _failure("sortie_not_pending")
 	var settled := SortieSettlement.apply(bundle,planning["handoff"],facts,planning.get("opening_ledger",{}),_task_grades)
 	if not settled["supported"]: return settled
-	var story := SortieWeek.story(bundle["school"]["week"],bundle["school"]["month"],_task_grades)
+	var story := SortieWeek.story(bundle["school"]["week"],bundle["school"]["month"],_task_grades,[],bundle.get("personal_spending",{}))
 	if not story["supported"]: return story
 	if [bundle.school.month,bundle.school.week]==[9,5]:
 		var joined := SortieWeek.join_october_student(settled.after,313)
@@ -138,7 +138,7 @@ func execute(command: Dictionary) -> Dictionary:
 		if phase=="chapter310_choice":
 			if typeof(command.get("choice"))!=TYPE_INT or command.choice<0 or command.choice>=_choice_labels.size():return _failure("invalid_chapter310_choice")
 			_winter_choices.append(command.choice)
-			var branch := SortieWeek.story(bundle.school.week,bundle.school.month,_task_grades,_winter_choices)
+			var branch := SortieWeek.story(bundle.school.week,bundle.school.month,_task_grades,_winter_choices,bundle.get("personal_spending",{}))
 			if not branch.supported:return branch
 			_winter_story=branch
 			_choice_labels=branch.choice_labels
@@ -160,7 +160,7 @@ func execute(command: Dictionary) -> Dictionary:
 	if op=="course_story":
 		if phase!="course_result" or bundle.get("phase")!="courses_confirmed":
 			return _failure("course_not_confirmed")
-		var story := SortieWeek.story(bundle["school"]["week"],bundle["school"]["month"],_task_grades)
+		var story := SortieWeek.story(bundle["school"]["week"],bundle["school"]["month"],_task_grades,[],bundle.get("personal_spending",{}))
 		if not story["supported"]: return story
 		if [bundle.school.month,bundle.school.week]==[9,5]:
 			var joined := SortieWeek.join_october_student(bundle,313)
@@ -333,6 +333,7 @@ func _plan(command: Dictionary) -> Dictionary:
 	var result: Dictionary
 	match op:
 		"return_gear":result=preload("res://sim/school_january_gear.gd").equip(bundle,command.member_id,command.item,command.slot)
+		"return_purchase":result=PersonalSkills.purchase(bundle,command.member_id,command.skill)
 		"return_skill":result=PersonalSkills.equip(bundle,command.member_id,command.skill,command.slot)
 		"return_job":result=JobEligibility.change_job(bundle,command["member"],command["job"])
 		"return_mode":result=Courses.set_mode(bundle,command["group"],command["teaching"])

@@ -192,6 +192,13 @@ func _ready() -> void:
 	var narrative_bar := HBoxContainer.new()
 	column.add_child(narrative_bar)
 	narrative_bar.add_child(story_button)
+	var cycle_dialog := preload("res://ui/school_cycle_dialog.gd").new()
+	cycle_dialog.name = "CycleDialog"
+	add_child(cycle_dialog)
+	cycle_dialog.sortie_requested.connect(_open_native_sortie)
+	var cycle_button := _button("周目继承",func():cycle_dialog.popup_centered(Vector2i(760,420)))
+	cycle_button.name = "open_cycle"
+	narrative_bar.add_child(cycle_button)
 	var practice:=MenuButton.new()
 	practice.text="对战练习"
 	for map_id in [71,42,43]:practice.get_popup().add_item("MAP%d" % map_id,map_id)
@@ -309,6 +316,12 @@ func _ready() -> void:
 	add_child(combat_trial)
 	postbattle_panel=load("res://ui/school_postbattle_panel.gd").new();add_child(postbattle_panel)
 	postbattle_panel.command.connect(func(value):_act(value);refresh())
+	postbattle_panel.inherit_year_requested.connect(func():
+		var data := preload("res://sim/school_cycle_export.gd").from_year(model.read_postbattle(),model._postbattle._task_grades)
+		if cycle_dialog.cycle.load_school(data):
+			cycle_dialog.active_path = ""
+			cycle_dialog._refresh()
+			cycle_dialog.popup_centered(Vector2i(760,420)))
 	postbattle_panel.year_requested.connect(func():
 		if save_path==YearTrial.SAVE_PATH:restart_dialog.popup_centered(Vector2i(440,180))
 		else:_open_year(true))
