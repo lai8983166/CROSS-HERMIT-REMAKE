@@ -17,6 +17,7 @@ var options := []
 var lines := []
 var chain := []
 var events := []
+var media_cues := []
 var state := {}
 var cursor := 0
 var register := 0
@@ -36,6 +37,7 @@ static func source() -> Dictionary:
 
 
 func start(id: Variant, initial: Dictionary = {}) -> void:
+	media_cues.clear()
 	status = ""
 	error = ""
 	text = ""
@@ -128,6 +130,7 @@ func _effect(row: Array, op: int) -> void:
 
 
 func advance(choice: int = -1) -> void:
+	media_cues.clear()
 	if status in ["end","error"]:
 		return
 	if status == "menu":
@@ -198,7 +201,11 @@ func advance(choice: int = -1) -> void:
 				_effect(row,op)
 			19:
 				status = "end"
-			12,13,20,21,24,28,31,32,35,36,40,44,45,46,48,50,56,63,64,65,67,69,74:
+			63,65:
+				media_cues.append([op,int(row[2])])
+			64:
+				media_cues.append([op])
+			12,13,20,21,24,28,31,32,35,36,40,44,45,46,48,50,56,67,69,74:
 				# Visual timing, audio, and sprite commands do not change the dialogue path.
 				pass
 			_:

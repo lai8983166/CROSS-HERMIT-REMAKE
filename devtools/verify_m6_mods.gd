@@ -32,6 +32,8 @@ func run() -> void:
 	titles[0] = "second"
 	write(root_path + "/b/data/" + Mods.TITLES,titles)
 	var walk := {"blocked_terrain":[3],"blocked_variant":[],"blocked_objects":"nonzero"}
+	check(Mods._valid(Mods.WALK,{"blocked_terrain":[],"blocked_variant":[],"blocked_objects":[]}),"empty block list")
+	check(not Mods._valid(Mods.WALK,{"blocked_terrain":[1.5],"blocked_variant":[],"blocked_objects":{}}),"reject malformed rules")
 	write(root_path + "/a/data/" + Mods.WALK,walk)
 	check(Mods.reload_packages(root_path) == "", "valid packages")
 	check(Personal.skill_name(1) == "second", "priority in school")

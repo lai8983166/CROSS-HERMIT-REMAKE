@@ -22,9 +22,18 @@ var skip_dialog: ConfirmationDialog
 var _textures: Dictionary = {}
 var _command_prefix := "story"
 var _art_root := ART
+var _audio := preload("res://ui/chapter_audio.gd").new()
+var _audio_chapter := -1
+var _audio_offset := -1
 
 
 func _ready() -> void:
+	add_child(_audio)
+	visibility_changed.connect(func():
+		if not is_visible_in_tree():
+			_audio.stop_all()
+			_audio_chapter = -1
+			_audio_offset = -1)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	background = _image()
@@ -137,6 +146,38 @@ func show_page(page: Dictionary, cursor: int, total: int, catalog: Dictionary, s
 	next_button.text = options.get("ending_text","结束本周剧情  →") if cursor == total-1 else "下一页  →"
 	progress.text = "%d / %d　 ·　Enter / Space 下一页，← 上一页" % [cursor+1,total]
 	status.text = save_status
+	var audio_status := _play_page(page,catalog)
+	if not audio_status.is_empty(): status.text = audio_status
+
+
+func _play_page(page: Dictionary, catalog: Dictionary) -> String:
+	var chapter := int(page.chapter)
+	var end := int(page.source_offset)
+	if _audio_chapter == chapter and _audio_offset == end: return ""
+	var previous := -1
+	for scene in catalog.scenes:
+		if scene.chapter != chapter: continue
+		for entry in scene.pages:
+			if entry.source_offset == end: break
+			previous = int(entry.source_offset)
+		break
+	var seek := chapter != _audio_chapter or previous != _audio_offset
+	var cues := []
+	var earlier_music := []
+	var script_data: Dictionary = preload("res://sim/school_ybc_player.gd").source().get("chapters",{}).get("%03d" % chapter,{})
+	for row in script_data.get("rows",[]):
+		if row[0] > end: break
+		var op := int(row[1])
+		if op not in [63,64,65]: continue
+		var cue := [op] if op == 64 else [op,int(row[2])]
+		if row[0] > previous: cues.append(cue)
+		elif op != 65: earlier_music = cue
+	if seek:
+		_audio.stop_all()
+		if not earlier_music.is_empty(): cues.push_front(earlier_music)
+	_audio_chapter = chapter
+	_audio_offset = end
+	return _audio.apply_page(cues)
 
 
 func _texture(filename: String) -> Texture2D:

@@ -18,8 +18,9 @@ static func _valid(name: String, data: Variant) -> bool:
 	if name == TITLES:
 		return data is Array and data.size() == 84 and data.all(func(v): return v is String)
 	if not data is Dictionary: return false
+	var objects: Variant = data.get("blocked_objects")
 	return _valid_ids(data.get("blocked_terrain")) and _valid_ids(data.get("blocked_variant")) and (
-		data.get("blocked_objects") == "nonzero" or _valid_ids(data.get("blocked_objects")))
+		(objects is String and objects == "nonzero") or _valid_ids(objects))
 
 static func reload_packages(root: String = ROOT) -> String:
 	var files := {}

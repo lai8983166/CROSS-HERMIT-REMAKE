@@ -4,6 +4,12 @@ const Player := preload("res://sim/school_ybc_player.gd")
 const Save := preload("res://sim/school_ybc_save.gd")
 var player := Player.new()
 var initial := {}
+var audio := preload("res://ui/chapter_audio.gd").new()
+var media_status := Label.new()
+var opening := preload("res://ui/original_opening.gd").new()
+var movie := VideoStreamPlayer.new()
+var screening := AcceptDialog.new()
+var movie_picker := FileDialog.new()
 var chapters := OptionButton.new()
 var origin := Label.new()
 var ending_button := Button.new()
@@ -13,6 +19,11 @@ var controls := VBoxContainer.new()
 var save_picker := FileDialog.new()
 
 func _ready() -> void:
+	add_child(audio)
+	visibility_changed.connect(func():
+		if not visible:
+			audio.stop_all()
+			screening.hide())
 	title = "剧情章节"
 	ok_button_text = "返回学校"
 	var column := VBoxContainer.new()
@@ -30,8 +41,19 @@ func _ready() -> void:
 	ending_button.disabled = true
 	ending_button.pressed.connect(_ending)
 	bar.add_child(ending_button)
+	var film_bar := HBoxContainer.new()
+	column.add_child(film_bar)
+	var full_op := audio.data_root.path_join("MOVIE/OPENING.OGV")
+	if FileAccess.file_exists(full_op):
+		_button(film_bar,"播放片头影片",_show_movie.bind(full_op))
+	var full_ed := audio.data_root.path_join("MOVIE/ENDING.OGV")
+	if FileAccess.file_exists(full_ed):
+		_button(film_bar,"播放片尾影片",_show_movie.bind(full_ed))
+	_button(film_bar,"播放原版片头首镜",_opening).name = "opening_preview"
+	_button(film_bar,"打开过场影片…",func():movie_picker.popup_centered_ratio(0.7))
 	column.add_child(origin)
 	column.add_child(scene_title)
+	column.add_child(media_status)
 	body.custom_minimum_size = Vector2(600,200)
 	body.fit_content = false
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -43,6 +65,55 @@ func _ready() -> void:
 	save_picker.add_filter("*.sav, *.SAV","原版学校存档")
 	save_picker.file_selected.connect(_import_save)
 	add_child(save_picker)
+	movie_picker.access = FileDialog.ACCESS_FILESYSTEM
+	movie_picker.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	movie_picker.add_filter("*.ogv", "Ogg Theora 影片")
+	movie_picker.file_selected.connect(_show_movie)
+	add_child(movie_picker)
+	screening.title = "过场影片"
+	screening.ok_button_text = "返回章节"
+	add_child(screening)
+	screening.add_child(opening)
+	screening.add_child(movie)
+	movie.expand = true
+	movie.finished.connect(screening.hide)
+	opening.finished.connect(screening.hide)
+	screening.visibility_changed.connect(func():
+		if not screening.visible:
+			opening.stop()
+			movie.stop()
+			movie.stream = null
+			audio.music.stream_paused = false)
+
+
+func _opening() -> void:
+	audio.voice.stop()
+	movie.hide()
+	opening.show()
+	if not opening.start(audio.data_root):
+		media_status.text = "缺少片头素材或配乐"
+		media_status.show()
+		return
+	audio.music.stream_paused = true
+	screening.title = "原版片头 · 首镜"
+	screening.popup_centered(Vector2i(720,560))
+
+
+func _show_movie(path: String) -> void:
+	audio.voice.stop()
+	audio.music.stream_paused = true
+	opening.hide()
+	var clip := VideoStreamTheora.new()
+	clip.file = path
+	movie.stream = clip
+	movie.show()
+	screening.title = path.get_file()
+	screening.popup_centered(Vector2i(720,560))
+	movie.play()
+	if not movie.is_playing():
+		screening.hide()
+		media_status.text = "无法播放 " + path.get_file()
+		media_status.show()
 
 
 func _button(parent: Control, label: String, action: Callable) -> Button:
@@ -69,11 +140,15 @@ func _import_save(path: String) -> void:
 func _begin() -> void:
 	if chapters.selected < 0:
 		return
+	audio.stop_all()
 	player.start(chapters.get_selected_metadata(),initial)
 	_refresh()
 
 
 func _refresh() -> void:
+	media_status.text = audio.apply_page(player.media_cues)
+	media_status.visible = not media_status.text.is_empty()
+	if player.status in ["end", "error"]: audio.stop_all()
 	for child in controls.get_children():
 		controls.remove_child(child)
 		child.queue_free()

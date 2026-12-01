@@ -7,10 +7,14 @@ var output := FileDialog.new()
 var subtitle := Label.new()
 var body := RichTextLabel.new()
 var actions := HBoxContainer.new()
+var audio := preload("res://ui/chapter_audio.gd").new()
 var active_path := ""
 var active_sha := ""
 
 func _ready() -> void:
+	add_child(audio)
+	visibility_changed.connect(func():
+		if not visible: audio.stop_all())
 	title = "周目继承"
 	ok_button_text = "返回学校"
 	var column := VBoxContainer.new()
@@ -57,6 +61,8 @@ func _refresh() -> void:
 	var month := cycle.raw.decode_s16(0x1a6)
 	var week := cycle.raw.decode_s16(0x1a8)
 	subtitle.text = "第%d周目　%d月第%d周" % [cycle.raw.decode_s16(0x1a4),(month-1)%12+1,week]
+	if cycle.phase not in ["opening","entry"]:
+		audio.stop_all()
 	match cycle.phase:
 		"final_school":
 			body.text = "本学年的学校安排已就绪。"
@@ -67,6 +73,8 @@ func _refresh() -> void:
 				else:
 					body.text = "无法提交当前班级安排")
 		"opening","entry":
+			var missing := audio.apply_page(cycle.player.media_cues)
+			if not missing.is_empty(): subtitle.text += "　" + missing
 			body.text = cycle.player.speaker + "\n\n" + cycle.player.text.replace(String.chr(92)+"n","\n")
 			_button(actions,"下一页",func():cycle.advance();_refresh()).grab_focus()
 		"workroom":
