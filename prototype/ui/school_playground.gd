@@ -151,6 +151,11 @@ func _ready() -> void:
 		button.custom_minimum_size = Vector2(115,38)
 		toolbar.add_child(button)
 		tab_buttons[key] = button
+	var library := preload("res://ui/school_ybc_library.gd").new()
+	library.name = "ChapterLibrary"
+	add_child(library)
+	var story_button := _button("剧情章节",func():library.popup_centered(Vector2i(760,420)))
+	story_button.name = "open_chapter_library"
 	var year_button := _button("学年试玩",func():_open_year(true))
 	year_button.name="school_year_trial"
 	toolbar.add_child(year_button)
@@ -183,6 +188,10 @@ func _ready() -> void:
 	native_file.file_selected.connect(_open_native_sortie)
 	toolbar.add_child(_button("战斗教学",func():
 		if sortie_trial.open_tutorial():panel.hide()))
+	# Keep the existing school toolbar within its original width.
+	var narrative_bar := HBoxContainer.new()
+	column.add_child(narrative_bar)
+	narrative_bar.add_child(story_button)
 	var practice:=MenuButton.new()
 	practice.text="对战练习"
 	for map_id in [71,42,43]:practice.get_popup().add_item("MAP%d" % map_id,map_id)

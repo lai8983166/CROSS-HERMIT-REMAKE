@@ -34,11 +34,7 @@ static func decode_january(raw: PackedByteArray) -> Dictionary:
 
 
 static func _decode_mission(raw: PackedByteArray, date: Array, mission: int, scene: Dictionary) -> Dictionary:
-	if raw.size()!=0x306d4 or raw.decode_u16(0)!=7 or raw.decode_u32(4)>0x10002:return {}
-	var checksum := 0
-	for i in range(raw.size()):
-		if i<44 or i>=48:checksum+=raw[i] if raw[i]<128 else raw[i]-256
-	if checksum!=raw.decode_s32(44):return {}
+	if not preload("res://sim/school_ybc_save.gd").valid_header(raw):return {}
 	if [raw.decode_s16(0x1a6),raw.decode_s16(0x1a8)]!=date or raw.decode_s16(0x7aab16-BASE)!=mission:return {}
 	if raw.decode_s16(0x7a55fa-BASE)!=1 or raw[0x7a55fc-BASE+mission]!=1 or raw.decode_s16(0x7aab0a-BASE)==0:return {}
 	var ledger_count := raw.decode_s16(0x7a5b62-BASE)
@@ -118,13 +114,7 @@ static func _decode_mission(raw: PackedByteArray, date: Array, mission: int, sce
 			"rounds":[round_data]}}
 
 static func _roster(raw: PackedByteArray, offset: int, count: int, capacity: int, first: int, last: int) -> Array:
-	var ids := []
-	if count<1 or count>capacity:return []
-	for i in range(count):
-		var id := raw.decode_s16(offset+2*i)
-		if id<first or id>last or id in ids:return []
-		ids.append(id)
-	return ids
+	return preload("res://sim/school_ybc_save.gd").roster(raw,offset,count,capacity,first,last)
 
 
 static func score(handoff: Dictionary, facts: Dictionary) -> Dictionary:
