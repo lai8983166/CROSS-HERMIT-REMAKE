@@ -166,3 +166,18 @@ SAVE=.venv-audit/native-worker/m3-new-baseline/school-12-1.sav
 godot --headless --path prototype --script ../devtools/verify_native_chapter309.gd -- "<absolute path to school-12-1.sav>" "<absolute path to analysis/m4-chapter309-map31-inputs.json>" "<absolute output directory>"
 python -B devtools/compare_native_chapter309.py "$SAVE" analysis/m4-chapter309-paired.json.gz
 ```
+
+### M4 Chapter310 四条剧情路线（2026-12-01）
+
+十二月第 3 周的 CH003 进入 Chapter310，下一周由 CH001 进入 Chapter079。用原版 34 人学校档 school-12-3.sav（SHA-256 9de62e1610e6b14ccaaf89385945fe7c9af32decd4f130bfe118be87ddb4c8cc）读取实际名单和可用位，再以 Godot 学年剧情入口逐个选择。独立检查器按原始 YBC 的条件比较和跳转执行至 END，对照每条台词的索引、繁中文字、菜单顺序及事件操作数。
+
+| 依次选择（从 1 计数） | Chapter310 台词条数 | 入队请求 |
+| --- | ---: | --- |
+| 1 | 118 | 无 |
+| 2 → 1 | 114 | 23 |
+| 2 → 2 | 114 | 24 |
+| 2 → 3 | 114 | 22 |
+
+三名候选人均已在队，四支执行后名单及本章旗标保持原值。Chapter079 的台词也逐条吻合，事件将 0x7a55f6、0x7e11a0 设为 16、1，并切到背景 14。此处验证的是 Godot 剧情和原始脚本行为；原版客体内从冒险 32 战果到返校的实机采样仍待完成。
+
+复核时运行 devtools/verify_chapter310.py，依次传入 Godot 可执行文件与原版十二月第 3 周学校档的路径。临时对照数据在 F 盘的 native-worker 内生成，退出时清理。
