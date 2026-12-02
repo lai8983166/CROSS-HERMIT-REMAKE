@@ -71,7 +71,7 @@ class Game:
         finally:
             self.u.mouse_event(16 if right else 4,0,0,0,0)
 
-    def enter(self):
+    def enter(self, wait_for_active=True):
         wait_for(lambda: self.foreground() and self.selector() == 0, 55)
         time.sleep(2)
         for old, new, points in ((0,1,[(502,378)]),(1,13,[(313,539)]),(13,9,[(283,196),(400,640)]),
@@ -93,6 +93,8 @@ class Game:
                 self.ctrl = task+0x190
                 return True
         wait_for(ready, 25)
+        if not wait_for_active:
+            return
         def active():
             a = self.clock()
             time.sleep(.14)
@@ -198,7 +200,7 @@ def sample_goal_clock(game):
     raise TimeoutError(f"Marker did not complete: {rows[-3:]}")
 
 
-def observe(stage, run, early_redirect, goal_clock=False):
+def observe(stage, run, early_redirect, goal_clock=False, field_probe=None, wait_for_active=True):
     sys.path[:0] = [str(stage),str(ROOT/"project")]
     from devtools.native_input_isolation import require_qualified_guest
     from capture_player_april import installation
@@ -227,7 +229,11 @@ def observe(stage, run, early_redirect, goal_clock=False):
         with file.open("rb") as src: shutil.copyfileobj(src,f)
     try:
         proc = subprocess.Popen([exe],cwd=source)
-        game.enter()
+        game.enter(wait_for_active)
+        if field_probe is not None:
+            report["rally"] = field_probe(game)
+            report["completed"] = True
+            return
         snap("idle-start")
         mark = game.clock()
         wait_for(lambda:game.clock() >= mark+55, 6)
