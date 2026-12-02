@@ -28,6 +28,7 @@ var selecting := false
 var drag_start := Vector2.ZERO
 var drag_end := Vector2.ZERO
 var held_buttons := 0
+var skill_button_held := false
 var edge_ticks := 0.0
 var selected_slots := {}
 var skill_modes := {}
@@ -67,6 +68,7 @@ func _ready() -> void:
 func cancel_pointer_gesture() -> void:
 	selecting = false
 	held_buttons = 0
+	skill_button_held = false
 	edge_ticks = 0
 	pointer = Vector2(-1,-1)
 	queue_redraw()
@@ -136,7 +138,11 @@ func _mount_field(next: Combat) -> bool:
 	var card := _sheets("TACTICS/TACTSTART/TACTSTART%02d.BIN" % next.scene_id,[0])
 	if sheets.is_empty() or card.is_empty() or not _load_mission(next): return false
 	if session != next and session.ready: session.close()
+	if session is Sortie and session.personal_skill_released.is_connected(_on_skill_released):
+		session.personal_skill_released.disconnect(_on_skill_released)
 	session = next
+	if session is Sortie:
+		session.personal_skill_released.connect(_on_skill_released)
 	common = sheets
 	notice = card[0]
 	field.session = next
@@ -149,6 +155,7 @@ func _mount_field(next: Combat) -> bool:
 	field.miniature = null
 	field.reveal()
 	held_buttons = 0
+	skill_button_held = false
 	selecting = false
 	event_page = -1
 	ending_index = 0
@@ -279,15 +286,21 @@ func _finish_selection(additive: bool) -> void:
 		_select_members(hits)
 
 
+func _on_skill_released(id: int, _skill: int) -> void:
+	skill_modes.erase(id)
+	if command_member==id:
+		_sync_range()
+		queue_redraw()
+
+
 func _sync_range() -> void:
 	field.show_selection=command_member>=0 and stage in ["active","verdict","consuming"]
 	field.skill_reach=-1
 	if field.show_selection and skill_modes.get(command_member,false):
 		var member:=session.find_unit(command_member)
 		var skill := _selected_skill(member)
-		if skill>0 and skill!=20 and _spell_rows().has(str(skill)):
-			var row:=String(_spell_rows()[str(skill)]).hex_decode()
-			field.skill_reach=mini(32,row[18]+int(member.input.attributes[2]*row[19]/100))
+		if skill>0 and session is Sortie:
+			field.skill_reach = session.skill_reach(command_member,skill)
 	field.queue_redraw()
 
 
@@ -440,7 +453,9 @@ func _gui_input(event: InputEvent) -> void:
 	# in-window motion. Its button mask describes the buttons still held.
 	if event is InputEventMouseMotion:
 		held_buttons &= event.button_mask
-		if (held_buttons & MOUSE_BUTTON_MASK_LEFT) == 0: selecting = false
+		if (held_buttons & MOUSE_BUTTON_MASK_LEFT) == 0:
+			selecting = false
+			skill_button_held = false
 	if event is InputEventMouse:
 		pointer=logical_point(event.position)
 		queue_redraw()
@@ -470,6 +485,13 @@ func _gui_input(event: InputEvent) -> void:
 		if event.pressed: held_buttons |= mask
 		else: held_buttons &= ~mask
 	if not event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT and skill_button_held:
+			skill_button_held = false
+			if stage=="active" and (ATTACK_MODE.has_point(pointer) or _slot_at(pointer)>=0):
+				_click_commands(pointer)
+			accept_event()
+			queue_redraw()
+			return
 		if event.button_index == MOUSE_BUTTON_LEFT and selecting:
 			drag_end = pointer.clamp(BATTLEFIELD.position,BATTLEFIELD.end-Vector2.ONE)
 			if stage == "active" and CANVAS.has_point(pointer): _finish_selection(event.ctrl_pressed)
@@ -490,6 +512,14 @@ func _gui_input(event: InputEvent) -> void:
 					drag_start = pointer
 					drag_end = pointer
 					selecting = true
+				elif session is Sortie and selected_members.size()==1 and (ATTACK_MODE.has_point(pointer) or _slot_at(pointer)>=0):
+					skill_button_held = true
+					var slot := _slot_at(pointer)
+					var skills: Array = session.find_unit(command_member).get("input",{}).get("equipped_skills",[])
+					if event.double_click and slot>=0 and slot<skills.size() and skills[slot]>0:
+						selected_slots[command_member]=slot
+						skill_modes[command_member]=true
+						_sync_range()
 				else: _click_commands(pointer)
 			"retreat":
 				if Rect2(517,376,102,28).has_point(pointer):
@@ -526,8 +556,11 @@ func _issue_order() -> void:
 	if selected_members.size()==1 and skill_modes.get(command_member,false):
 		var member := session.find_unit(command_member)
 		var skill := _selected_skill(member)
-		if skill in [2,11,20,75]: session.cast_aimed_skill(command_member,target.get("instance_id",-1),skill)
-		else: session.cast_field_spell(command_member,cell,skill)
+		if not session is Sortie or not session.can_cast_spell(command_member,skill): return
+		if Sortie.skill_targets_unit(skill):
+			session.cast_aimed_skill(command_member,target.get("instance_id",-1),skill)
+		else:
+			session.cast_field_spell(command_member,cell,skill)
 		return
 	for id in selected_members:
 		if not target.is_empty() and session._admitted(session.find_unit(id),target):

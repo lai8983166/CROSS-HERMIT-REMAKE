@@ -62,6 +62,7 @@ func run() -> void:
 	advance(140)
 	check(view.session.find_unit(3).get("barrier_until",0)>view.session.elapsed,"Barrier release")
 	click(Vector2(518,626))
+	click(Vector2(431,626))
 	click(view.field_point(cells[0]),MOUSE_BUTTON_RIGHT)
 	check(view.session.field_spell.get("skill")==59,"Lightning command")
 	click(Vector2(26,172))
@@ -69,11 +70,13 @@ func run() -> void:
 	click(Vector2(518,626))
 	click(Vector2(431,626))
 	click(view.field_point(cells[2]),MOUSE_BUTTON_RIGHT)
-	check(view.session.healing_spell.get("skill")==31 and view.session.find_unit(9).limits.mp==32,"Heal command and MP")
+	check(view.session.healing_spell.get("skill")==31 and view.session.find_unit(9).limits.mp==62,"Heal starts before release payment")
 	advance(202)
+	var restore_mp: int = view.session.find_unit(9).limits.mp
 	click(Vector2(480,626))
+	click(Vector2(431,626))
 	click(view.field_point(cells[2]),MOUSE_BUTTON_RIGHT)
-	check(view.session.healing_spell.get("skill")==29 and view.session.find_unit(9).limits.mp<12,"Restore command and MP")
+	check(view.session.healing_spell.get("skill")==29 and view.session.find_unit(9).limits.mp==restore_mp,"Restore starts before release payment")
 	advance(164)
 	var trace:=view.session.battle_trace()
 	var fresh:=Battle.Sortie.new()
@@ -98,6 +101,7 @@ func run() -> void:
 	patient.limits.mp=62
 	view.session.poisoned_statues[9]={"caster":4,"expiry":view.session.elapsed+600,"next":view.session.elapsed+400,"damage":1}
 	click(Vector2(26,172))
+	click(Vector2(431,626))
 	click(view.field_point(patient.cell),MOUSE_BUTTON_RIGHT)
 	advance(148)
 	check(patient.limits.hp>=16 and not view.session.poisoned_statues.has(9),"Restore HP and poison removal at impact")

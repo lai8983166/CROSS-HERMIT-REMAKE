@@ -8,7 +8,7 @@ var origin_path := ""
 var state := {}
 var rounds: Array = []
 var save_path := ""
-const CURRENT_VERSION := 91
+const CURRENT_VERSION := 92
 var save_version := CURRENT_VERSION
 var weapon_subtypes := {}
 
@@ -38,6 +38,7 @@ func departure() -> Dictionary:
 	if save_version>=90 and Sortie.Map44Move.Regions.GRAPHS.has(handoff.get("prepared",{}).get("adventure_id",0)):
 		handoff["native_ground_orders"]=true
 		if save_version>=91:handoff["native_student_strategy"]=true
+		if save_version>=92:handoff["native_equipped_skills"]=true
 	if save_version>=87 and handoff.get("date")==[4,1]:
 		handoff["map01_patrol"]=true
 		handoff["record_result_times"]=true
@@ -197,14 +198,22 @@ static func _state_hash(value: Dictionary) -> String:
 
 static func _valid_departure_trace(value:Variant,h:Dictionary) -> bool:
 	var shared:bool=h.get("native_student_strategy",false)
-	if not _valid_trace(value,h.get("native_movement_version",0)>=43,h.get("map01_patrol",false),h.get("map01_student_ai",false) or shared,shared):return false
+	var equipped:bool=h.get("native_equipped_skills",false)
+	if not _valid_trace(value,h.get("native_movement_version",0)>=43,h.get("map01_patrol",false),h.get("map01_student_ai",false) or shared,shared,equipped):return false
 	if shared:
 		var team:Array=h.prepared.rounds[0].student_ids
 		for row in value.commands:
 			if row[1]==18 and int(row[2]) not in team:return false
+			if equipped and Sortie.TRACE_SKILLS.has(int(row[1])):
+				var skill:int=Sortie.TRACE_SKILLS[int(row[1])]
+				var owner:=int(row[2])
+				if owner not in team or not h.participants.any(func(member):return member.character_id==owner and skill in member.equipped_skills):return false
+				if not Sortie.skill_targets_unit(skill):
+					var dimensions:Vector2i=Sortie.Map44Move.Regions.GRAPHS[h.prepared.adventure_id][0]
+					if not Rect2i(Vector2i.ZERO,dimensions).has_point(Vector2i(int(row[3]),int(row[4]))):return false
 	return true
 
-static func _valid_trace(value: Variant, second_clock:=false, first_mission:=false, student_ai:=false, shared_strategy:=false) -> bool:
+static func _valid_trace(value: Variant, second_clock:=false, first_mission:=false, student_ai:=false, shared_strategy:=false, equipped_skills:=false) -> bool:
 	if not value is Dictionary or value.size()!=4 or value.get("version")!=1 or value.get("overflow")!=false:return false
 	if not value.get("commands") is Array or value.commands.size()>Record.MAX_COMMANDS:return false
 	if not _integer(value.get("ticks"),0,Record.MAX_SORTIE_TICKS):return false
@@ -218,8 +227,8 @@ static func _valid_trace(value: Variant, second_clock:=false, first_mission:=fal
 		if student_ai and _integer(row[1],18,18):
 			if row.size()!=4 or not _integer(row[2],1,33) or not _integer(row[3],0,3):return false
 			continue
-		if first_mission and _integer(row[1],17,17):
-			if row.size()!=5 or not _integer(row[2],1,33) or not _integer(row[3],0,63) or not _integer(row[4],0,95):return false
+		if (first_mission or equipped_skills) and _integer(row[1],17,17):
+			if row.size()!=5 or not _integer(row[2],1,33) or not _integer(row[3],0,95 if equipped_skills else 63) or not _integer(row[4],0,143 if equipped_skills else 95):return false
 			continue
 		if not _integer(row[1],1,11):return false
 		var sizes := [0,3,2,5,4,3,2,5,5,5,4,4]

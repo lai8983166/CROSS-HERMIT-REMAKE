@@ -1,5 +1,7 @@
 extends "res://sim/school_combat_session.gd"
 ## Source scenes and predicates on the existing explicit remake combat scheduler.
+signal personal_skill_released(id:int, skill:int)
+
 const Native := preload("res://sim/school_native_departure.gd")
 const OneBattle := preload("res://sim/school_one_battle.gd")
 const EARLY_CATALOGS := {1:"res://assets/school_one/catalog.json",2:"res://assets/school_two/catalog.json",3:"res://assets/school_three/catalog.json"}
@@ -107,6 +109,13 @@ var result_loot_time := -1
 var result_growth_time := -1
 const StudentStrategy := preload("res://sim/school_student_strategy.gd")
 var student_orders: StudentStrategy
+# Native equipment records and MAPCOM ranges authenticated for these handlers.
+const PERSONAL_SKILLS := [11,20,29,31,57,59]
+# Global skill row 29 at 6C35F0. Its 611538 animation selects the same poses as 31.
+const RESTORE_ROW := "1d000600050201011900780000005a000000050c0000010504030000000000000500050005000500000000000000000000000000000000000721000001000000803e000088130000"
+const AIMED_SKILLS := [2,11,20,75]
+const TRACE_SKILLS := {7:59,8:57,9:31,10:11,11:20,12:75,13:55,14:48,15:2,17:29}
+var shared_skills := false
 var one_mission: OneBattle
 var eleven_mission: ElevenBattle
 var two_mission: TwoBattle
@@ -141,6 +150,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	if not january and not early and not october and not eleven and winter==0 and handoff.get("date") not in [[5,1],[5,2],[5,3],[5,4],[5,5],[6,1],[6,2],[6,3],[6,4],[6,5],[7,1],[7,2],[7,3],[7,4],[7,5],[8,2],[8,3],[8,4],[8,5],[9,3],[9,4],[11,3],[12,1]]: return false
 	var thirty_one: bool=handoff.date==[12,1]
 	var native_december := thirty_one and str(handoff.get("native_sha256","")).length()==64
+	var personal_orders:bool=handoff.get("native_equipped_skills",false) and (early or native_december or native_january)
 	var forty_one: bool=handoff.date==[11,3]
 	var twenty_four: bool=handoff["date"]==[9,4]
 	var twenty_two: bool=handoff["date"]==[9,3]
@@ -287,6 +297,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	if mask.size()!=121:return false
 	close()
 	january_active=january
+	shared_skills=personal_orders
 	if native_january and handoff.get("native_movement_version",1)>=3:
 		map44_movement=Map44Move.new()
 		player_ground_orders=map44_movement
@@ -302,13 +313,13 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 		one_mission=OneBattle.new()
 		one_mission.patrols=handoff.get("map01_patrol",false)
 		one_mission.student_ai=one_mission.patrols and handoff.get("map01_student_ai",false)
-		if one_mission.patrols:next_catalog.spells.rows["29"]=OneBattle.RESTORE_ROW
 		if one_mission.patrols and not January.load_movement():return false
 		if one_mission.patrols and handoff.get("map01_ground_orders",false):
 			if not shared_orders:
 				player_ground_orders=Map44Move.new(86)
 				if not player_ground_orders.regions.load_map01():return false
 			for student in candidates:student.facing="S"
+	if shared_skills or (one_mission and one_mission.patrols):next_catalog.spells.rows["29"]=RESTORE_ROW
 	var first_ai:bool=one_mission!=null and one_mission.student_ai
 	var native_ai:bool=handoff.get("native_student_strategy",false) and (early_id!=1 or first_ai)
 	if first_ai or native_ai or not handoff.has("native_sha256"):
@@ -962,7 +973,9 @@ func _update_summoning() -> void:
 			dungeon.advance_lower_floor(self)
 			if january_deep!=null:january_deep.advance(self)
 			return
-		if scene_id in [2,3,6]:return
+		if scene_id in [2,3,6]:
+			if shared_skills and (not aimed_skills.is_empty() or not poisoned_statues.is_empty()):_update_aimed_skills()
+			return
 		if scene_id==18:return
 		if scene_id==21:
 			siege.advance(self)
@@ -1062,21 +1075,42 @@ func _update_inactive_recovery(unit: Dictionary) -> void:
 		unit.source_state=2
 
 
+static func skill_targets_unit(skill:int) -> bool:
+	return skill in AIMED_SKILLS
+
+func _field_range_mask(skill:int) -> bool:
+	return (shared_skills and skill in PERSONAL_SKILLS) or (one_mission!=null and one_mission.patrols) or (scene_id>=48 and _uses_projected_movement() and skill in [31,57,59])
+
+func skill_reach(id:int,skill:int) -> int:
+	var unit:=find_unit(id)
+	var rows:Dictionary=catalog.get("spells",{}).get("rows",{})
+	if not unit.get("input",{}).get("equipped_skills",[]).has(skill) or not rows.has(str(skill)):return -1
+	var row:=String(rows[str(skill)]).hex_decode()
+	if skill in [2,20]:return unit.combat.attack_range
+	if not skill_targets_unit(skill) and not _field_range_mask(skill):return row[18]
+	return mini(32,row[18]+int(unit.input.attributes[1 if skill==11 else 2]*row[19]/100))
+
 func can_cast_spell(id: int, skill: int) -> bool:
 	if not ready or (not january_active and scene_id not in [1,2,3,4,6,9,10,11,13,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45]) or _ending_phase!="active":return false
 	var unit := find_unit(id)
+	if not unit.get("controllable",false) or not unit.get("input",{}).get("equipped_skills",[]).has(skill) or not catalog.get("spells",{}).get("rows",{}).has(str(skill)):return false
+	var shared:bool=shared_skills and skill in PERSONAL_SKILLS
+	if shared:
+		if id not in _participant_ids or unit.side!=0 or unit.source_state!=1 or unit.get("summon_phase","")!="":return false
+		var pose:=str(31 if skill==29 else skill)+"_cast"
+		if not catalog.skins[unit.skin_key].actions.has(pose):return false
 	var first_mission: bool = one_mission!=null and one_mission.patrols
-	var personal:bool=january_active or scene_id in Winter.DATES or scene_id in [31,41]
+	var personal:bool=shared or january_active or scene_id in Winter.DATES or scene_id in [31,41]
 	if (personal or first_mission) and unit.get("summon_phase","")!="":return false
-	if skill in [2,11,20,75]:
-		if (skill in [2,75] and not january_active) or (not (first_mission and skill==20) and not january_active and scene_id not in [15,16,22,24,29,31,32,33,35,41,44,45]) or aimed_skills.has(id):return false
+	if skill_targets_unit(skill):
+		if (skill in [2,75] and not january_active) or (not shared and not (first_mission and skill==20) and not january_active and scene_id not in [15,16,22,24,29,31,32,33,35,41,44,45]) or aimed_skills.has(id):return false
 	elif skill in [29,31,48]:
-		if skill==29 and not first_mission:return false
+		if skill==29 and not shared and not first_mission:return false
 		if skill==48 and not january_active:return false
-		if (not first_mission and not january_active and scene_id not in [15,16,21,22,24,29,31,32,33,35,41,44,45]) or (not personal and not healing_spell.is_empty()):return false
+		if (not shared and not first_mission and not january_active and scene_id not in [15,16,21,22,24,29,31,32,33,35,41,44,45]) or (not personal and not healing_spell.is_empty()):return false
 	elif (skill==55 and not january_active) or skill not in [55,57,59] or (not personal and not field_spell.is_empty()):return false
 	var row := String(catalog["spells"]["rows"][str(skill)]).hex_decode()
-	return unit.get("controllable",false) and not _inactive_student(unit) and unit["limits"]["hp"]>0 and unit["limits"]["mp"]>=row.decode_u16(8) and unit.get("input",{}).get("equipped_skills",[]).has(skill)
+	return not _inactive_student(unit) and unit.limits.hp>0 and unit.limits.mp>=row.decode_u16(8)
 
 
 func _advance_twenty() -> void:
@@ -1123,22 +1157,22 @@ func _walk_patrol(u: Dictionary, goal: Vector2i, mask: PackedByteArray) -> void:
 
 func cast_field_spell(id: int, cell: Vector2i, skill: int) -> bool:
 	if not can_cast_spell(id,skill) or not inside(cell):return false
-	if skill in [2,11,20,75]:return cast_aimed_skill(id,at_cell(cell).get("instance_id",-1),skill)
+	if skill_targets_unit(skill):return cast_aimed_skill(id,at_cell(cell).get("instance_id",-1),skill)
 	var unit := find_unit(id)
 	var row := String(catalog["spells"]["rows"][str(skill)]).hex_decode()
-	if (one_mission and one_mission.patrols) or (scene_id>=48 and _uses_projected_movement() and skill in [31,57,59]):
+	if _field_range_mask(skill):
 		# The field-target branch of 47BED0 calls 4DDC60 and the 43C1D0 range mask.
-		var reach:=mini(32,row[18]+int(unit.input.attributes[2]*row[19]/100))
+		var reach:=skill_reach(id,skill)
 		var delta:Vector2i=(unit.cell-cell).abs()
 		if delta.x>reach or delta.y>reach or weapon_masks[reach][(reach+delta.y)*(2*reach+1)+reach+delta.x]==0:return false
-	elif absi(cell.x-unit["cell"].x)+absi(cell.y-unit["cell"].y)>row[18]:return false
+	elif absi(cell.x-unit["cell"].x)+absi(cell.y-unit["cell"].y)>skill_reach(id,skill):return false
 	unit["path"]=[]
 	unit["destination"]=Vector2i(-1,-1)
 	unit["target"]=-1
 	phases.erase(id)
-	unit["limits"]["mp"]-=row.decode_u16(8)
+	if not shared_skills:unit["limits"]["mp"]-=row.decode_u16(8)
 	unit["summon_phase"]="field_spell"
-	if (one_mission and one_mission.patrols) or january_active or scene_id in [22,24,29,31,32,33,35,41,44,45]:
+	if shared_skills or (one_mission and one_mission.patrols) or january_active or scene_id in [22,24,29,31,32,33,35,41,44,45]:
 		unit["presentation_skill"]=str(31 if skill==29 else skill)
 	unit["visual"]="cast"
 	unit["visual_started_frame"]=frame
@@ -1155,15 +1189,14 @@ func cast_field_spell(id: int, cell: Vector2i, skill: int) -> bool:
 
 # 47BED0/4DDF40 select the weapon reach for skill 20 and the agility branch for 11.
 func cast_aimed_skill(id: int, target_id: int, skill: int) -> bool:
-	if skill not in [2,11,20,75] or not can_cast_spell(id,skill):return false
+	if not skill_targets_unit(skill) or not can_cast_spell(id,skill):return false
 	var caster:=find_unit(id)
 	var target:=find_unit(target_id)
 	if target.is_empty() or target.side!=5 or target.source_state!=1 or target.limits.hp<=0:return false
 	var row:=String(catalog.spells.rows[str(skill)]).hex_decode()
-	var reach:int=caster.combat.attack_range if skill in [2,20] else mini(32,row[18]+int(caster.input.attributes[1]*row[19]/100))
-	if skill==75:reach=mini(32,row[18]+int(caster.input.attributes[2]*row[19]/100)) # 4DDF40 selector 4 reads +6.
+	var reach:=skill_reach(id,skill)
 	if _distance(caster,target)>reach:return false
-	caster.limits.mp-=row.decode_u16(8)
+	if not shared_skills:caster.limits.mp-=row.decode_u16(8)
 	caster.target=-1
 	caster.path=[]
 	caster.destination=Vector2i(-1,-1)
@@ -1175,6 +1208,13 @@ func cast_aimed_skill(id: int, target_id: int, skill: int) -> bool:
 	aimed_skills[id]={"skill":skill,"target":target_id,"release":release,"finish":release+row.decode_u16(14),"released":false}
 	_record_command([15 if skill==2 else 12 if skill==75 else 10 if skill==11 else 11,id,target_id])
 	return true
+
+
+# 478473 debits current MP on release; 4784A6 resets the personal-skill mode.
+func _release_personal_skill(caster:Dictionary, skill:int, row:PackedByteArray) -> void:
+	if shared_skills:
+		caster.limits.mp=maxi(0,caster.limits.mp-row.decode_u16(8))
+		personal_skill_released.emit(caster.instance_id,skill)
 
 
 func _statue_damage(caster: Dictionary, target: Dictionary, damage: int) -> void:
@@ -1195,7 +1235,10 @@ func _update_aimed_skills() -> void:
 	for id in aimed_skills.keys():
 		var cast: Dictionary=aimed_skills[id]
 		var caster:=find_unit(id)
-		if caster.limits.hp<=0 or elapsed>=cast.finish:
+		if caster.is_empty():
+			aimed_skills.erase(id)
+			continue
+		if caster.limits.hp<=0 or (shared_skills and caster.source_state!=1) or elapsed>=cast.finish:
 			caster.summon_phase=""
 			caster.erase("presentation_skill")
 			_visual(caster,"idle")
@@ -1204,12 +1247,13 @@ func _update_aimed_skills() -> void:
 		if cast.released or elapsed<cast.release:continue
 		cast.released=true
 		_visual(caster,"attack")
+		var row:=String(catalog.spells.rows[str(cast.skill)]).hex_decode()
+		_release_personal_skill(caster,cast.skill,row)
 		var target:=find_unit(cast.target)
-		if target.limits.hp<=0:continue
+		if target.is_empty() or target.limits.hp<=0:continue
 		if cast.skill==2:
 			preload("res://sim/school_january_strike.gd").hit(self,caster,target)
 			continue
-		var row:=String(catalog.spells.rows[str(cast.skill)]).hex_decode()
 		# 488AF0 -> 48A380/48A730 use selectors 4/4 (11) or 1/1 (20).
 		var attack:=_packet(caster)
 		if cast.skill==75:
@@ -1248,7 +1292,10 @@ func _update_aimed_skills() -> void:
 func _update_field_spell(cast: Dictionary = field_spell) -> void:
 	if cast.is_empty():return
 	var caster := find_unit(cast["caster"])
-	if caster["limits"]["hp"]<=0 or elapsed>=cast["finish"]:
+	if caster.is_empty():
+		cast.clear()
+		return
+	if caster["limits"]["hp"]<=0 or (shared_skills and caster.source_state!=1) or elapsed>=cast["finish"]:
 		caster["summon_phase"]=""
 		caster.erase("presentation_skill")
 		cast.clear()
@@ -1259,6 +1306,7 @@ func _update_field_spell(cast: Dictionary = field_spell) -> void:
 	caster["visual_started_frame"]=frame
 	var skill: int=cast["skill"]
 	var row := String(catalog["spells"]["rows"][str(skill)]).hex_decode()
+	_release_personal_skill(caster,skill,row)
 	var attr: Array=caster["input"]["attributes"]
 	var radius := mini(32,row[22]+int(attr[6]*row[23]/100))
 	var mask := String(catalog["spells"]["masks"][str(radius)]).hex_decode()
@@ -1290,7 +1338,7 @@ func _update_field_spell(cast: Dictionary = field_spell) -> void:
 	attack["power"]=int(int((attr[4]+attr[1]+row.decode_s16(32))*attr[4]/100)*row.decode_s16(34)/100)
 	attack["power_range"]=int(int((attr[4]+attr[1]+row.decode_s16(36))*attr[4]/100)*row.decode_s16(38)/100)
 	var targets := _allied_targets() if skill in [55,57] else enemies()
-	if skill==59 and (january_active or scene_id in [9,14,15,16,20,21,22,24,29,31,32,33,35,41,44,45]):
+	if skill==59 and (shared_skills or january_active or scene_id in [9,14,15,16,20,21,22,24,29,31,32,33,35,41,44,45]):
 		# 486749 scans the active list, including hostile bases (46AE20/43C1D0).
 		targets=units.filter(func(u):return u.side==5 and u.source_state==1 and u.limits.hp>0)
 	for target in targets:
@@ -2022,6 +2070,7 @@ func close() -> void:
 	result_growth_time=-1
 	map44_movement=null
 	student_orders=null
+	shared_skills=false
 	player_ground_orders=null
 	opening_patrol=null
 	map44_attack=null

@@ -10,8 +10,6 @@ var shown := {}
 var pending := 0
 var patrols := false
 var student_ai := false
-# Skill row 29 at 6C35F0. The authored opening equips this on student 9.
-const RESTORE_ROW := "1d000600050201011900780000005a000000050c0000010504030000000000000500050005000500000000000000000000000000000000000721000001000000803e000088130000"
 
 # MAP01 table at 6A8A80 (4DA7F0), twelve bytes per waypoint: cell, wait, flags.
 # Template record +A2 chooses the route. Groups 1/2 cycle outside the fort.
