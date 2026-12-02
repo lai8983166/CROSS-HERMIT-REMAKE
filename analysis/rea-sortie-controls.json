@@ -1,0 +1,297 @@
+{
+  "image_sha256": "588b4288e4c737dc489d2b9bc0652cca85e3d668b1784942ef4b4bda916f1005",
+  "calls": 41,
+  "byte_count": 247,
+  "functions": {
+    "0x4539b0": 225,
+    "0x46b470": 144,
+    "0x46ea10": 242,
+    "0x46efa0": 132,
+    "0x46fd70": 94,
+    "0x46f170": 188,
+    "0x46f440": 295,
+    "0x46b760": 225,
+    "0x48d720": 388,
+    "0x48f100": 29,
+    "0x48ce60": 31,
+    "0x48d5d0": 104,
+    "0x48cd90": 67,
+    "0x48dcd0": 55,
+    "0x48dd60": 85,
+    "0x48e2a0": 162,
+    "0x48e5d0": 77,
+    "0x475370": 44,
+    "0x476680": 482,
+    "0x470840": 63,
+    "0x4709d0": 47,
+    "0x43d4e0": 29,
+    "0x43d660": 236,
+    "0x472960": 76,
+    "0x4728e0": 39,
+    "0x46cbd0": 451,
+    "0x46c480": 141
+  },
+  "references": {
+    "0x46b470": {
+      "xrefs": [
+        "0x453a0c"
+      ],
+      "procedure_callers": [
+        "0x4539b0"
+      ]
+    },
+    "0x43d660": {
+      "xrefs": [
+        "0x470a27",
+        "0x47fe2d",
+        "0x47ffe4",
+        "0x48093e",
+        "0x48120c",
+        "0x49a3bc"
+      ],
+      "procedure_callers": [
+        "0x4709d0",
+        "0x47fcf0",
+        "0x47fe70",
+        "0x4807e0",
+        "0x4810d0",
+        "0x49a310"
+      ]
+    },
+    "0x48e5d0": {
+      "xrefs": [
+        "0x48e34f"
+      ],
+      "procedure_callers": [
+        "0x48e2a0"
+      ]
+    }
+  },
+  "checked_sites": {
+    "0x453a0c": [
+      "e85f7a0100",
+      "call 0x46b470",
+      "CALL 0x0046b470"
+    ],
+    "0x46b4fb": [
+      "e890180200",
+      "call 0x48cd90",
+      "CALL 0x0048cd90"
+    ],
+    "0x46b503": [
+      "e808350000",
+      "call 0x46ea10",
+      "CALL 0x0046ea10"
+    ],
+    "0x46b50b": [
+      "e8303f0000",
+      "call 0x46f440",
+      "CALL 0x0046f440"
+    ],
+    "0x46b57f": [
+      "e8dc010000",
+      "call 0x46b760",
+      "CALL 0x0046b760"
+    ],
+    "0x46b5b1": [
+      "e8aa730000",
+      "call 0x472960",
+      "CALL 0x00472960"
+    ],
+    "0x46f030": [
+      "e83b0d0000",
+      "call 0x46fd70",
+      "CALL 0x0046fd70"
+    ],
+    "0x46f0aa": [
+      "c6808c02000001",
+      "mov byte ptr [eax + 0x28c], 1",
+      "MOV byte ptr [EAX + 0x28c], 0x1"
+    ],
+    "0x46fe4f": [
+      "0fbe0c955e5e6100",
+      "movsx ecx, byte ptr [edx*4 + 0x615e5e]",
+      "MOVSX ECX, byte ptr [EDX*0x4 + 0x615e5e]"
+    ],
+    "0x46fe87": [
+      "0fbe148d5f5e6100",
+      "movsx edx, byte ptr [ecx*4 + 0x615e5f]",
+      "MOVSX EDX, byte ptr [ECX*0x4 + 0x615e5f]"
+    ],
+    "0x46f3a2": [
+      "899488608b1000",
+      "mov dword ptr [eax + ecx*4 + 0x108b60], edx",
+      "MOV dword ptr [EAX + ECX*0x4 + 0x108b60], EDX"
+    ],
+    "0x46f66e": [
+      "6689818e090300",
+      "mov word ptr [ecx + 0x3098e], ax",
+      "MOV word ptr [ECX + 0x3098e], AX"
+    ],
+    "0x46f68b": [
+      "66898190090300",
+      "mov word ptr [ecx + 0x30990], ax",
+      "MOV word ptr [ECX + 0x30990], AX"
+    ],
+    "0x46b7c4": [
+      "e8571f0200",
+      "call 0x48d720",
+      "CALL 0x0048d720"
+    ],
+    "0x46b7d0": [
+      "e8cb2a0200",
+      "call 0x48e2a0",
+      "CALL 0x0048e2a0"
+    ],
+    "0x48d859": [
+      "0fbe918c020000",
+      "movsx edx, byte ptr [ecx + 0x28c]",
+      "MOVSX EDX, byte ptr [ECX + 0x28c]"
+    ],
+    "0x48d8c0": [
+      "e8bbebfdff",
+      "call 0x46c480",
+      "CALL 0x0046c480"
+    ],
+    "0x48da5e": [
+      "c60001",
+      "mov byte ptr [eax], 1",
+      "MOV byte ptr [EAX], 0x1"
+    ],
+    "0x48da77": [
+      "8a828e090300",
+      "mov al, byte ptr [edx + 0x3098e]",
+      "MOV AL, byte ptr [EDX + 0x3098e]"
+    ],
+    "0x48da86": [
+      "8a8290090300",
+      "mov al, byte ptr [edx + 0x30990]",
+      "MOV AL, byte ptr [EDX + 0x30990]"
+    ],
+    "0x48da9c": [
+      "e88fa3f9ff",
+      "call 0x427e30",
+      "CALL 0x00427e30"
+    ],
+    "0x48daa8": [
+      "e853160000",
+      "call 0x48f100",
+      "CALL 0x0048f100"
+    ],
+    "0x48d629": [
+      "81c198170000",
+      "add ecx, 0x1798",
+      "ADD ECX, 0x1798"
+    ],
+    "0x48d6ae": [
+      "e87da7f9ff",
+      "call 0x427e30",
+      "CALL 0x00427e30"
+    ],
+    "0x48cdbd": [
+      "81c198170000",
+      "add ecx, 0x1798",
+      "ADD ECX, 0x1798"
+    ],
+    "0x48ce36": [
+      "e8950e0000",
+      "call 0x48dcd0",
+      "CALL 0x0048dcd0"
+    ],
+    "0x48e34f": [
+      "e87c020000",
+      "call 0x48e5d0",
+      "CALL 0x0048e5d0"
+    ],
+    "0x48e615": [
+      "668990cc040000",
+      "mov word ptr [eax + 0x4cc], dx",
+      "MOV word ptr [EAX + 0x4cc], DX"
+    ],
+    "0x48e62d": [
+      "668990ce040000",
+      "mov word ptr [eax + 0x4ce], dx",
+      "MOV word ptr [EAX + 0x4ce], DX"
+    ],
+    "0x48e641": [
+      "668981d0040000",
+      "mov word ptr [ecx + 0x4d0], ax",
+      "MOV word ptr [ECX + 0x4d0], AX"
+    ],
+    "0x48e655": [
+      "668981d2040000",
+      "mov word ptr [ecx + 0x4d2], ax",
+      "MOV word ptr [ECX + 0x4d2], AX"
+    ],
+    "0x48e67d": [
+      "e8ee6cfeff",
+      "call 0x475370",
+      "CALL 0x00475370"
+    ],
+    "0x4708a4": [
+      "e827010000",
+      "call 0x4709d0",
+      "CALL 0x004709d0"
+    ],
+    "0x4708ba": [
+      "66898ad0040000",
+      "mov word ptr [edx + 0x4d0], cx",
+      "MOV word ptr [EDX + 0x4d0], CX"
+    ],
+    "0x4708ce": [
+      "668981d2040000",
+      "mov word ptr [ecx + 0x4d2], ax",
+      "MOV word ptr [ECX + 0x4d2], AX"
+    ],
+    "0x4709f6": [
+      "e8e5cafcff",
+      "call 0x43d4e0",
+      "CALL 0x0043d4e0"
+    ],
+    "0x470a27": [
+      "e834ccfcff",
+      "call 0x43d660",
+      "CALL 0x0043d660"
+    ],
+    "0x43d78e": [
+      "668990c4630200",
+      "mov word ptr [eax + 0x263c4], dx",
+      "MOV word ptr [EAX + 0x263c4], DX"
+    ],
+    "0x43d7a9": [
+      "668990c4630200",
+      "mov word ptr [eax + 0x263c4], dx",
+      "MOV word ptr [EAX + 0x263c4], DX"
+    ],
+    "0x4729cf": [
+      "e80cffffff",
+      "call 0x4728e0",
+      "CALL 0x004728e0"
+    ],
+    "0x472904": [
+      "668988c0f91000",
+      "mov word ptr [eax + 0x10f9c0], cx",
+      "MOV word ptr [EAX + 0x10f9c0], CX"
+    ],
+    "0x472912": [
+      "668982c2f91000",
+      "mov word ptr [edx + 0x10f9c2], ax",
+      "MOV word ptr [EDX + 0x10f9c2], AX"
+    ],
+    "0x46d107": [
+      "0fbe918c020000",
+      "movsx edx, byte ptr [ecx + 0x28c]",
+      "MOVSX EDX, byte ptr [ECX + 0x28c]"
+    ],
+    "0x46d112": [
+      "6852030000",
+      "push 0x352",
+      "PUSH 0x352"
+    ],
+    "0x46d124": [
+      "e837570000",
+      "call 0x472860",
+      "CALL 0x00472860"
+    ]
+  }
+}
