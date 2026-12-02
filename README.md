@@ -1,12 +1,12 @@
 # 超魔法大战 (Cross Hermit) 研究工作区
 
-用 Godot 打开 `prototype/project.godot`，按 **F5** 从原版片头和标题开始。点 **New Game** 进入「4月 第1週／歸來」，点 **Load Game** 读取已有进度。开发试玩可单独运行 `prototype/school_playground.tscn`。[玩家入口与存档](docs/original_player_entry.md)
+用 Godot 打开 `prototype/project.godot`，按 **F5** 从原版片头和标题开始。点 **New Game** 后按空格或鼠标左键翻页。到职务室点「回學級畫面」，进入四月第一周学校后可先 **SAVE**，再点「進行預定行程」进入首战。战后经过成长与剧情返回四月第二周，可保存、退出并从标题 **Load Game** 续玩。[开局操作与双画幅验收](docs/original_player_flow.md)。开发试玩可单独运行 `prototype/school_playground.tscn`。[玩家入口与存档](docs/original_player_entry.md)
 
-M6 收尾已验收。启动游戏可看完整片头，三月结业后播放片尾，学校「剧情章节」可重看片头、演示片和片尾。学校、战场、章节和单位动作已接入原版配乐与语音。学校顶部的「模组」支持热重载技能名称和战斗通行规则，学年存档按配置分槽保存。[媒体入口与复验](docs/m6_original_media.md) · [模组安装说明](docs/m6_mods.md)
+M6 收尾已验收。启动游戏可看完整片头，三月结业后播放片尾，学校试玩页的「剧情章节」可重看片头、演示片和片尾。学校、战场、章节和单位动作已接入原版配乐与语音。学校试玩页顶部的「模组」支持热重载技能名称和战斗通行规则，学年存档按配置分槽保存。[媒体入口与复验](docs/m6_original_media.md) · [模组安装说明](docs/m6_mods.md)
 
 M5 多结局与周目继承已验收。11 个角色结局均完成原例程对照；同一份四周目存档返校后，两版写出的五周目存档逐字节一致。见[多结局与周目继承验收](docs/m5_endings_and_cycles.md)。
 
-M4 剧情已验收。学校界面的「剧情章节」可读取原版学校存档，选择章节并推进对话。153 份章节脚本共对照 186 条路径；十二月 CHAPTER309 的两个选项另有隔离虚拟机实玩记录。见[剧情验收与复跑方法](docs/m4_story_acceptance.md)。
+M4 剧情已验收。学校试玩页的「剧情章节」可读取原版学校存档，选择章节并推进对话。153 份章节脚本共对照 186 条路径；十二月 CHAPTER309 的两个选项另有隔离虚拟机实玩记录。见[剧情验收与复跑方法](docs/m4_story_acceptance.md)。
 
 M2 学年循环已完成。Godot 学校试玩可从十月第 1 周连续推进至三月第 5 周。在学校顶部选择「学年试玩」，可排课、编班、转职、装备个人技能并保存周中进度。全年路线包括 29 次课程或冒险结算，六场必修冒险依次为 41、31、32、44、29、45。三月终战后进入结局。见[学年循环与存档重放](docs/school_year_loop.md)和[30 周验收报告](analysis/school-year-loop-acceptance.json)。
 

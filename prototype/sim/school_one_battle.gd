@@ -9,6 +9,13 @@ var escaped := 0
 var shown := {}
 var pending := 0
 var patrols := false
+var student_ai := false
+const OFFENSIVE := 0
+const DEFENSIVE := 1
+const STATIONARY := 2
+const STANDBY := 3
+# Skill row 29 at 6C35F0. The authored opening equips this on student 9.
+const RESTORE_ROW := "1d000600050201011900780000005a000000050c0000010504030000000000000500050005000500000000000000000000000000000000000721000001000000803e000088130000"
 
 # MAP01 table at 6A8A80 (4DA7F0), twelve bytes per waypoint: cell, wait, flags.
 # Template record +A2 chooses the route. Groups 1/2 cycle outside the fort.
@@ -77,6 +84,94 @@ func _guard_fort(s) -> void:
 		if target>=0:s._start_attack(object,s.find_unit(target))
 
 
+func set_strategy(s, id: int, mode: int) -> bool:
+	if not student_ai or s._ending_phase!="active" or mode<OFFENSIVE or mode>STANDBY:return false
+	var unit: Dictionary=s.find_unit(id)
+	if not unit.get("controllable",false) or unit.side!=0 or unit.source_state!=1 or unit.limits.hp<=0:return false
+	if unit.get("ai_strategy",STATIONARY)==mode:return false
+	# Original command 13 (48EDA0) writes the individual record +9F and
+	# captures the actor's current tile as the defensive base on mode 1.
+	unit.ai_strategy=mode
+	if mode==DEFENSIVE:unit.ai_base=unit.cell
+	if mode==STANDBY:unit.standby_idle_ticks=0
+	else:unit.erase("standby_idle_ticks")
+	s._record_command([18,id,mode])
+	return true
+
+
+func _in_mask(s, a: Vector2i, b: Vector2i, radius: int) -> bool:
+	var delta: Vector2i=(a-b).abs()
+	return delta.x<=radius and delta.y<=radius and s.weapon_masks[radius][(delta.y+radius)*(2*radius+1)+radius+delta.x]!=0
+
+
+func _seen_by_allies(s, target: Dictionary) -> bool:
+	for ally in s.units:
+		if ally.side==0 and ally.source_state==1 and ally.limits.hp>0 and _in_mask(s,ally.cell,target.cell,ally.combat.attack_rate):return true
+	return false
+
+
+func _pick_student_target(s, unit: Dictionary, mode: int) -> int:
+	var best_id:=-1
+	if s._normal_healer(unit):
+		# 47AC80 tests the normal weapon's reach, then chooses the lowest
+		# integer HP percentage up to 90. Its same-side test includes self.
+		var least_health:=91
+		for ally in s.units:
+			if ally.side!=unit.side or ally.source_state!=1 or ally.limits.hp<=0:continue
+			var percent: int=ally.limits.hp*100/ally.limits.hp_max
+			if percent<least_health and _in_mask(s,unit.cell,ally.cell,unit.combat.attack_range):
+				best_id=ally.instance_id
+				least_health=percent
+		if best_id>=0:return best_id
+	var best_cost:=INF
+	var sight: int=unit.combat.attack_rate
+	# 47A9D0 searches the unit's own sight first, then orders by world
+	# distance. 477980 phase 18 waits for weapon reach in stationary mode.
+	for target in s.units:
+		if target.side!=5 or target.category!=5 or target.source_state!=1 or target.limits.hp<=0:continue
+		if not s._admitted(unit,target) or not _in_mask(s,unit.cell,target.cell,sight):continue
+		if mode==STATIONARY and not _in_mask(s,unit.cell,target.cell,unit.combat.attack_range):continue
+		var offset: Vector2=(s.position(unit)-s.position(target)).abs()
+		var cost:=offset.x+offset.y
+		if cost<best_cost or (cost==best_cost and target.instance_id<best_id):
+			best_cost=cost
+			best_id=target.instance_id
+	return best_id
+
+
+func _advance_student_orders(s) -> void:
+	for unit in s.controlled_units():
+		var id: int=unit.instance_id
+		if unit.source_state!=1 or unit.limits.hp<=0 or s.phases.has(id) or unit.get("summon_phase","")!="":continue
+		var mode: int=unit.get("ai_strategy",STATIONARY)
+		if unit.has("ai_target"):
+			var target: Dictionary=s.find_unit(unit.ai_target)
+			if unit.target!=unit.ai_target:
+				unit.erase("ai_target")
+			elif mode==STANDBY or not s._admitted(unit,target) or not _seen_by_allies(s,target) or (mode==STATIONARY and not _in_mask(s,unit.cell,target.cell,unit.combat.attack_range)) or (target.side==unit.side and target.limits.hp*100>=91*target.limits.hp_max):
+				unit.target=-1
+				unit.path=[]
+				unit.destination=Vector2i(-1,-1)
+				unit.erase("ai_target")
+			elif not unit.path.is_empty() and (mode==STATIONARY or (mode==DEFENSIVE and not _in_mask(s,unit.ai_base,unit.path[0],unit.combat.attack_rate))):
+				unit.path=[]
+				unit.destination=Vector2i(-1,-1)
+		if mode==STANDBY or unit.target>=0 or not unit.path.is_empty() or s.elapsed%30!=0:continue
+		var target_id:=_pick_student_target(s,unit,mode)
+		if target_id>=0:
+			unit.ai_target=target_id
+			unit.target=target_id
+
+
+func limit_chase(s, unit: Dictionary, route: Array[Vector2i]) -> Array[Vector2i]:
+	# 47DEC0 / 47D010 stop an autonomous defensive step beyond the
+	# unit's own 4DDBB0 sight mask around the guard base.
+	if unit.get("ai_strategy",STATIONARY)!=DEFENSIVE:return route
+	for i in route.size():
+		if not _in_mask(s,unit.ai_base,route[i],unit.combat.attack_rate):return route.slice(0,i)
+	return route
+
+
 func _show(s, sub: int, block := 0) -> void:
 	pending = sub
 	shown[Vector2i(block,sub)] = true
@@ -114,6 +209,7 @@ func finish_event(s) -> void:
 	s._ending_phase = "active"
 
 func advance(s) -> void:
+	if student_ai:_advance_student_orders(s)
 	const TIMES := [3600,7200,12600,16200]
 	const CENTERS := [Vector2i(3,94),Vector2i(60,78),Vector2i(20,94),Vector2i(32,94)]
 	if wave_index < TIMES.size() and s.elapsed >= TIMES[wave_index]:

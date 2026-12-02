@@ -8,6 +8,18 @@ const Dialogue := preload("res://ui/player_tactical_dialogue.gd")
 const MINI := Rect2(796,617,172,128)
 const BATTLEFIELD := Rect2(0,30,1024,570)
 const CONTINUE := Rect2(360,707,326,39)
+const ATTACK_MODE := Rect2(413,608,36,36)
+const SLOT_X := [462,500,538,576,628,666,704,742]
+const AI_HELP := [
+	["攻勢A.I.","該角色會主動攻擊自己視野內出現的敵人。","只要所有角色的視野內還有敵人存在，就會持續追擊。","視野內沒有敵人時，該角色會停止在目前的位置上。"],
+	["守勢A.I.","該角色會主動攻擊自己視野內出現的敵人。","但並不會離設定守勢的位置（基點）太遠。","視野內沒有敵人時，該角色會停止在目前的位置上。"],
+	["定點A.I.","該角色會主動攻擊射程範圍內出現的敵人。","但不會離開當時設定為定點A.I.的位置。","當射程範圍內沒有敵人時，該角色會停止動作。"],
+	["待命A.I.","該角色不會有任何動作。","就算遭受敵人攻擊，也不會有任何反擊動作。",""],
+]
+static var skill_names: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/school_purchase_names.json"))
+var command_member := -1
+var selected_slots := {}
+var skill_modes := {}
 var session := Sortie.new()
 var stage := ""
 var loot_preview: Callable
@@ -43,10 +55,12 @@ func open(handoff: Dictionary, root: String) -> bool:
 	dialogue.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	Atlas.use_software_cursor(self)
-	var ids := [0,1,2,4,7,20,550,566,567,568,569,570]
+	var ids := [0,1,2,4,7,20,195,196,197,198,205,235,550,566,567,568,569,570]
 	for member in session.controlled_units():
 		var icon: int=30+member.character_id
 		if icon not in ids:ids.append(icon)
+		for skill: int in member.input.equipped_skills:
+			if skill and 235+skill not in ids:ids.append(235+skill)
 	common=_sheets("TACTICS/COMMON.BIN",ids)
 	results=_sheets("TACTICSRESULT/TACTICSRESULT.BIN",[0,1,2])
 	notice=_sheets("TACTICS/TACTSTART/TACTSTART01.BIN",[0]).get(0)
@@ -98,6 +112,36 @@ func field_point(cell: Vector2i) -> Vector2:
 	return BATTLEFIELD.position+Vector2(cell)*Vector2(32,16)+Vector2(16,8)-camera
 
 
+func _select_member(id: int) -> void:
+	if session.select(id):
+		command_member=id
+		_sync_range()
+
+
+func _sync_range() -> void:
+	field.show_selection=command_member>=0 and stage in ["active","verdict","consuming"]
+	field.skill_reach=-1
+	if field.show_selection and skill_modes.get(command_member,false):
+		var member:=session.find_unit(command_member)
+		var skill: int=member.input.equipped_skills[selected_slots.get(command_member,0)]
+		if skill>0 and skill!=20 and session.catalog.spells.rows.has(str(skill)):
+			var row:=String(session.catalog.spells.rows[str(skill)]).hex_decode()
+			field.skill_reach=mini(32,row[18]+int(member.input.attributes[2]*row[19]/100))
+	field.queue_redraw()
+
+
+func _slot_at(point: Vector2) -> int:
+	for slot in SLOT_X.size():
+		if Rect2(SLOT_X[slot],608,36,36).has_point(point):return slot
+	return -1
+
+
+func _strategy_at(point: Vector2) -> int:
+	for mode in AI_HELP.size():
+		if Rect2(SLOT_X[mode],649,36,36).has_point(point):return mode
+	return -1
+
+
 func _open_page() -> void:
 	stage="opening"
 	var offset: int=session._opening_pages[session._opening_index][0].offset
@@ -146,6 +190,7 @@ func _sync() -> void:
 				ending_index=0
 				_ending_page()
 	if is_inside_tree():
+		_sync_range()
 		field.reveal()
 		field.queue_redraw()
 		queue_redraw()
@@ -159,6 +204,7 @@ func _ending_page() -> void:
 	else:
 		stage="verdict"
 		dialogue.hide()
+		_sync_range()
 	queue_redraw()
 
 
@@ -209,8 +255,18 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if not event is InputEventMouseButton or not event.pressed or not CANVAS.has_point(pointer):return
 	if event.button_index==MOUSE_BUTTON_RIGHT and stage=="active" and BATTLEFIELD.has_point(pointer):
+		if command_member<0:return
 		var cell:=Vector2i(((pointer-BATTLEFIELD.position+camera)/Vector2(32,16)).floor())
-		session.move_from_canvas(session.selected_id,cell)
+		if skill_modes.get(command_member,false):
+			var member:=session.find_unit(command_member)
+			var skill: int=member.input.equipped_skills[selected_slots.get(command_member,0)]
+			if skill==20:
+				var target:=field.pick_unit(pointer-BATTLEFIELD.position)
+				session.cast_aimed_skill(command_member,target.get("instance_id",-1),skill)
+			else:
+				session.cast_field_spell(command_member,cell,skill)
+		else:
+			session.move_from_canvas(command_member,cell)
 	elif event.button_index==MOUSE_BUTTON_LEFT:
 		match stage:
 			"active":
@@ -220,7 +276,18 @@ func _gui_input(event: InputEvent) -> void:
 				elif pointer.x<50 and BATTLEFIELD.has_point(pointer):
 					var row:=floori((pointer.y-30)/58.0)
 					var party:=session.controlled_units()
-					if row<party.size() and fmod(pointer.y-30,58.0)<55:session.select(party[row].instance_id)
+					if row<party.size() and fmod(pointer.y-30,58.0)<55:_select_member(party[row].instance_id)
+				elif command_member>=0 and ATTACK_MODE.has_point(pointer):
+					skill_modes[command_member]=not skill_modes.get(command_member,false)
+					_sync_range()
+				elif command_member>=0 and _slot_at(pointer)>=0:
+					selected_slots[command_member]=_slot_at(pointer)
+					_sync_range()
+				elif command_member>=0 and _strategy_at(pointer)>=0:
+					session.command_student_ai(command_member,_strategy_at(pointer))
+				elif BATTLEFIELD.has_point(pointer):
+					var unit:=field.pick_unit(pointer-BATTLEFIELD.position)
+					if unit.get("controllable",false):_select_member(unit.instance_id)
 			"retreat":
 				if Rect2(517,376,102,28).has_point(pointer):
 					session.request_return()
@@ -247,6 +314,7 @@ func _draw() -> void:
 		draw_texture(common[4],Vector2(0,600))
 		draw_texture(common[1],Vector2(396,600))
 		draw_texture(common[2],Vector2(794,600))
+		_draw_commands()
 		draw_texture_rect(field.texture,MINI,false)
 		if field.miniature:draw_texture_rect(field.miniature,MINI,false)
 		var map_dims:=Vector2(session.field_width*32,session.field_height*16)
@@ -254,6 +322,7 @@ func _draw() -> void:
 			draw_rect(Rect2(mini_point(member.cell)-Vector2.ONE,Vector2(3,3)),Color.GREEN)
 		draw_rect(Rect2(MINI.position+camera/map_dims*MINI.size,BATTLEFIELD.size/map_dims*MINI.size),Color.WHITE,false,1)
 		var clock:=session.elapsed/60
+		write_text(Vector2(327,20),"--:--:-- / --:--:--",15)
 		write_text(Vector2(558,20),"%02d:%02d:%02d" % [clock/3600,clock/60%60,clock%60],15)
 		_draw_roster()
 		if stage in ["opening","event","ending","notice"]:
@@ -274,7 +343,7 @@ func _draw_roster() -> void:
 		var y:=30+index*58
 		if y>=600:break
 		draw_texture(common[30+member.character_id],Vector2(0,y))
-		if member.instance_id==session.selected_id:
+		if member.instance_id==command_member:
 			draw_rect(Rect2(0,y,50,50),Color.GREEN,false,1)
 		for n in 2:
 			var key: String=["hp","mp"][n]
@@ -283,6 +352,35 @@ func _draw_roster() -> void:
 			draw_rect(rect,Color.BLACK)
 			draw_rect(Rect2(rect.position,Vector2(length,2)),Color.RED if n==0 else Color.LIME_GREEN)
 		index+=1
+
+
+func _draw_commands() -> void:
+	if command_member<0:return
+	var member:=session.find_unit(command_member)
+	var equipped: Array=member.input.equipped_skills
+	var selected: int=selected_slots.get(command_member,0)
+	if skill_modes.get(command_member,false):
+		draw_texture(common[205],ATTACK_MODE.position)
+	var mode: int=member.get("ai_strategy",2)
+	draw_texture(common[195+mode],Vector2(SLOT_X[mode],649))
+	for slot in equipped.size():
+		var skill: int=equipped[slot]
+		var at:=Vector2(SLOT_X[slot],608)
+		var tint:=Color.WHITE if slot==selected else Color(0.5,0.5,0.5)
+		var cost:=0
+		if skill>0 and session.catalog.spells.rows.has(str(skill)):
+			cost=String(session.catalog.spells.rows[str(skill)]).hex_decode().decode_u16(8)
+			if member.limits.mp<cost:tint*=Color(1,0.5,0.5)
+		draw_texture(common[235+skill],at,tint)
+		if cost>0:write_text(at+Vector2(15,32),str(cost),12)
+	var hovered:=_slot_at(pointer)
+	if hovered>=0 and equipped[hovered]>0:
+		write_text(Vector2(465,708),skill_names[equipped[hovered]-1],15)
+	var hovered_mode:=_strategy_at(pointer)
+	if hovered_mode>=0:
+		for line in AI_HELP[hovered_mode].size():
+			if not AI_HELP[hovered_mode][line].is_empty():
+				write_text(Vector2(465,[708,729,743,757][line]),AI_HELP[hovered_mode][line],12)
 
 
 # 4BB520 spaces digit cells independently of their atlas extents. Mode bits

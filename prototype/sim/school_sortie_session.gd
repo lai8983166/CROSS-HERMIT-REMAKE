@@ -292,6 +292,8 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	if early_id==1:
 		one_mission=OneBattle.new()
 		one_mission.patrols=handoff.get("map01_patrol",false)
+		one_mission.student_ai=one_mission.patrols and handoff.get("map01_student_ai",false)
+		if one_mission.patrols:next_catalog.spells.rows["29"]=OneBattle.RESTORE_ROW
 		if one_mission.patrols and not January.load_movement():return false
 	if early_id==2:two_mission=TwoBattle.new()
 	scene_id=sid;field_width=width;field_height=height;catalog=next_catalog
@@ -631,6 +633,12 @@ func _january_range_path(unit: Dictionary,goal: Vector2i,reach: int,mask: Packed
 
 
 func _attack_path(unit: Dictionary, target: Dictionary) -> Array[Vector2i]:
+	if one_mission and one_mission.student_ai and unit.get("ai_target",-1)==target.instance_id:
+		var mode: int=unit.get("ai_strategy",OneBattle.STATIONARY)
+		if mode>=OneBattle.STATIONARY:return []
+		var reach: int=unit.combat.attack_range
+		var route:=_paths_for(unit).route(unit.cell,target.cell,reach,unit.movement_type,_route_units(unit),weapon_masks[reach])
+		return one_mission.limit_chase(self,unit,route)
 	if unit.get("student_guard_target",-1)==target.instance_id:return []
 	# Original action 6 phase 18 holds position for MAP44 summon record +9F = 2.
 	if opening_patrol and departure.native_movement_version>=21 and unit.character_id==324:return []
@@ -919,6 +927,7 @@ func _update_summoning() -> void:
 			eleven_mission.advance(self)
 			return
 		if scene_id==1:
+			if not aimed_skills.is_empty() or not poisoned_statues.is_empty():_update_aimed_skills()
 			one_mission.advance(self)
 			return
 		if (january_active or scene_id in [15,16]):
@@ -1029,13 +1038,15 @@ func _update_inactive_recovery(unit: Dictionary) -> void:
 func can_cast_spell(id: int, skill: int) -> bool:
 	if not ready or (not january_active and scene_id not in [1,2,3,4,6,9,10,11,13,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45]) or _ending_phase!="active":return false
 	var unit := find_unit(id)
+	var first_mission: bool = one_mission!=null and one_mission.patrols
 	var personal:bool=january_active or scene_id in Winter.DATES or scene_id in [31,41]
-	if personal and unit.get("summon_phase","")!="":return false
+	if (personal or first_mission) and unit.get("summon_phase","")!="":return false
 	if skill in [2,11,20,75]:
-		if (skill in [2,75] and not january_active) or (not january_active and scene_id not in [15,16,22,24,29,31,32,33,35,41,44,45]) or aimed_skills.has(id):return false
-	elif skill in [31,48]:
+		if (skill in [2,75] and not january_active) or (not (first_mission and skill==20) and not january_active and scene_id not in [15,16,22,24,29,31,32,33,35,41,44,45]) or aimed_skills.has(id):return false
+	elif skill in [29,31,48]:
+		if skill==29 and not first_mission:return false
 		if skill==48 and not january_active:return false
-		if (not january_active and scene_id not in [15,16,21,22,24,29,31,32,33,35,41,44,45]) or (not personal and not healing_spell.is_empty()):return false
+		if (not first_mission and not january_active and scene_id not in [15,16,21,22,24,29,31,32,33,35,41,44,45]) or (not personal and not healing_spell.is_empty()):return false
 	elif (skill==55 and not january_active) or skill not in [55,57,59] or (not personal and not field_spell.is_empty()):return false
 	var row := String(catalog["spells"]["rows"][str(skill)]).hex_decode()
 	return unit.get("controllable",false) and not _inactive_student(unit) and unit["limits"]["hp"]>0 and unit["limits"]["mp"]>=row.decode_u16(8) and unit.get("input",{}).get("equipped_skills",[]).has(skill)
@@ -1088,7 +1099,7 @@ func cast_field_spell(id: int, cell: Vector2i, skill: int) -> bool:
 	if skill in [2,11,20,75]:return cast_aimed_skill(id,at_cell(cell).get("instance_id",-1),skill)
 	var unit := find_unit(id)
 	var row := String(catalog["spells"]["rows"][str(skill)]).hex_decode()
-	if scene_id>=48 and _uses_projected_movement() and skill in [31,57,59]:
+	if (one_mission and one_mission.patrols) or (scene_id>=48 and _uses_projected_movement() and skill in [31,57,59]):
 		# The field-target branch of 47BED0 calls 4DDC60 and the 43C1D0 range mask.
 		var reach:=mini(32,row[18]+int(unit.input.attributes[2]*row[19]/100))
 		var delta:Vector2i=(unit.cell-cell).abs()
@@ -1100,17 +1111,18 @@ func cast_field_spell(id: int, cell: Vector2i, skill: int) -> bool:
 	phases.erase(id)
 	unit["limits"]["mp"]-=row.decode_u16(8)
 	unit["summon_phase"]="field_spell"
-	if january_active or scene_id in [22,24,29,31,32,33,35,41,44,45]:unit["presentation_skill"]=str(skill)
+	if (one_mission and one_mission.patrols) or january_active or scene_id in [22,24,29,31,32,33,35,41,44,45]:
+		unit["presentation_skill"]=str(31 if skill==29 else skill)
 	unit["visual"]="cast"
 	unit["visual_started_frame"]=frame
 	var cast := {"skill":skill,"caster":id,"cell":cell,"release":elapsed+row.decode_u16(10),"finish":elapsed+row.decode_u16(10)+row.decode_u16(14),"released":false}
-	if skill in [31,48]:
+	if skill in [29,31,48]:
 		cast.target=at_cell(cell).get("instance_id",-1)
 		if healing_spell.is_empty():healing_spell=cast
 		else:other_field_casts[id]=cast
 	elif field_spell.is_empty():field_spell=cast
 	else:other_field_casts[id]=cast
-	_record_command([14 if skill==48 else 13 if skill==55 else 9 if skill==31 else 7 if skill==59 else 8,id,cell.x,cell.y])
+	_record_command([17 if skill==29 else 14 if skill==48 else 13 if skill==55 else 9 if skill==31 else 7 if skill==59 else 8,id,cell.x,cell.y])
 	return true
 
 
@@ -1223,24 +1235,28 @@ func _update_field_spell(cast: Dictionary = field_spell) -> void:
 	var attr: Array=caster["input"]["attributes"]
 	var radius := mini(32,row[22]+int(attr[6]*row[23]/100))
 	var mask := String(catalog["spells"]["masks"][str(radius)]).hex_decode()
-	if skill in [31,48]:
+	if skill in [29,31,48]:
 		# 4843A0 draws once for the cast, then adds a separate 0..5 per ally.
 		var healing_stat: int=attr[4] if skill==48 else attr[3]
 		var base := row.decode_s16(32)+int(healing_stat*row.decode_s16(34)/100)
 		var spread := row.decode_s16(36)+int(healing_stat*row.decode_s16(38)/100)
-		if spread>0:base+=int(rng.randi()%spread)
+		if skill!=29 and spread>0:base+=int(rng.randi()%spread)
 		for target in units:
 			if target.source_state!=1 or target.limits.hp<=0:continue
 			if target.side!=caster.side and not (scene_id==24 and target.side==4):continue
 			var delta: Vector2i=(target.cell-cast.cell).abs()
 			if delta.x>radius or delta.y>radius or mask[(radius+delta.y)*(2*radius+1)+radius+delta.x]==0:continue
-			var amount: int=base+int(rng.randi()%6)
-			var delay:=20+int(rng.randi()%40)
+			# 484080 emits Restore's fixed HP amount and effect 3032; its
+			# original animation signals the HP/status event at tick 23.
+			var amount: int=base if skill==29 else base+int(rng.randi()%6)
+			var delay:=10+int(rng.randi()%50) if skill==29 else 20+int(rng.randi()%40)
 			if target.instance_id==cast.target:delay=0
 			# 4843A0 also draws two visual offsets. Effect 2034 sends its HP event at tick 19.
 			rng.randi()
 			rng.randi()
-			healing_impacts.append({"id":target.instance_id,"amount":amount,"due":elapsed+delay+19})
+			var impact:={"id":target.instance_id,"amount":amount,"due":elapsed+delay+(23 if skill==29 else 19)}
+			if skill==29:impact.restore=true
+			healing_impacts.append(impact)
 		return
 	var attack := _packet(caster)
 	# 4864B0 uses record bytes +8/+5 (intellect/agility) and +A (spirit).
@@ -1278,6 +1294,11 @@ func _apply_healing_impacts() -> void:
 		var target:=find_unit(impact.id)
 		if not target.is_empty() and target.source_state==1 and target.limits.hp>0:
 			target.limits.hp=mini(target.limits.hp_max,target.limits.hp+impact.amount)
+			# 491EF0 -> 492320. Poison is condition 4, column 2 of the
+			# cleanse table. All five attribute bands clear that column at 100%.
+			if impact.get("restore",false) and poisoned_statues.has(impact.id):
+				rng.randi()
+				poisoned_statues.erase(impact.id)
 		healing_impacts.remove_at(i)
 
 
@@ -1292,7 +1313,17 @@ func move_on_second_clock(id:int, cell:Vector2i) -> bool:
 	return _sortie_move(id,cell,true)
 
 func command_move(id: int, cell: Vector2i) -> bool:
-	return _sortie_move(id,cell,false)
+	var accepted:=_sortie_move(id,cell,false)
+	if accepted and one_mission and one_mission.student_ai:
+		var unit:=find_unit(id)
+		unit.erase("ai_target")
+		# 48E5D0 updates the defensive base to an explicit move destination.
+		if unit.get("ai_strategy",OneBattle.STATIONARY)==OneBattle.DEFENSIVE and unit.destination==cell:unit.ai_base=cell
+	return accepted
+
+
+func command_student_ai(id: int, mode: int) -> bool:
+	return one_mission!=null and one_mission.set_strategy(self,id,mode)
 
 func _sortie_move(id:int, cell:Vector2i, second_clock:bool) -> bool:
 	if field_spell.get("caster",-1)==id or healing_spell.get("caster",-1)==id or aimed_skills.has(id) or other_field_casts.has(id):return false
@@ -1348,6 +1379,7 @@ func command_attack(id: int, target: int) -> bool:
 	if field_spell.get("caster",-1)==id or healing_spell.get("caster",-1)==id or aimed_skills.has(id) or other_field_casts.has(id):return false
 	var accepted:=super.command_attack(id,target)
 	if accepted:find_unit(id).erase("student_guard_target")
+	if accepted and one_mission and one_mission.student_ai:find_unit(id).erase("ai_target")
 	if accepted and map44_attack and map44_attack.reactions.has(id):map44_attack.reactions[id].goal=Vector2i(-1,-1)
 	return accepted
 
@@ -1622,6 +1654,8 @@ func _normal_healer(unit: Dictionary) -> bool:
 
 
 func _support_target(unit: Dictionary) -> bool:
+	if one_mission and one_mission.student_ai and unit.get("side",-1)==0:
+		return unit.source_state==1 and not _inactive_student(unit)
 	return (unit.get("controllable",false) and not _inactive_student(unit)) or (scene_id==24 and unit.get("side")==4 and unit.get("instance_id") in [1240,1241]) or (scene_id==10 and unit.get("instance_id")==TenEscort.ELDER)
 
 

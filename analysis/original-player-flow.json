@@ -1,0 +1,756 @@
+{
+  "parent_original_lf_sha256": "ccea007bf033d743de1f9f88bedc1b5a8be7268f18ad6de167e76e7c666e466f",
+  "parent_april_lf_sha256": "0f97ae22695788eb2ac5a5f46acc692223e5ddd20bf1bf909ef780d072e2a86c",
+  "local_archive": ".venv-audit/native-worker/player-flow-acceptance-20261202/proof.zip",
+  "archive_bytes": 3025710,
+  "archive_sha256": "038d65e1445b3e6b1f3ad6b2d65c90bdad6b109ee3dd33fe1ab2b5d0ff34d69e",
+  "native_commands_sha256": "7d2d2e2212fd9f35f69d9a54ffe334e318bd9e85ca595318136ec9d5d48f3319",
+  "supplementary": {
+    "regressions_sha256": "2b04b6c17f9bf2689aaab8c0cf4c2b19ec4e43a6bc8f5b3c0a7cb7cc945ff29d",
+    "scaled_sha256": "edbb0e6b832da92e10dbca263159ba3532236cb557dbbaa0d651549802c87bb6",
+    "qualified_guest_sha256": "23dd721699885c1efce4eb9cff90915f3cf896655efdc74e8aa4dc96cd7fa98c",
+    "scales": [
+      {
+        "bottom_right_story_advance": true,
+        "client": [
+          1280,
+          720
+        ],
+        "content": [
+          160,
+          0,
+          960,
+          720
+        ],
+        "loaded_and_canceled": true,
+        "renderer": "Windows",
+        "right_and_left_bar_ignore_skip": true,
+        "scale": 0.9375
+      },
+      {
+        "bottom_right_story_advance": true,
+        "client": [
+          1536,
+          864
+        ],
+        "content": [
+          192,
+          0,
+          1152,
+          864
+        ],
+        "loaded_and_canceled": true,
+        "renderer": "Windows",
+        "right_and_left_bar_ignore_skip": true,
+        "scale": 1.125
+      }
+    ],
+    "first_notice_ground_visibility": {
+      "reference_sha256": "5ac3365cbd6d2b07e24eac40c666128b7485b8a76fcec5d61bdc829c8a5a9a62",
+      "camera": [
+        496,
+        15
+      ],
+      "tested_pixels": 402187,
+      "prior_mismatches": 20391,
+      "current_mismatches": 0,
+      "cell_mask_sha256": "33efd39b2bca5e8f95f91495a77e52ca60faf252577e1ecd1e5c312af8b8c4cf"
+    }
+  },
+  "runs": {
+    "narrow": {
+      "pids": [
+        808,
+        1208,
+        1628
+      ],
+      "client": [
+        52,
+        56,
+        1024,
+        768
+      ],
+      "desktop": [
+        1600,
+        900
+      ],
+      "content": [
+        0,
+        0,
+        1024,
+        768
+      ],
+      "idle_ms": 61079,
+      "checks": {
+        "new": 145,
+        "resume": 19,
+        "resume-first": 20
+      },
+      "input_events": {
+        "new": 584,
+        "resume": 9,
+        "resume-first": 9
+      },
+      "ordered_native_clicks": 21,
+      "weeks": [
+        {
+          "background": 6,
+          "date": [
+            4,
+            1
+          ],
+          "grade1": 5,
+          "group": [
+            3,
+            4,
+            9,
+            -1
+          ],
+          "mission": 1,
+          "music": 11,
+          "open": [
+            1,
+            0
+          ],
+          "score": 0,
+          "sha256": "f933414d2be1d2ab575480e760986283cc8906742f34293c379f4b50583a0e96",
+          "students": [
+            3,
+            4,
+            9
+          ],
+          "teachers": [
+            101
+          ]
+        },
+        {
+          "background": 8,
+          "date": [
+            4,
+            2
+          ],
+          "grade1": 1,
+          "group": [
+            3,
+            4,
+            9,
+            -1
+          ],
+          "mission": 2,
+          "music": 9,
+          "open": [
+            1,
+            1
+          ],
+          "score": 16533,
+          "sha256": "ffde1f28fd0dc3cbbf4b8fac32c0c78b1a863b7b007e83f6f694e4dcdffa6703",
+          "students": [
+            3,
+            4,
+            9
+          ],
+          "teachers": [
+            101
+          ]
+        }
+      ],
+      "returned_differences": {
+        "checksum": 0,
+        "loot": 4,
+        "skills": 2
+      },
+      "original_replay": {
+        "scene": 1,
+        "score_delta": 16533,
+        "mvp": 4,
+        "growth_packages": 3,
+        "roster": 3,
+        "history_bytes": 531,
+        "inventory_words": 360,
+        "relationships": 12,
+        "returned_date": [
+          4,
+          2
+        ]
+      },
+      "clock": {
+        "after_orders_step_seconds": 1.0,
+        "notice": 0,
+        "orders": 2706,
+        "source": "MAP01 _process(delta), real-time callback disabled at notice",
+        "until_orders_step_seconds": 0.25,
+        "verdict": 25802
+      },
+      "frames": {
+        "battle-opening.png": {
+          "native_file": "14-battle.png",
+          "different_pixels": 478905
+        },
+        "cancel.png": {
+          "native_file": "04-cancel.png",
+          "different_pixels": 0
+        },
+        "chapter-003.png": {
+          "native_file": "06-first-text.png",
+          "different_pixels": 5965
+        },
+        "chapter-006.png": {
+          "native_file": "09-leave.png",
+          "different_pixels": 22513
+        },
+        "chapter-007.png": {},
+        "chapter-008.png": {},
+        "chapter-009.png": {
+          "native_file": "25-return-story.png",
+          "different_pixels": 9690
+        },
+        "cold-opening.png": {
+          "native_file": "01-cold-op.png",
+          "different_pixels": 623597
+        },
+        "confirm-sortie.png": {
+          "native_file": "13-sortie.png",
+          "different_pixels": 39205
+        },
+        "empty.png": {
+          "native_file": "03-empty-list.png",
+          "different_pixels": 1
+        },
+        "first-office.png": {
+          "native_file": "08-workroom.png",
+          "different_pixels": 348
+        },
+        "growth.png": {
+          "native_file": "23-growth.png",
+          "different_pixels": 613691
+        },
+        "idle-opening.png": {
+          "native_file": "02-idle-op.png",
+          "different_pixels": 9594
+        },
+        "new-card.png": {
+          "native_file": "05-chapter.png",
+          "different_pixels": 353
+        },
+        "objective.png": {
+          "native_file": "14-notice-inspect.png",
+          "different_pixels": 498633
+        },
+        "orders.png": {
+          "native_file": "17-orders.png",
+          "different_pixels": 722766,
+          "first_two_slots": {
+            "rect": [
+              462,
+              608,
+              74,
+              36
+            ],
+            "before_different_pixels": 2651,
+            "now_different_pixels": 2207
+          }
+        },
+        "restart-first.png": {
+          "native_file": "13-sortie.png",
+          "different_pixels": 39205
+        },
+        "restart-next.png": {},
+        "results.png": {
+          "native_file": "22-results.png",
+          "different_pixels": 130022
+        },
+        "returned-office.png": {
+          "native_file": "26-return-office.png",
+          "different_pixels": 225
+        },
+        "save-list.png": {
+          "native_file": "11-save.png",
+          "different_pixels": 2491
+        },
+        "save-selected.png": {},
+        "selected-skill.png": {},
+        "title-focus.png": {},
+        "title.png": {
+          "native_file": "02-title.png",
+          "different_pixels": 0
+        },
+        "verdict.png": {
+          "native_file": "21-perfect.png",
+          "different_pixels": 560681
+        },
+        "week1-saved.png": {
+          "native_file": "12-write.png",
+          "different_pixels": 3496
+        },
+        "week1-school.png": {
+          "native_file": "10-school.png",
+          "different_pixels": 37482
+        },
+        "week2-saved.png": {
+          "native_file": "28-return-save.png",
+          "different_pixels": 4856
+        },
+        "week2-school.png": {
+          "native_file": "27-return-school.png",
+          "different_pixels": 38055
+        }
+      },
+      "raw_capture_sha256": "368c6d15667833bdadbda17c2ff6d21613b78a06d0e89b44419914a8ff7bc5c9",
+      "strategy_check": {
+        "pid": 3972,
+        "checks": 42,
+        "native_and_replayed": [
+          {
+            "from": [
+              2,
+              2,
+              2
+            ],
+            "to": [
+              2,
+              2,
+              0
+            ],
+            "different_pixels": 0,
+            "mean_channel_error": 0.0
+          },
+          {
+            "from": [
+              2,
+              2,
+              0
+            ],
+            "to": [
+              2,
+              2,
+              1
+            ],
+            "different_pixels": 0,
+            "mean_channel_error": 0.0
+          },
+          {
+            "from": [
+              2,
+              2,
+              1
+            ],
+            "to": [
+              2,
+              2,
+              2
+            ],
+            "different_pixels": 0,
+            "mean_channel_error": 0.0
+          },
+          {
+            "from": [
+              2,
+              2,
+              2
+            ],
+            "to": [
+              2,
+              2,
+              3
+            ],
+            "different_pixels": 0,
+            "mean_channel_error": 0.0
+          },
+          {
+            "from": [
+              2,
+              2,
+              3
+            ],
+            "to": [
+              2,
+              2,
+              3
+            ],
+            "different_pixels": 0,
+            "mean_channel_error": 0.0
+          },
+          {
+            "from": [
+              2,
+              2,
+              3
+            ],
+            "to": [
+              2,
+              2,
+              2
+            ],
+            "different_pixels": 0,
+            "mean_channel_error": 0.0
+          }
+        ]
+      }
+    },
+    "wide": {
+      "pids": [
+        2708,
+        5580,
+        1248
+      ],
+      "client": [
+        52,
+        56,
+        1360,
+        768
+      ],
+      "desktop": [
+        1600,
+        900
+      ],
+      "content": [
+        168,
+        0,
+        1024,
+        768
+      ],
+      "idle_ms": 60795,
+      "checks": {
+        "new": 157,
+        "resume": 20,
+        "resume-first": 21
+      },
+      "input_events": {
+        "new": 613,
+        "resume": 13,
+        "resume-first": 13
+      },
+      "ordered_native_clicks": 21,
+      "weeks": [
+        {
+          "background": 6,
+          "date": [
+            4,
+            1
+          ],
+          "grade1": 5,
+          "group": [
+            3,
+            4,
+            9,
+            -1
+          ],
+          "mission": 1,
+          "music": 11,
+          "open": [
+            1,
+            0
+          ],
+          "score": 0,
+          "sha256": "f933414d2be1d2ab575480e760986283cc8906742f34293c379f4b50583a0e96",
+          "students": [
+            3,
+            4,
+            9
+          ],
+          "teachers": [
+            101
+          ]
+        },
+        {
+          "background": 8,
+          "date": [
+            4,
+            2
+          ],
+          "grade1": 1,
+          "group": [
+            3,
+            4,
+            9,
+            -1
+          ],
+          "mission": 2,
+          "music": 9,
+          "open": [
+            1,
+            1
+          ],
+          "score": 16533,
+          "sha256": "885489b44f286ec9993a60dd3e11e66a7cba73365a7aa39b9ea3bd558e4807ac",
+          "students": [
+            3,
+            4,
+            9
+          ],
+          "teachers": [
+            101
+          ]
+        }
+      ],
+      "returned_differences": {
+        "checksum": 0,
+        "loot": 8,
+        "skills": 2
+      },
+      "original_replay": {
+        "scene": 1,
+        "score_delta": 16533,
+        "mvp": 4,
+        "growth_packages": 3,
+        "roster": 3,
+        "history_bytes": 531,
+        "inventory_words": 360,
+        "relationships": 12,
+        "returned_date": [
+          4,
+          2
+        ]
+      },
+      "clock": {
+        "after_orders_step_seconds": 1.0,
+        "notice": 0,
+        "orders": 2706,
+        "source": "MAP01 _process(delta), real-time callback disabled at notice",
+        "until_orders_step_seconds": 0.25,
+        "verdict": 25802
+      },
+      "frames": {
+        "battle-opening.png": {
+          "native_file": "14-battle.png",
+          "different_pixels": 478905,
+          "narrow_different_pixels": 0
+        },
+        "cancel.png": {
+          "native_file": "04-cancel.png",
+          "different_pixels": 0,
+          "narrow_different_pixels": 0
+        },
+        "chapter-003.png": {
+          "native_file": "06-first-text.png",
+          "different_pixels": 5965,
+          "narrow_different_pixels": 0
+        },
+        "chapter-006.png": {
+          "native_file": "09-leave.png",
+          "different_pixels": 22513,
+          "narrow_different_pixels": 440
+        },
+        "chapter-007.png": {
+          "narrow_different_pixels": 2732
+        },
+        "chapter-008.png": {
+          "narrow_different_pixels": 5764
+        },
+        "chapter-009.png": {
+          "native_file": "25-return-story.png",
+          "different_pixels": 9690,
+          "narrow_different_pixels": 322
+        },
+        "cold-opening.png": {
+          "native_file": "01-cold-op.png",
+          "different_pixels": 623597,
+          "narrow_different_pixels": 0
+        },
+        "confirm-sortie.png": {
+          "native_file": "13-sortie.png",
+          "different_pixels": 39205,
+          "narrow_different_pixels": 0
+        },
+        "empty.png": {
+          "native_file": "03-empty-list.png",
+          "different_pixels": 1,
+          "narrow_different_pixels": 0
+        },
+        "first-office.png": {
+          "native_file": "08-workroom.png",
+          "different_pixels": 348,
+          "narrow_different_pixels": 0
+        },
+        "growth.png": {
+          "native_file": "23-growth.png",
+          "different_pixels": 613691,
+          "narrow_different_pixels": 0
+        },
+        "idle-opening.png": {
+          "native_file": "02-idle-op.png",
+          "different_pixels": 9594,
+          "narrow_different_pixels": 0
+        },
+        "new-card.png": {
+          "native_file": "05-chapter.png",
+          "different_pixels": 353,
+          "narrow_different_pixels": 0
+        },
+        "objective.png": {
+          "native_file": "14-notice-inspect.png",
+          "different_pixels": 498633,
+          "narrow_different_pixels": 0
+        },
+        "orders.png": {
+          "native_file": "17-orders.png",
+          "different_pixels": 722766,
+          "first_two_slots": {
+            "rect": [
+              462,
+              608,
+              74,
+              36
+            ],
+            "before_different_pixels": 2651,
+            "now_different_pixels": 2207
+          },
+          "narrow_different_pixels": 0
+        },
+        "restart-first.png": {
+          "native_file": "13-sortie.png",
+          "different_pixels": 39205,
+          "narrow_different_pixels": 0
+        },
+        "restart-next.png": {
+          "narrow_different_pixels": 0
+        },
+        "results.png": {
+          "native_file": "22-results.png",
+          "different_pixels": 131187,
+          "narrow_different_pixels": 2338
+        },
+        "returned-office.png": {
+          "native_file": "26-return-office.png",
+          "different_pixels": 225,
+          "narrow_different_pixels": 0
+        },
+        "save-list.png": {
+          "native_file": "11-save.png",
+          "different_pixels": 2488,
+          "narrow_different_pixels": 35
+        },
+        "save-selected.png": {
+          "narrow_different_pixels": 85
+        },
+        "selected-skill.png": {
+          "narrow_different_pixels": 0
+        },
+        "title-focus.png": {
+          "narrow_different_pixels": 0
+        },
+        "title.png": {
+          "native_file": "02-title.png",
+          "different_pixels": 0,
+          "narrow_different_pixels": 0
+        },
+        "verdict.png": {
+          "native_file": "21-perfect.png",
+          "different_pixels": 560681,
+          "narrow_different_pixels": 0
+        },
+        "week1-saved.png": {
+          "native_file": "12-write.png",
+          "different_pixels": 3485,
+          "narrow_different_pixels": 85
+        },
+        "week1-school.png": {
+          "native_file": "10-school.png",
+          "different_pixels": 37482,
+          "narrow_different_pixels": 0
+        },
+        "week2-saved.png": {
+          "native_file": "28-return-save.png",
+          "different_pixels": 4851,
+          "narrow_different_pixels": 127
+        },
+        "week2-school.png": {
+          "native_file": "27-return-school.png",
+          "different_pixels": 38055,
+          "narrow_different_pixels": 0
+        }
+      },
+      "raw_capture_sha256": "3042e86984c78419f00383c9e8943bcfb53b7fe3ddcf2ad8baf8879a564c792e",
+      "strategy_check": {
+        "pid": 4160,
+        "checks": 42,
+        "native_and_replayed": [
+          {
+            "from": [
+              2,
+              2,
+              2
+            ],
+            "to": [
+              2,
+              2,
+              0
+            ],
+            "different_pixels": 0,
+            "mean_channel_error": 0.0
+          },
+          {
+            "from": [
+              2,
+              2,
+              0
+            ],
+            "to": [
+              2,
+              2,
+              1
+            ],
+            "different_pixels": 0,
+            "mean_channel_error": 0.0
+          },
+          {
+            "from": [
+              2,
+              2,
+              1
+            ],
+            "to": [
+              2,
+              2,
+              2
+            ],
+            "different_pixels": 0,
+            "mean_channel_error": 0.0
+          },
+          {
+            "from": [
+              2,
+              2,
+              2
+            ],
+            "to": [
+              2,
+              2,
+              3
+            ],
+            "different_pixels": 0,
+            "mean_channel_error": 0.0
+          },
+          {
+            "from": [
+              2,
+              2,
+              3
+            ],
+            "to": [
+              2,
+              2,
+              3
+            ],
+            "different_pixels": 0,
+            "mean_channel_error": 0.0
+          },
+          {
+            "from": [
+              2,
+              2,
+              3
+            ],
+            "to": [
+              2,
+              2,
+              2
+            ],
+            "different_pixels": 0,
+            "mean_channel_error": 0.0
+          }
+        ]
+      }
+    }
+  }
+}

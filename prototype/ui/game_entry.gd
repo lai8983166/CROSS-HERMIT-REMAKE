@@ -83,6 +83,14 @@ func _play_opening() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		# At fractional stretch the first letterbox pixel can localize to 1023.99994.
+		var to_window := get_viewport().get_final_transform()
+		var bounds := to_window * get_global_rect()
+		var pixels := Rect2i(bounds.position.round(), bounds.end.round() - bounds.position.round())
+		if not pixels.has_point(Vector2i((to_window * event.position).round())):
+			get_viewport().set_input_as_handled()
+			return
 	if screen != "opening": return
 	if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed) or (
 			event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_ESCAPE]):

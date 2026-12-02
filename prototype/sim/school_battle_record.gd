@@ -49,6 +49,8 @@ static func run_trace(session: Combat, trace: Dictionary, observe: Callable = Ca
 			4: accepted = session.command_attack(row[2],row[3])
 			5: accepted = session.stop(row[2])
 			16: accepted = session.set_party_standby(row[2]==3)
+			17: accepted = session.call("cast_field_spell",row[2],Vector2i(row[3],row[4]),29)
+			18: accepted = session.call("command_student_ai",row[2],row[3])
 			6: accepted = session.request_return()
 			10,11,12,15: accepted = session.call("cast_aimed_skill",row[2],row[3],2 if row[1]==15 else 75 if row[1]==12 else 11 if row[1]==10 else 20)
 			9,13,14: accepted = session.call("cast_field_spell",row[2],Vector2i(row[3],row[4]),48 if row[1]==14 else 55 if row[1]==13 else 31)

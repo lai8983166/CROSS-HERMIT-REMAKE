@@ -6,6 +6,8 @@ var seen := PackedByteArray()
 var visible_cells := PackedByteArray()
 var observers := []
 var miniature: ImageTexture
+var show_selection := false
+var skill_reach := -1
 
 
 func _ready() -> void:
@@ -15,11 +17,26 @@ func _ready() -> void:
 	fit_mode = false
 
 
+func pick_unit(at: Vector2) -> Dictionary:
+	var picked := {}
+	var front := -INF
+	for unit in session.units:
+		if unit.source_state!=1 or unit.limits.hp<=0:continue
+		if visible_cells[unit.cell.y*session.field_width+unit.cell.x]==0:continue
+		var ground: Vector2=origin+session.position(unit)
+		if ground.y>=front and Rect2(ground-Vector2(17,49),Vector2(34,52)).has_point(at):
+			picked=unit
+			front=ground.y
+	return picked
+
+
 func reveal() -> void:
 	var positions := []
-	for member in session.controlled_units():
-		if member.source_state == 1 and member.limits.hp > 0:
-			positions.append(member.cell)
+	# 47E460 includes friendly facilities. 4DDBB0 reads each unit's
+	# sight radius from record +2C (named attack_rate in the shared export).
+	for member in session.units:
+		if member.side == 0 and member.source_state == 1 and member.limits.hp > 0:
+			positions.append(Vector3i(member.cell.x, member.cell.y, member.combat.attack_rate))
 	if observers == positions: return
 	observers = positions
 	var width := session.field_width
@@ -27,9 +44,10 @@ func reveal() -> void:
 	seen.resize(width * height)
 	visible_cells.resize(seen.size())
 	visible_cells.fill(0)
-	var reach := 14
-	var mask: PackedByteArray = session.weapon_masks[reach]
-	for cell: Vector2i in positions:
+	for observer: Vector3i in positions:
+		var cell := Vector2i(observer.x, observer.y)
+		var reach := observer.z
+		var mask: PackedByteArray = session.weapon_masks[reach]
 		for dy in range(-reach,reach+1):
 			for dx in range(-reach,reach+1):
 				var tile := cell + Vector2i(dx,dy)
@@ -54,8 +72,8 @@ func _draw() -> void:
 	if miniature:
 		draw_texture_rect(miniature,Rect2(origin,texture.get_size()),false)
 	var selected: Dictionary=session.find_unit(session.selected_id)
-	if not selected.is_empty() and selected.source_state==1:
-		var reach: int=selected.combat.attack_range
+	if show_selection and not selected.is_empty() and selected.source_state==1:
+		var reach: int=skill_reach if skill_reach>=0 else selected.combat.attack_range
 		var mask: PackedByteArray=session.weapon_masks[reach]
 		for dy in range(-reach,reach+1):
 			for dx in range(-reach,reach+1):
@@ -78,7 +96,10 @@ func _draw() -> void:
 			unit.facing="NW" if unit.side==0 else "W" if unit.side==5 else "N"
 		var ground: Vector2=origin+session.position(unit)
 		var skin: Dictionary=session.catalog.skins[unit.skin_key]
-		var pose: Dictionary=skin.actions[unit.visual][unit.facing]
+		var action: String=unit.visual
+		var specific: String=unit.get("presentation_skill","basic")+"_"+action
+		if skin.actions.has(specific):action=specific
+		var pose: Dictionary=skin.actions[action][unit.facing]
 		var picked := Anim.step_at(pose,(session.frame-unit.visual_started_frame)*2,true)
 		if picked.is_empty():continue
 		for layer in picked.step.layers:
@@ -90,6 +111,6 @@ func _draw() -> void:
 		var bar_width := 42 if unit.controllable else 58
 		draw_rect(Rect2(ground+Vector2(-bar_width/2,-1),Vector2(bar_width,5)),Color8(71,13,3))
 		draw_rect(Rect2(ground+Vector2(-bar_width/2,0),Vector2(bar_width*float(unit.limits.hp)/unit.limits.hp_max,3)),Color8(74,238,0))
-		if session.selected_id==unit.instance_id:
+		if show_selection and session.selected_id==unit.instance_id:
 			var tip:=ground-Vector2(0,64)
 			draw_polyline(PackedVector2Array([tip,tip+Vector2(-6,-13),tip+Vector2(6,-13),tip]),Color.WHITE,2.0)

@@ -106,7 +106,7 @@ func _digits(right: int,y: int,value: int,width: int,height: int,u: int,v: int,c
 
 func _gui_input(event: InputEvent) -> void:
 	_input_pointer(event)
-	var click: bool = event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT
+	var click: bool = event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and CANVAS.has_point(pointer)
 	var key: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER,KEY_SPACE,KEY_KP_ENTER]
 	if not click and not key: return
 	accept_event()
