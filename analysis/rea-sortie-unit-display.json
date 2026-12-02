@@ -1,0 +1,50 @@
+{
+  "mapped_image_sha256": "588b4288e4c737dc489d2b9bc0652cca85e3d668b1784942ef4b4bda916f1005",
+  "client": "REA 6.4.0 / Ghidra 12.1.3",
+  "session_calls": 10,
+  "transcript_bytes": 22442,
+  "transcript_sha256": "f400c63f883c67c7d29742150b4a37a9ae2a222c233bb9027644237408aa4398",
+  "assembly": {
+    "0x466000": {
+      "evidence_id": "ev_5e0a8f41d084d2a24b1fab3074ff58c92d1081d0b609221b4a03c898e51f2a83",
+      "lines": {
+        "0x4661f4": "MOV dword ptr [EDX + 0x109384], ECX",
+        "0x466212": "PUSH 0x0",
+        "0x466214": "PUSH 0x41",
+        "0x466216": "PUSH 0x1",
+        "0x46621b": "ADD ECX, 0x109388",
+        "0x466225": "MOV ECX, dword ptr [EDX + 0x109384]",
+        "0x46622b": "CALL 0x00409ff0"
+      }
+    },
+    "0x472860": {
+      "evidence_id": "ev_f5fa659f45223e35dd06cc32a8a35fb4fda680ea931a77d6895fdb885c2d9ae4",
+      "lines": {
+        "0x47288a": "CALL 0x0046b130",
+        "0x472893": "MOV DX, word ptr [EBP + 0x10]",
+        "0x4728a5": "ADD EDX, 0xde4b0",
+        "0x4728af": "ADD EAX, 0x109388",
+        "0x4728b8": "MOV ECX, dword ptr [ECX + 0x109384]",
+        "0x4728be": "CALL 0x0040a330"
+      }
+    }
+  },
+  "data": {
+    "0x466212": {
+      "evidence_id": "ev_687d6bf2f3ce97a44e8968b5a65d5b851690e540c679d5bf48cf7ce32b008a52",
+      "hex": "6a006a416a018b4df081c188931000518b55f08b8a84931000e8c03dfaff"
+    },
+    "0x472893": {
+      "evidence_id": "ev_4d217504ae2be5c39dad493d2250291926c12d5f4a45d1d414ee43de3edb5e8f",
+      "hex": "668b5510520fbf450c500fbf4d08518b55fc81c2b0e40d00528b45fc0588931000508b4dfc8b8984931000e86d7af9ff"
+    },
+    "0x615e5c": {
+      "evidence_id": "ev_cc86145ed835d891dae75525656c2cbdfa50f022a6a5475e0ea2aad877ab75ae",
+      "hex": "00e6121a00ea182000de282400f8121200c2164800f2181800e80c2800f0121600e0162400e01e2400dd102400bc4440d0d4323724d42b2a0cc22a2ce4b8505820ce3e3e00c24830fcef201e0ce21626"
+    },
+    "0x6161b2": {
+      "evidence_id": "ev_b6f2dd6b06a5f1e61d44a0a7fbe235a7c0f941c3baa46719c1d764b16157e85c",
+      "hex": "0403040304030403040304030503050305030503050305030403040304030403040304030503"
+    }
+  }
+}
