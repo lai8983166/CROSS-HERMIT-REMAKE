@@ -23,6 +23,8 @@ var model := Playground.new()
 var cinema := preload("res://ui/school_cinema.gd").new()
 static var _startup_presented := false
 var auto_load := true
+signal title_requested
+var player_resume := false
 var autosave := true
 var save_path := Playground.SAVE_PATH
 var catalog: Dictionary = {}
@@ -95,7 +97,7 @@ var adventure_combat_button: Button
 
 func _ready() -> void:
 	Engine.time_scale = 1.0
-	if get_tree().root.has_meta("school_playground_save_path"):
+	if not player_resume and get_tree().root.has_meta("school_playground_save_path"):
 		save_path = get_tree().root.get_meta("school_playground_save_path")
 	catalog = JSON.parse_string(FileAccess.get_file_as_string(ART+"catalog.json"))
 	var theme := Theme.new()
@@ -234,6 +236,12 @@ func _ready() -> void:
 	var mods_button := _button("模组",_open_mods)
 	mods_button.tooltip_text = "查看模组目录、加载顺序和数据重载结果"
 	toolbar.add_child(mods_button)
+	if player_resume:
+		narrative_bar.hide()
+		for item in toolbar.get_children():
+			if item not in tab_buttons.values() and item not in [save_button,load_button,workroom_button]:
+				item.hide()
+		toolbar.add_child(_button("標題",func(): title_requested.emit()))
 	restart_dialog = ConfirmationDialog.new()
 	restart_dialog.title = "重新开始本段试玩"
 	restart_dialog.dialog_text = "将清空本段的编班、课程和成长结果，\n并替换当前保存的试玩进度。"
@@ -374,13 +382,15 @@ func _ready() -> void:
 	audio_overlays = [library,cinema,cycle_dialog,story_reader,field_trial,combat_trial,sortie_trial]
 	for overlay in audio_overlays:
 		overlay.visibility_changed.connect(_sync_school_audio)
-	var started := model.start()
+	var started := {"supported":true} if player_resume and model.session != null else model.start()
 	if not started["supported"]:
 		_status.text = "试玩初始化失败"
 		_guidance.text = "试玩素材缺失或已损坏，请恢复项目文件后重试。"
 		next_button.disabled = true
 		return
-	if auto_load:
+	if player_resume:
+		_restore_view()
+	elif auto_load:
 		var loaded := model.load_week_state(save_path)
 		if loaded["supported"]:
 			_save_message = "已恢复备份" if loaded["status"] == "recovered_backup" else "已读取试玩存档"

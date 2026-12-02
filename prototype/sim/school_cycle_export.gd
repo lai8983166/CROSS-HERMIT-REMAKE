@@ -3,8 +3,8 @@ extends RefCounted
 const Cycle := preload("res://sim/school_cycle_session.gd")
 const Inherit := Cycle.Inherit
 const BASE := Cycle.BASE
-const ORIGIN := "res://data/school_cycle_origin.bin"
-const ORIGIN_SHA := "04f0cefdb9733decd5787b13d39524532e430f718d7e80861ef3527940c2d232"
+const ORIGIN := Cycle.ORIGIN
+const ORIGIN_SHA := Cycle.ORIGIN_SHA
 
 static func _write(raw: PackedByteArray, start: int, values: Array, width: int, stride: int) -> void:
 	for i in values.size():

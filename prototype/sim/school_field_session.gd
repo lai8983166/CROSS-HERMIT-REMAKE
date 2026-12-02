@@ -1,4 +1,6 @@
 extends RefCounted
+const SchoolMap := preload("res://sim/map_data.gd")
+const Pathfinder := preload("res://sim/pathfinding.gd")
 signal unit_voice_event(unit: Dictionary,event: int)
 ## Transient deployment/navigation. Original enemy/world/result loops are absent.
 const Limits := preload("res://sim/school_combat_limits.gd")
@@ -12,7 +14,7 @@ var paused := false
 var ready := false
 var selected_id := -1
 var reason := "closed"
-var _maps: Array[SimMapData] = []
+var _maps: Array[SchoolMap] = []
 var _reserved: Dictionary = {}
 var _accumulator := 0.0
 var field_width := 64
@@ -94,7 +96,7 @@ func open(preparation: Dictionary, combat: Dictionary, raw := "") -> bool:
 		_reserved[Vector2i(row["cell"][0],row["cell"][1])] = true
 	_maps.clear()
 	for mode in range(5):
-		var map := SimMapData.new()
+		var map := SchoolMap.new()
 		map.cell_w = 64; map.cell_h = 96
 		var zeros: Array = []; zeros.resize(6144); zeros.fill(0)
 		map._layers = {"terrain":source["passability"][mode].duplicate(),"variant":zeros,"object":zeros}
@@ -168,7 +170,7 @@ func stop(identity: int) -> bool:
 
 
 func _navigation_path(unit: Dictionary,destination: Vector2i,blocked: Dictionary) -> Array[Vector2i]:
-	return SimPath.find_path(_maps[unit.movement_type],{"blocked_terrain":[0]},unit.cell,destination,blocked)
+	return Pathfinder.find_path(_maps[unit.movement_type],{"blocked_terrain":[0]},unit.cell,destination,blocked)
 
 
 func _adjacent_step(from: Vector2i,to: Vector2i) -> bool:

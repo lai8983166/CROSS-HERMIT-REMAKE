@@ -1,6 +1,7 @@
 extends Control
 ## Render original scheduler frames, looking up texture pixels in the installed game.
 signal finished
+const AudioOptions := preload("res://sim/original_audio_options.gd")
 const FILMS := {
 	"opening":["OP/OPDATA.BIN",96469768,48,16204,"OPENING.MP3"],
 	"demo":["OP/DEMODATA.BIN",114819992,57,17822,"OPENING.MP3"],
@@ -30,6 +31,8 @@ var kind := ""
 var source_root := ""
 
 func _ready() -> void:
+	AudioOptions.route(music, AudioOptions.MUSIC)
+	AudioOptions.route(speech, AudioOptions.VOICE)
 	add_child(music)
 	add_child(speech)
 	add_child(stage)

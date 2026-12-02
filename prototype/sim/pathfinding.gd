@@ -1,5 +1,6 @@
 class_name SimPath
 extends RefCounted
+const SchoolMap := preload("res://sim/map_data.gd")
 ## BFS 最短路 (add-pathfinding, design 决策 1/2) — 四连通等距下 BFS 即最短
 ## 邻居扩展序固定 右/左/下/上 → 同输入恒同路径 (整场确定性依赖)
 ## 全 PackedInt32Array, 无 Dictionary 哈希开销 (idx = y*cell_w + x)
@@ -10,7 +11,7 @@ const DIRY := [0, 0, 1, -1]
 
 
 ## 返回路径 (不含 from, 含 to); 目标阻挡/被占时终点退化为目标的最近可达邻格; 不可达返回 []
-static func find_path(map: SimMapData, rules: Dictionary, from: Vector2i, to: Vector2i,
+static func find_path(map: SchoolMap, rules: Dictionary, from: Vector2i, to: Vector2i,
 		blocked: Dictionary = {}) -> Array[Vector2i]:
 	var w := map.cell_w
 	var h := map.cell_h
@@ -87,7 +88,7 @@ static func find_path(map: SimMapData, rules: Dictionary, from: Vector2i, to: Ve
 	return path
 
 
-static func _open(map: SimMapData, rules: Dictionary, pos: Vector2i,
+static func _open(map: SchoolMap, rules: Dictionary, pos: Vector2i,
 		blocked: Dictionary, from: Vector2i) -> bool:
 	if pos == from:
 		return true   # 自身所在格不判阻挡
@@ -97,7 +98,7 @@ static func _open(map: SimMapData, rules: Dictionary, pos: Vector2i,
 
 
 ## 目标集合: to 本身可走则 {to}; 否则其可走四邻 (多源退化, design 决策 4)
-static func _target_set(map: SimMapData, rules: Dictionary, to: Vector2i,
+static func _target_set(map: SchoolMap, rules: Dictionary, to: Vector2i,
 		blocked: Dictionary) -> Dictionary:
 	var t := {}
 	if map.is_walkable(to.x, to.y, rules) and not blocked.has(to):

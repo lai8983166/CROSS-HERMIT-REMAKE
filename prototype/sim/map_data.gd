@@ -13,7 +13,7 @@ var meta: Dictionary = {}
 
 
 static func load_map(map_id: String) -> SimMapData:
-	var m := SimMapData.new()
+	var m := new()
 	var txt := FileAccess.get_file_as_string("res://data/map%s.json" % map_id)
 	if txt.is_empty():
 		push_error("地图缺失: map%s.json" % map_id)

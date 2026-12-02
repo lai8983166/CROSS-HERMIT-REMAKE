@@ -313,7 +313,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 		var unit := _actor_unit(actor,Vector2i(actor["cell"][0],actor["cell"][1]))
 		units.append(unit);source_actors[actor["instance_id"]]=actor.duplicate(true)
 	for mode in range(5):
-		var map := SimMapData.new();map.cell_w=width;map.cell_h=height
+		var map := SchoolMap.new();map.cell_w=width;map.cell_h=height
 		var zeros := [];zeros.resize(width*height);zeros.fill(0)
 		map._layers={"terrain":catalog["passability"][mode].duplicate(),"variant":zeros,"object":zeros};_maps.append(map)
 	_capture_mask=mask

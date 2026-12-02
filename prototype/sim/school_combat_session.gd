@@ -1,4 +1,5 @@
 extends "res://sim/school_field_session.gd"
+const Timeline := preload("res://sim/anim_timeline.gd")
 ## Source initial actors and scalar math; scheduler/HP application are remake-only.
 
 const Inputs := preload("res://sim/school_attack_inputs.gd")
@@ -263,7 +264,7 @@ func _attack_path(unit: Dictionary, target: Dictionary) -> Array[Vector2i]:
 		var cell := Vector2i(index%field_width,index/field_width)
 		if absi(cell.x-target["cell"].x)+absi(cell.y-target["cell"].y) <= unit["combat"]["attack_range"]:
 			goal = index; break
-		for delta in SimPath.DIRS:
+		for delta in Pathfinder.DIRS:
 			var next: Vector2i = cell+delta
 			if not walkable(next,unit["movement_type"]) or blocked.has(next): continue
 			var next_index: int = next.y*field_width+next.x
@@ -290,8 +291,8 @@ func _start_attack(unit: Dictionary, target: Dictionary) -> void:
 	var release: Dictionary = skin["actions"]["attack"][unit["facing"]]
 	var recover: Dictionary = skin["actions"]["recover"][unit["facing"]]
 	phases[identity] = {"target":unit_key(target),"stage":"cast","deadline":frame+maxi(1,ceili(unit["combat"]["cast_ticks"]/2.0)),
-		"release_frames":maxi(1,ceili(AnimTimeline.total_ticks(release)/2.0)),
-		"recover_frames":maxi(1,ceili(AnimTimeline.total_ticks(recover)/2.0))}
+		"release_frames":maxi(1,ceili(Timeline.total_ticks(release)/2.0)),
+		"recover_frames":maxi(1,ceili(Timeline.total_ticks(recover)/2.0))}
 	unit["visual"] = "cast"; unit["visual_started_frame"] = frame
 
 
@@ -599,7 +600,7 @@ func _update_summoner(boss: Dictionary, group: int, limit: int, interval: int) -
 	if phase == "prepare":
 		boss["summon_phase"] = "animation"; _visual(boss,"summon")
 		var timeline: Dictionary = catalog["skins"][boss["skin_key"]]["actions"]["summon"][boss["facing"]]
-		boss["summon_remaining"] = maxi(1,ceili(AnimTimeline.total_ticks(timeline)/2.0))
+		boss["summon_remaining"] = maxi(1,ceili(Timeline.total_ticks(timeline)/2.0))
 	else:
 		var count := units.filter(func(u): return u.get("group",0)==group and u.get("life_kind",0)==3 and u["source_state"]==1).size()
 		var radius:=_summon_view(boss)

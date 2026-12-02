@@ -1,6 +1,7 @@
 extends Control
 ## Opening phase zero of 0x5063A0, drawn from the original 1024-wide OP atlas.
 signal finished
+const AudioOptions := preload("res://sim/original_audio_options.gd")
 const LAYERS := [
 	[Vector2(434,325), Rect2i(479,425,161,102), 29, 189],
 	[Vector2(443,424), Rect2i(804,142,118,26), 59, 165],
@@ -22,6 +23,7 @@ var elapsed := 0.0
 
 
 func _ready() -> void:
+	AudioOptions.route(music, AudioOptions.MUSIC)
 	add_child(music)
 	set_process(false)
 

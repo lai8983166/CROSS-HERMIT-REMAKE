@@ -1,4 +1,5 @@
 extends Control
+const Timeline := preload("res://sim/anim_timeline.gd")
 ## Current-school movement trial, with no persistent battle result authority.
 signal closed
 const Field := preload("res://sim/school_field_session.gd")
@@ -91,14 +92,14 @@ class FieldCanvas extends MapPreview.MapCanvas:
 		var specific: String=unit.get("presentation_skill","basic")+"_"+action
 		if skin.actions.has(specific):action=specific
 		var timeline: Dictionary = skin["actions"][action][unit["facing"]]
-		var picked := AnimTimeline.step_at(timeline,(session.frame-unit["visual_started_frame"])*2,true)
+		var picked := Timeline.step_at(timeline,(session.frame-unit["visual_started_frame"])*2,true)
 		if picked.is_empty(): return
 		for layer in picked["step"]["layers"]:
 			var frame_data: Dictionary = skin["frames"][str(layer["frame"])]
 			var image: Texture2D = sprites[frame_data["file"]]
-			var rect := AnimTimeline.layer_rect(frame_data,layer)
+			var rect := Timeline.layer_rect(frame_data,layer)
 			# Original layer y already offsets the canvas center to the ground.
-			var flip := AnimTimeline.combined_flip(layer,timeline["flags"])
+			var flip := Timeline.combined_flip(layer,timeline["flags"])
 			draw_set_transform_matrix(Transform2D(0,Vector2(-zoom if flip.x else zoom,-zoom if flip.y else zoom),0,ground))
 			var alpha := clampf(1.0-(session.frame-unit["dead_at"])/30.0,0,1) if unit.get("dead_at",-1) >= 0 else 1.0
 			draw_texture_rect(image,rect,false,Color(1,1,1,alpha))

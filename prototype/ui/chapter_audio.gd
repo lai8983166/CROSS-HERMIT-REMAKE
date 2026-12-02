@@ -1,4 +1,5 @@
 extends Node
+const AudioOptions := preload("res://sim/original_audio_options.gd")
 
 const VOICES := "res://data/chapter_voice_paths.json"
 static var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/game_audio.json"))
@@ -22,6 +23,8 @@ func _ready() -> void:
 	if voice_paths.is_empty():
 		voice_paths = JSON.parse_string(FileAccess.get_file_as_string(VOICES))
 	paths = voice_paths
+	AudioOptions.route(music, AudioOptions.MUSIC)
+	AudioOptions.route(voice, AudioOptions.VOICE)
 	add_child(music)
 	add_child(voice)
 
@@ -87,6 +90,7 @@ func play_unit(character: int, slot: int) -> void:
 	if stream != null:
 		if not unit_channels.has(character):
 			var channel := AudioStreamPlayer.new()
+			AudioOptions.route(channel, AudioOptions.VOICE)
 			add_child(channel)
 			unit_channels[character] = channel
 		var channel: AudioStreamPlayer = unit_channels[character]

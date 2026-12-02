@@ -8,7 +8,7 @@ func _open_terrain() -> void:
 	zeros.resize(field_width*field_height)
 	zeros.fill(0)
 	for layer in catalog.passability:
-		var map := SimMapData.new()
+		var map := SchoolMap.new()
 		map.cell_w=field_width
 		map.cell_h=field_height
 		map._layers={"terrain":layer,"object":zeros,"variant":zeros}

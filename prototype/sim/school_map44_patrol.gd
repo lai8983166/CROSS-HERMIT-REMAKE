@@ -1,4 +1,5 @@
 extends RefCounted
+const Timeline := preload("res://sim/anim_timeline.gd")
 ## Opening 476250 idle decisions and the first 4771D0 patrol, in controller slot order.
 const Rolls := preload("res://sim/school_native_battle_rng.gd")
 const Move := preload("res://sim/school_map44_move.gd")
@@ -454,7 +455,7 @@ func update_summoner(s,boss:Dictionary,group:int,limit:int,interval:int) -> void
 				if clock<boss.summon_deadline:continue
 				boss.summon_phase="animation"
 				var clip:Dictionary=s.catalog.skins[boss.skin_key].actions.summon[boss.facing]
-				boss.summon_deadline=clock+AnimTimeline.total_ticks(clip)+1
+				boss.summon_deadline=clock+Timeline.total_ticks(clip)+1
 				s._visual(boss,"summon")
 			"animation":
 				if clock<boss.summon_deadline:continue

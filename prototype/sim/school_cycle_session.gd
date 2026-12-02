@@ -4,6 +4,8 @@ const Adventures := preload("res://sim/school_return_adventures.gd")
 const Player := preload("res://sim/school_ybc_player.gd")
 const Save := Inherit.Save
 const BASE := Save.BASE
+const ORIGIN := "res://data/school_cycle_origin.bin"
+const ORIGIN_SHA := "04f0cefdb9733decd5787b13d39524532e430f718d7e80861ef3527940c2d232"
 const OPTIONS := "res://data/school_cycle_options.bin"
 const OPTIONS_SHA := "37afcfb7c0eb51004162e9a6ca6b12b3f2efe0021061dfcd681ce049ea26950d"
 
@@ -170,6 +172,23 @@ func confirm_year() -> bool:
 	candidate = Inherit.transform(candidate)
 	if candidate.is_empty():
 		return false
+	return _begin_first_week(candidate)
+
+
+func new_game() -> bool:
+	if FileAccess.get_sha256(ORIGIN) != ORIGIN_SHA:
+		return false
+	var candidate := FileAccess.get_file_as_bytes(ORIGIN).decompress(Save.SAVE_BYTES,FileAccess.COMPRESSION_GZIP)
+	if candidate.size() != Save.SAVE_BYTES:
+		return false
+	candidate.encode_s16(0,7)
+	candidate.encode_u32(4,0x10002)
+	source_sha = ORIGIN_SHA
+	player = Player.new()
+	return _begin_first_week(candidate)
+
+
+func _begin_first_week(candidate: PackedByteArray) -> bool:
 	# 4D3510 advances the reset calendar before dispatching CH001 at 4/1.
 	candidate.encode_s16(0x7a5290-BASE,1)
 	candidate.encode_s16(0x7a55fa-BASE,0)
@@ -190,7 +209,7 @@ func confirm_year() -> bool:
 			candidate[pack+0xf9+k] = member.unlock_flags[k]
 	raw = candidate
 	_start_story("003","opening")
-	return true
+	return player.status == "page"
 
 
 func _start_story(id: String, status: String) -> void:
@@ -254,14 +273,21 @@ static func _apply_options(target: PackedByteArray) -> void:
 		target[Inherit.ROLES-40+i] = options[i]
 
 
-func save_school(path: String) -> bool:
-	if phase not in ["school","final_school"] or FileAccess.file_exists(path) or FileAccess.get_sha256(OPTIONS) != OPTIONS_SHA:
-		return false
+func save_image() -> PackedByteArray:
+	if phase not in ["school","final_school"] or FileAccess.get_sha256(OPTIONS) != OPTIONS_SHA:
+		return PackedByteArray()
 	var output := raw.duplicate()
 	output.encode_s16(0,7)
 	output.encode_u32(4,0x10002)
 	_apply_options(output)
 	Inherit.seal(output)
+	return output
+
+
+func save_school(path: String) -> bool:
+	var output := save_image()
+	if output.is_empty() or FileAccess.file_exists(path):
+		return false
 	var temporary := path + ".tmp-%d" % Time.get_ticks_usec()
 	var file := FileAccess.open(temporary,FileAccess.WRITE)
 	if not file:
