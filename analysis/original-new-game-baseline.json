@@ -1,0 +1,831 @@
+{
+  "scope": "Original Traditional Chinese cold run using player controls through first post-battle save. Case and filenames use the guest cursor coordinate system 1024 x 768.",
+  "local_directory": ".venv-audit/native-worker/new-game-flow-big5-20261202",
+  "original_executable_sha256": "030dca584a3a0b20751a72609f7acc823e8d79d820cebf1fcde8be6a791a9df7",
+  "option_bin_sha256": "37afcfb7c0eb51004162e9a6ca6b12b3f2efe0021061dfcd681ce049ea26950d",
+  "guest_ansi_codepage_at_game_launch": 950,
+  "protocol": {
+    "foreground_game": "verified in dedicated guest; only guest clicks and space confirmations",
+    "state_observer": "ReadProcessMemory, no writes, no checkpoints",
+    "view": "vmrun captureScreen; graphics and input preflight verified for this boot"
+  },
+  "preflight": {
+    "input_isolation_preflight_passed": true,
+    "d3d8_preflight_passed": true,
+    "guest_probe_foreground_verified": true,
+    "guest_queue_fallback_used": false,
+    "guest_queue_detach_verified": false,
+    "original_game_compatible": false,
+    "full_battle_exit_accepted": false,
+    "continuous_host_performance_unaffected_proved": false,
+    "accepted": false
+  },
+  "save_fields": {
+    "prebattle.sav": {
+      "date": [
+        4,
+        1
+      ],
+      "school_music": 11,
+      "mission": 1,
+      "mission_grades_1_to_5": [
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "mission_unlocks_1_to_5": [
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "score": 0
+    },
+    "returned.sav": {
+      "date": [
+        4,
+        2
+      ],
+      "school_music": 9,
+      "mission": 2,
+      "mission_grades_1_to_5": [
+        1,
+        5,
+        5,
+        5,
+        5
+      ],
+      "mission_unlocks_1_to_5": [
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "score": 16533
+    }
+  },
+  "preservation": {
+    "preserved": 56,
+    "sha256": "3abffafbce3fc1d2b16af75c83646171fd40938bb0c2cd49a380538c4138542b",
+    "new": {
+      "ＣＨ儲存檔案XXXX20261202132719.SAV": [
+        198356,
+        "f933414d2be1d2ab575480e760986283cc8906742f34293c379f4b50583a0e96"
+      ],
+      "ＣＨ儲存檔案XXXX20261202134157.SAV": [
+        198356,
+        "a013b440046834c6693c8cb5be0217359da1a2558a7e7751e8da9bbdacbd4c7d"
+      ]
+    }
+  },
+  "files": [
+    {
+      "name": "01-cold-op.png",
+      "bytes": 461444,
+      "sha256": "4191398fce1a731b250563c498608c5af4a3704081c82475448cfac00b79d982"
+    },
+    {
+      "name": "02-idle-op.png",
+      "bytes": 8741,
+      "sha256": "0b0d01c36724b984cc977e673875ece0368b2c9b24a2c71f454fe3a5c4ac96b0"
+    },
+    {
+      "name": "02-title.png",
+      "bytes": 692722,
+      "sha256": "4aa1c6483745ce6511356d4aaf91c375b7e2016a23cab12adbd40c91d7934655"
+    },
+    {
+      "name": "03-empty-list.png",
+      "bytes": 150426,
+      "sha256": "830bd2a688a43bdae9a932d0b984d6a0af9193b22da6e60e9d514603141e24bb"
+    },
+    {
+      "name": "04-cancel.png",
+      "bytes": 692562,
+      "sha256": "f248fa191f0326fe8d29baa3443bb6c79e85803207a288a2d5dfa2073151cffc"
+    },
+    {
+      "name": "05-chapter.png",
+      "bytes": 7221,
+      "sha256": "00cd0bf0a22493081e31fc860d8646ccb9b261bfc3fb307a04de1888057fa2ff"
+    },
+    {
+      "name": "06-first-text.png",
+      "bytes": 33658,
+      "sha256": "cd06c1c2522a28b7d9a01a62cd449857db45c67d8c3b6d7929f0546a3f8f759e"
+    },
+    {
+      "name": "08-workroom.png",
+      "bytes": 572875,
+      "sha256": "64bfbff6d853eb30e1aebb411493d9bedfe87895da755c63b93e3e462cfbf1c7"
+    },
+    {
+      "name": "09-leave.png",
+      "bytes": 509749,
+      "sha256": "17c08f1bda65d4a2ae6a4a409accb8b07384a0f28a77d4036c3df48ca8a4a4b3"
+    },
+    {
+      "name": "10-school.png",
+      "bytes": 428516,
+      "sha256": "456640175e72007906b2c525e2816dd970df57046590b3a02ef6fd7d536a071e"
+    },
+    {
+      "name": "11-save.png",
+      "bytes": 203940,
+      "sha256": "32320a3ee2da2456dde34b2183afcef98c869113b77d25d3ada81c52aeb11302"
+    },
+    {
+      "name": "12-write.png",
+      "bytes": 204820,
+      "sha256": "a85961157bce695ce040acbd6e1de9f6812351177a7e4f9e2721482e2d1a265e"
+    },
+    {
+      "name": "13-sortie.png",
+      "bytes": 441272,
+      "sha256": "e7909e98d51d5a8052b9f173dd4caa1de65c2d263c61d88e92dc8465ef2a06c3"
+    },
+    {
+      "name": "14-battle.png",
+      "bytes": 738667,
+      "sha256": "646434a3afcaa2d029d41c6118274ff1b4c3b15f5f986ce9842e141e732bb1ac"
+    },
+    {
+      "name": "14-notice-inspect.png",
+      "bytes": 723773,
+      "sha256": "5ac3365cbd6d2b07e24eac40c666128b7485b8a76fcec5d61bdc829c8a5a9a62"
+    },
+    {
+      "name": "17-orders.png",
+      "bytes": 886698,
+      "sha256": "18dd981517506326059a3bfe0e1414a8f9562723adbb25d8f0f8a00f3aa1b557"
+    },
+    {
+      "name": "21-perfect.png",
+      "bytes": 1045309,
+      "sha256": "e15a575e1641381da92bbc0e9fec962e5818f131534a2a5c4e16d92245c870f8"
+    },
+    {
+      "name": "22-results.png",
+      "bytes": 488663,
+      "sha256": "6029afa9efe65918233c7befed64e0275c39f0191021b7a565fecc0922431aa0"
+    },
+    {
+      "name": "23-growth.png",
+      "bytes": 526010,
+      "sha256": "d9e577c460f09e73c266a76985a8f5611cb58fba56cf5eb3e6f1a838eacaaa44"
+    },
+    {
+      "name": "25-return-story.png",
+      "bytes": 577814,
+      "sha256": "80396e553b676a407549114382097a24ba0006449411e550707fd8b90275ed86"
+    },
+    {
+      "name": "26-return-office.png",
+      "bytes": 538387,
+      "sha256": "7fe29d4a46b5818f9f6fd77194124dbb423b36b534eb2c714d59fc1522686331"
+    },
+    {
+      "name": "27-return-school.png",
+      "bytes": 429731,
+      "sha256": "e19719ba68321c671c88ef308a52bf7680abf4f0859d99a954bade142536fcd8"
+    },
+    {
+      "name": "28-return-save.png",
+      "bytes": 205711,
+      "sha256": "34fd4441931b55fd11cc628690aaddaeb6eb17f7d07d2cc43fd364efd3353f4e"
+    },
+    {
+      "name": "cleanup.py",
+      "bytes": 1369,
+      "sha256": "75021253e74e1e2b2535e24fbf3c9941544ca7c30328ecb1117a21aeb43430ba"
+    },
+    {
+      "name": "finish.py",
+      "bytes": 1717,
+      "sha256": "de5d631d3fd70e6f6b7235c98ce191076c854b46e37dbd61ca264e2ab790b6eb"
+    },
+    {
+      "name": "flow-restored.json",
+      "bytes": 384,
+      "sha256": "35beb2b915671105e40879cc1232867aea5a3914e8053924b2fd41b128146923"
+    },
+    {
+      "name": "guest-cleanup.json",
+      "bytes": 598,
+      "sha256": "f2d2a98af990b836edd69995232635c01ad84199622a8eb082df7b8cef7beb0e"
+    },
+    {
+      "name": "guest.py",
+      "bytes": 6068,
+      "sha256": "b177d199c9333c9005e437df5304b78c1cd35c01bca15fb9ada7853b8c8a034c"
+    },
+    {
+      "name": "host.py",
+      "bytes": 2069,
+      "sha256": "983796cba577710742059d86a87a29a852f5d57894fd06330bac95ca0059b377"
+    },
+    {
+      "name": "inputs.jsonl",
+      "bytes": 186240,
+      "sha256": "ee156c47d0ad1dcccf64c90105e38a3fe8c682b9f1f7165690bf04f97baee896"
+    },
+    {
+      "name": "login.py",
+      "bytes": 758,
+      "sha256": "a2241d30a782e021bf3e0035b0fd091e9acaaada0da89a1cc8418365cf4e8116"
+    },
+    {
+      "name": "perfect-reference.png",
+      "bytes": 17711,
+      "sha256": "26028ccc9665644721310fa497393f2788c622584a4a1dffb21794eb7a87f842"
+    },
+    {
+      "name": "post.py",
+      "bytes": 2252,
+      "sha256": "39f2afd63a12b84a53a913500e86f7300358302634910268c50514e09cf3ca58"
+    },
+    {
+      "name": "prebattle.sav",
+      "bytes": 198356,
+      "sha256": "f933414d2be1d2ab575480e760986283cc8906742f34293c379f4b50583a0e96"
+    },
+    {
+      "name": "previous-run.json",
+      "bytes": 974,
+      "sha256": "0684ee22cfa331d958f89f4508aed631e466401fc1f78763ab7eb6d33c45d6bb"
+    },
+    {
+      "name": "qualification.json",
+      "bytes": 3397,
+      "sha256": "97f8e78aa5535668d665b382650c9739250b6dad1b656d85ae0cebb72684d503"
+    },
+    {
+      "name": "returned.sav",
+      "bytes": 198356,
+      "sha256": "a013b440046834c6693c8cb5be0217359da1a2558a7e7751e8da9bbdacbd4c7d"
+    },
+    {
+      "name": "route.py",
+      "bytes": 1649,
+      "sha256": "367c6d74b2551aacd2bf34e1daf0c0e6894b721c8d596bcb40c8ada47c734121"
+    },
+    {
+      "name": "saves.py",
+      "bytes": 1039,
+      "sha256": "892f0405c2ee2bf3b44e43c75ee54c90fa8a980d6e54c7f7f9d7dbc7f0b2a814"
+    },
+    {
+      "name": "seal.py",
+      "bytes": 3403,
+      "sha256": "3f12177c9a5da6159e9558c394fe724cdc0e4e425613f7c3339e39ada43cc6d3"
+    },
+    {
+      "name": "usage.py",
+      "bytes": 822,
+      "sha256": "3259c02c5878dfea8d17c367019d7c77bfc5deefcde836bac612b670764b1375"
+    }
+  ],
+  "native_state_transitions": [
+    {
+      "input": [
+        "start"
+      ],
+      "edge": "before",
+      "selector": 0,
+      "date": [
+        4,
+        0
+      ],
+      "mission": 0,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 0,
+      "exit_flag": 0,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "state"
+      ],
+      "edge": "before",
+      "selector": 1,
+      "date": [
+        4,
+        0
+      ],
+      "mission": 0,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 0,
+      "exit_flag": 0,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "state"
+      ],
+      "edge": "before",
+      "selector": 0,
+      "date": [
+        4,
+        0
+      ],
+      "mission": 0,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 0,
+      "exit_flag": 0,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "state"
+      ],
+      "edge": "before",
+      "selector": 1,
+      "date": [
+        4,
+        0
+      ],
+      "mission": 0,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 0,
+      "exit_flag": 0,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "state"
+      ],
+      "edge": "before",
+      "selector": 13,
+      "date": [
+        4,
+        0
+      ],
+      "mission": 0,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 0,
+      "exit_flag": 1,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "state"
+      ],
+      "edge": "before",
+      "selector": 1,
+      "date": [
+        4,
+        0
+      ],
+      "mission": 0,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 0,
+      "exit_flag": 1,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "state"
+      ],
+      "edge": "before",
+      "selector": 6,
+      "date": [
+        4,
+        1
+      ],
+      "mission": 0,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 0,
+      "exit_flag": 0,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "space",
+        "6",
+        "215"
+      ],
+      "edge": "after",
+      "selector": 8,
+      "date": [
+        4,
+        1
+      ],
+      "mission": 0,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 0,
+      "exit_flag": 0,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "state"
+      ],
+      "edge": "before",
+      "selector": 6,
+      "date": [
+        4,
+        1
+      ],
+      "mission": 0,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 0,
+      "exit_flag": 0,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "space",
+        "6",
+        "215"
+      ],
+      "edge": "after",
+      "selector": 9,
+      "date": [
+        4,
+        1
+      ],
+      "mission": 1,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 0,
+      "exit_flag": 1,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "state"
+      ],
+      "edge": "before",
+      "selector": 13,
+      "date": [
+        4,
+        1
+      ],
+      "mission": 1,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 0,
+      "exit_flag": 1,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "state"
+      ],
+      "edge": "before",
+      "selector": 9,
+      "date": [
+        4,
+        1
+      ],
+      "mission": 1,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 0,
+      "exit_flag": 1,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "state"
+      ],
+      "edge": "before",
+      "selector": 16,
+      "date": [
+        4,
+        1
+      ],
+      "mission": 1,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 0,
+      "exit_flag": 1,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "state"
+      ],
+      "edge": "before",
+      "selector": 11,
+      "date": [
+        4,
+        1
+      ],
+      "mission": 1,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 16533,
+      "exit_flag": 1,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "state"
+      ],
+      "edge": "before",
+      "selector": 12,
+      "date": [
+        4,
+        1
+      ],
+      "mission": 1,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 16533,
+      "exit_flag": 1,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "state"
+      ],
+      "edge": "before",
+      "selector": 6,
+      "date": [
+        4,
+        1
+      ],
+      "mission": 1,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 16533,
+      "exit_flag": 1,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "space",
+        "6",
+        "215"
+      ],
+      "edge": "after",
+      "selector": 7,
+      "date": [
+        4,
+        2
+      ],
+      "mission": 1,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 16533,
+      "exit_flag": 0,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "state"
+      ],
+      "edge": "before",
+      "selector": 6,
+      "date": [
+        4,
+        2
+      ],
+      "mission": 1,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 16533,
+      "exit_flag": 0,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "space",
+        "6",
+        "215"
+      ],
+      "edge": "after",
+      "selector": 8,
+      "date": [
+        4,
+        2
+      ],
+      "mission": 1,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 16533,
+      "exit_flag": 1,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "state"
+      ],
+      "edge": "before",
+      "selector": 6,
+      "date": [
+        4,
+        2
+      ],
+      "mission": 1,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 16533,
+      "exit_flag": 1,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "space",
+        "6",
+        "215"
+      ],
+      "edge": "after",
+      "selector": 9,
+      "date": [
+        4,
+        2
+      ],
+      "mission": 2,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 16533,
+      "exit_flag": 1,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "click",
+        "293",
+        "257"
+      ],
+      "edge": "before",
+      "selector": 13,
+      "date": [
+        4,
+        2
+      ],
+      "mission": 2,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 16533,
+      "exit_flag": 1,
+      "story_bytes": "01010101010101010101010000000000"
+    },
+    {
+      "input": [
+        "state"
+      ],
+      "edge": "before",
+      "selector": 9,
+      "date": [
+        4,
+        2
+      ],
+      "mission": 2,
+      "roster": [
+        3,
+        4,
+        9
+      ],
+      "score": 16533,
+      "exit_flag": 1,
+      "story_bytes": "01010101010101010101010000000000"
+    }
+  ],
+  "replay_review": {
+    "pid": 5240,
+    "observed_scene_samples": [
+      0,
+      1,
+      0,
+      1,
+      13,
+      1,
+      6,
+      8,
+      6,
+      9,
+      13,
+      9,
+      16,
+      11,
+      12,
+      6,
+      7,
+      6,
+      8,
+      6,
+      9,
+      13,
+      9
+    ],
+    "saves": [
+      {
+        "sha256": "f933414d2be1d2ab575480e760986283cc8906742f34293c379f4b50583a0e96",
+        "date": [
+          4,
+          1
+        ],
+        "roster": [
+          3,
+          4,
+          9
+        ],
+        "teachers": [
+          101
+        ],
+        "selected_mission": 1,
+        "global_score": 0
+      },
+      {
+        "sha256": "a013b440046834c6693c8cb5be0217359da1a2558a7e7751e8da9bbdacbd4c7d",
+        "date": [
+          4,
+          2
+        ],
+        "roster": [
+          3,
+          4,
+          9
+        ],
+        "teachers": [
+          101
+        ],
+        "selected_mission": 2,
+        "global_score": 16533
+      }
+    ]
+  },
+  "source_bytes": 11195871
+}
