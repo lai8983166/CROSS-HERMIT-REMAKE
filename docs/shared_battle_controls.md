@@ -100,3 +100,8 @@ devtools/verify_shared_sortie_skills.gd 通过正式按钮和真实战场实例�
 ### 一月迷宫的出口
 
 一月两类迷宫也用当前地图的区域 1 判定出口。原先公共菜单只对 MAP14、15 显示地下出口，一月玩家无法从菜单定位。现在一月迷宫按自己的区域数据提供「地下迷宮出口」。MAP37、48 的目标坐标分别是 (560,1160) 和 (528,1352)；MAP31 同一编号仍指向「西南撤退区」(336,1400)。这三场只检查目标菜单和坐标。[一月前半判定](../prototype/sim/school_january_dungeon.gd) · [一月后半判定](../prototype/sim/school_forty_eight_dungeon.gd) · [两种迷宫和护送任务的回归](../devtools/verify_sortie_dungeon_objectives.gd)
+
+### 从七月学校进入地下城砦第二层
+七月第四周使用原有学校存档 `.venv-audit/july-nine-20261121/july-four.json`（69,937 字节，SHA-256 为 `ec60f7b3f2b8ccd7894c25647d569b5bb759168f9d90aa5985d2c5fccc8c3b7d`）。学校从 428 条历史命令重建当周状态。MAP14 第一层使用仓库原有三层轨迹的首段，包含 24 条命令和 6,744 个模拟 tick。换层条件来自本层的离场区域、实际判定和地图配置里的后继编号。公共战果画面调用同一个学校出击会话的 `next_floor()`，重新装入后继地图和角色模板，并继承个人状态和本次出击已经完成的层。[三层轨迹](../prototype/sim/tests/mandatory_fourteen_dungeon_trace.json) · [学校至第二层的操作与核验](../devtools/verify_shared_sortie_floors.gd)
+
+隔离 Windows 客体的正式画面从学校确认出击。第一层由 6 号越过出口，所得评价为 1；在战果页点击「進入下一層」后，MAP15 替换地图和 64 项角色模板。逐人核对 3、4、8、6、2、5、9、1 号的 HP/MP、在场状态和装备技能，并核对这次出击的完整首层命令和战果。玩家能够推进 MAP15 的开场、打开目标菜单并定位该层的西南出口。本轮走到 MAP15 可操作阶段，MAP15 通关和 MAP16 属于先前的三层回放。三张客体截图和日志在本地证据目录的 dungeon-window.zip（1,798,090 字节，SHA-256 为 3f73c1f88e0943d5c275ff37b612a449e71a33658544f857fa77845c8df2d999）。[先前三层回放的范围](school_dungeon_chain.md)
