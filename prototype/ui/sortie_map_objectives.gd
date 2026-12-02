@@ -39,6 +39,8 @@ static func populate(session: Combat, menu, names: Dictionary) -> void:
 		menu.add_item("会合区域",1)
 		menu.add_item("护送终点",2)
 	if session.scene_id in [14,15]:menu.add_item("地下城砦出口",1)
+	elif session is Sortie and session.january_active and not session.catalog.regions.get("1",[]).is_empty():
+		menu.add_item("地下迷宮出口",1)
 	if session.scene_id==17:menu.add_item("撤离区域",0)
 
 
