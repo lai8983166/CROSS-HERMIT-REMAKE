@@ -10,13 +10,14 @@ const OPTIONS := "res://data/school_cycle_options.bin"
 const OPTIONS_SHA := "37afcfb7c0eb51004162e9a6ca6b12b3f2efe0021061dfcd681ce049ea26950d"
 
 var raw := PackedByteArray()
+var native_page_waits := false
 var phase := ""
 var player := Player.new()
 var source_sha := ""
 
 func load_school(bytes: PackedByteArray) -> bool:
 	var fields := Save.decode(bytes)
-	if fields.is_empty() or fields.date not in [[15,5],[4,1]]:
+	if fields.is_empty() or fields.date not in [[15,5],[4,1],[4,2]]:
 		return false
 	raw = bytes.duplicate()
 	player = Player.new()
@@ -183,6 +184,9 @@ func new_game() -> bool:
 		return false
 	candidate.encode_s16(0,7)
 	candidate.encode_u32(4,0x10002)
+	# The v7 writer numbers the remaining inactive role records after new-game setup.
+	for id in range(45,65):
+		candidate.encode_s16(Inherit.ROLES+id*0x4a0,id)
 	source_sha = ORIGIN_SHA
 	player = Player.new()
 	return _begin_first_week(candidate)
@@ -214,29 +218,49 @@ func _begin_first_week(candidate: PackedByteArray) -> bool:
 
 func _start_story(id: String, status: String) -> void:
 	Inherit.seal(raw)
+	player.native_page_waits = native_page_waits
 	player.start(id,Save.decode(raw))
 	phase = status
 
 
-func advance() -> void:
-	if phase not in ["opening","entry"]:
+func advance(choice := -1) -> void:
+	if phase not in ["opening","entry","aftermath","second_week","return_entry"]:
 		return
-	player.advance()
+	player.advance(choice)
 	if player.status != "end":
 		return
 	raw.encode_s16(0x7a5292-BASE,player.state.adv_background)
 	raw.encode_s16(0x7a55f6-BASE,player.state.flags["0x7a55f6"])
-	if phase == "opening":
-		phase = "workroom"
-	else:
-		_school_setup()
-		phase = "school"
+	match phase:
+		"opening","second_week": phase = "workroom"
+		"aftermath":
+			raw.encode_s16(0x7a5290-BASE,2)
+			_start_story("008","second_week")
+		"entry":
+			_school_setup()
+			phase = "school"
+		"return_entry":
+			Inherit.seal(raw)
+			phase = "school"
+
+
+func begin_aftermath(returned: PackedByteArray) -> bool:
+	if phase != "school" or raw.decode_s16(0x1a8) != 1 or Save.decode(returned).get("date") != [4,2]:
+		return false
+	raw = returned.duplicate()
+	# CH003 dispatches CHAPTER007 before the calendar advances to the CH001 dispatch.
+	raw.encode_s16(0x7a5290-BASE,1)
+	_start_story("007","aftermath")
+	return player.status == "page"
 
 
 func enter_school() -> bool:
 	if phase != "workroom":
 		return false
-	_start_story("006","entry")
+	if raw.decode_s16(0x1a8) == 2:
+		_start_story("009","return_entry")
+	else:
+		_start_story("006","entry")
 	return true
 
 

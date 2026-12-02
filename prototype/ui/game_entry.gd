@@ -117,6 +117,7 @@ func _choose(action: String) -> void:
 		"load": _open_load(false)
 		"new_game":
 			var fresh := Cycle.new()
+			fresh.native_page_waits = true
 			if not fresh.new_game():
 				_alert("無法建立新遊戲，請確認開局資料完整。")
 				return
@@ -219,6 +220,8 @@ func _story(with_card: bool) -> void:
 	audio.stop_all()
 	var view := Story.new()
 	view.data_root = data_root
+	view.card_asset = "TC0402" if cycle.phase == "second_week" else "TC0401"
+	view.choice_selected.connect(_advance_story)
 	view.proceed.connect(_advance_story)
 	_mount(view,"story")
 	if not with_card:
@@ -226,26 +229,28 @@ func _story(with_card: bool) -> void:
 		audio.apply_page(cycle.player.media_cues)
 
 
-func _advance_story() -> void:
+func _advance_story(choice := -1) -> void:
+	var previous := cycle.phase
 	if not current.chapter_card:
-		cycle.advance()
+		cycle.advance(choice)
+	if cycle.player.status == "error":
+		_alert(cycle.player.error)
+		return
 	match cycle.phase:
-		"opening","entry":
-			current.show_page(cycle.player)
-			audio.apply_page(cycle.player.media_cues)
+		"opening","entry","aftermath","second_week","return_entry":
+			if previous == "aftermath" and cycle.phase == "second_week":
+				_story(true)
+			else:
+				current.show_page(cycle.player)
+				audio.apply_page(cycle.player.media_cues)
 		"workroom":
-			var office := TextureButton.new()
-			office.texture_normal = ImageTexture.create_from_image(Image.load_from_file("res://assets/school_workroom/background.png"))
-			office.ignore_texture_size = true
-			office.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-			_mount(office,"workroom")
-			var back := Button.new()
-			back.text = "回學級畫面"
-			back.position = Vector2(838,717)
-			back.size = Vector2(168,45)
-			office.add_child(back)
-			back.pressed.connect(func():
+			var office := preload("res://ui/player_workroom.gd").new()
+			office.data_root = data_root
+			office.background_id = cycle.player.state.adv_background
+			office.week = cycle.raw.decode_s16(0x1a8)
+			office.school_requested.connect(func():
 				if cycle.enter_school(): _story(false))
+			_mount(office,"workroom")
 		"school":
 			school_raw = cycle.raw
 			school_fields = Cycle.Save.decode(school_raw)
@@ -253,27 +258,30 @@ func _advance_story() -> void:
 
 
 func _school() -> void:
+	cycle.native_page_waits = true
 	audio.stop_all()
 	audio.request_music(int(school_fields.flags.get("0x7a55f6",11)))
 	var view := School.new()
 	view.fields = school_fields
 	view.data_root = data_root
+	var departure := campaign.departure()
+	view.mission = school_raw.decode_s16(0x7aab16-Cycle.BASE) if campaign.rounds.is_empty() else int(departure.get("prepared",{}).get("adventure_id",0))
 	view.score = school_raw.decode_s32(0x7a511c-Cycle.BASE) if campaign.state.is_empty() else int(campaign.state.score)
 	for role in school_fields.students:
-		view.levels[role] = school_raw[Cycle.Inherit.ROLES+role*0x4a0+0x50]
+		var record: int = Cycle.Inherit.ROLES+role*0x4a0
+		view.levels[role] = school_raw[record+0x50]
+		view.jobs[role] = school_raw.decode_s16(record+6)
 	for role in campaign.state.get("members",{}):
 		view.levels[role] = campaign.state.members[role].level_50
+		view.jobs[role] = campaign.state.members[role].job
 	view.final_school = cycle.phase == "final_school"
 	view.can_save = cycle.phase in ["school","final_school"]
-	view.can_depart = not campaign.departure().is_empty()
+	view.can_depart = not departure.is_empty()
 	if not view.can_depart and cycle.phase == "school" and campaign.state.is_empty():
 		view.can_depart = not Campaign.Return.from_save(school_raw).is_empty()
 	view.return_to_title.connect(_title)
 	view.load_requested.connect(func(): _open_load(true))
-	view.save_requested.connect(func():
-		if _save_origin():
-			view.message = "已儲存　" + source_path.get_file()
-			view.queue_redraw())
+	view.save_requested.connect(_save_menu)
 	view.depart_requested.connect(_depart)
 	view.next_year_requested.connect(func():
 		if cycle.confirm_year():
@@ -283,24 +291,35 @@ func _school() -> void:
 	_mount(view,"school")
 
 
-func _save_origin() -> bool:
-	var directory := ProjectSettings.globalize_path("user://saves")
-	var expected := str(Cycle.Save.decode(cycle.save_image()).get("source_sha256",""))
-	var path := directory.path_join("學級-%s.SAV" % expected.left(16))
-	if expected.is_empty() or DirAccess.make_dir_recursive_absolute(directory) != OK or (
-			not FileAccess.file_exists(path) and not cycle.save_school(path)) or FileAccess.get_sha256(path) != expected:
-		_alert("無法儲存學級進度。")
-		return false
-	source_path = path
-	return true
+func _save_menu() -> void:
+	var menu := preload("res://ui/player_school_save.gd").new()
+	menu.data_root = data_root
+	menu.cycle = cycle
+	menu.stored.connect(func(path: String): source_path = path)
+	menu.canceled.connect(_school)
+	_mount(menu,"save")
 
 
 func _depart() -> void:
 	if campaign.state.is_empty():
-		if source_path.is_empty() and not _save_origin(): return
-		if not campaign.load_origin(source_path):
+		if not campaign.load_origin_image(school_raw,source_path):
 			_alert("無法讀取目前的出擊安排。")
 			return
+	var handoff := campaign.departure()
+	if handoff.get("date") == [4,1]:
+		var first := preload("res://ui/player_first_battle.gd").new()
+		first.loot_preview = campaign.loot_groups
+		first.result_confirmed.connect(_first_result)
+		first.title_requested.connect(_title)
+		audio.stop_all()
+		_mount(first,"sortie")
+		if not first.open(handoff,data_root):
+			_school()
+			_alert("無法開始初戰。")
+		return
+	if campaign.rounds.is_empty() and not _preserve_origin():
+		_alert("無法保存出擊記錄。")
+		return
 	var battle := preload("res://ui/school_sortie_trial.gd").new()
 	var names := {}
 	for member in campaign.departure().get("participants",[]):
@@ -311,6 +330,47 @@ func _depart() -> void:
 	if not battle.open_trial(campaign.departure(),{},names):
 		_school()
 		_alert("無法開始目前的戰鬥。")
+
+
+# Later campaign receipts must still resolve their source if a visible slot is overwritten.
+func _preserve_origin() -> bool:
+	var folder := ProjectSettings.globalize_path("user://campaign-origins")
+	var expected: String = campaign.state.origin_sha
+	var path := folder.path_join(expected+".SAV")
+	if DirAccess.make_dir_recursive_absolute(folder) != OK: return false
+	if not FileAccess.file_exists(path):
+		var temp := path+".tmp-%d-%d" % [OS.get_process_id(),Time.get_ticks_usec()]
+		var file := FileAccess.open(temp,FileAccess.WRITE)
+		if not file: return false
+		var ok := file.store_buffer(school_raw)
+		file.close()
+		if ok and FileAccess.get_sha256(temp)==expected:
+			DirAccess.rename_absolute(temp,path)
+		if FileAccess.file_exists(temp): DirAccess.remove_absolute(temp)
+	if FileAccess.get_sha256(path)!=expected: return false
+	campaign.origin_path = path
+	return true
+
+
+func _first_result(session: RefCounted) -> void:
+	if screen != "sortie": return
+	var next := campaign.settled_result(session)
+	var returned := preload("res://sim/player_april_return.gd").materialize(school_raw,next,session.native_score)
+	if returned.is_empty():
+		_alert("無法完成初戰結算。")
+		return
+	var growth := preload("res://ui/player_growth.gd").new()
+	growth.data_root = data_root
+	for group in 5: growth.ratings.append(returned.decode_s16(0x7a529e-Cycle.BASE+112*group))
+	growth.before = campaign.state
+	growth.after = next
+	growth.media.connect(audio.apply_page)
+	growth.scheduled.connect(func():
+		if cycle.begin_aftermath(returned):
+			campaign = Campaign.new()
+			source_path = ""
+			_story(false))
+	_mount(growth,"growth")
 
 
 func _result(battle: Control) -> void:

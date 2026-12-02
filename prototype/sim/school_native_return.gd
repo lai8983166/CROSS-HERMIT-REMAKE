@@ -108,12 +108,27 @@ static func handoff(state: Dictionary) -> Dictionary:
 		"round_index":0,"rounds":[{"scene_id":sid,"student_ids":ids,"teacher_ids":teachers}]}}
 
 
+static func loot_result(flags: Array, sid: int, facts: Dictionary, grade: int) -> Dictionary:
+	var catalog := FileAccess.get_file_as_string(REWARDS).replace(String.chr(13)+String.chr(10),String.chr(10))
+	if catalog.sha256_text()!=REWARD_SHA:return {}
+	var preparation := Battle.SOURCES.preparation
+	var input := FileAccess.get_file_as_string(preparation[0]).replace("\r\n","\n")
+	if input.sha256_text()!=preparation[1]:return {}
+	var loot_rules: Dictionary=Battle.Roles._integers(JSON.parse_string(input).rules)
+	if sid in [31,44]:
+		var mission := preload("res://sim/school_return_adventures.gd").mission_rules(31) if sid==31 else preload("res://sim/school_winter_battle.gd").mission_rules(44)
+		var rewards: Dictionary=mission.get("rewards",{})
+		if rewards.get("task_id")!=sid:return {}
+		for key in ["loot_quotas","fixed_items","objective_rewards"]:loot_rules[key]=rewards[key]
+	else:
+		loot_rules.merge(Battle.Roles._integers(JSON.parse_string(catalog).missions[str(sid)]),true)
+	return Battle.Loot._loot(flags,grade,facts,loot_rules)
+
+
 static func settle(before: Dictionary, sortie: Dictionary, facts: Dictionary, score: Dictionary, chapter_choice := -1) -> Dictionary:
 	var sid: int=sortie.prepared.adventure_id
 	var month: int=before.school.month
 	if sortie.date!=[month,before.school.week] or not score.get("supported",false) or facts.get("scene_id")!=sid:return {}
-	var catalog := FileAccess.get_file_as_string(REWARDS).replace("\r\n","\n")
-	if catalog.sha256_text()!=REWARD_SHA:return {}
 	var rules := Courses._rules()
 	if rules.is_empty():return {}
 	var state := before.duplicate(true)
@@ -143,18 +158,8 @@ static func settle(before: Dictionary, sortie: Dictionary, facts: Dictionary, sc
 			if id<13 and record.staged_total>best:
 				mvp=id
 				best=record.staged_total
-	var preparation := Battle.SOURCES.preparation
-	var input := FileAccess.get_file_as_string(preparation[0]).replace("\r\n","\n")
-	if input.sha256_text()!=preparation[1]:return {}
-	var loot_rules: Dictionary=Battle.Roles._integers(JSON.parse_string(input).rules)
-	if sid in [31,44]:
-		var mission := preload("res://sim/school_return_adventures.gd").mission_rules(31) if sid==31 else preload("res://sim/school_winter_battle.gd").mission_rules(44)
-		var rewards: Dictionary=mission.get("rewards",{})
-		if rewards.get("task_id")!=sid:return {}
-		for key in ["loot_quotas","fixed_items","objective_rewards"]:loot_rules[key]=rewards[key]
-	else:
-		loot_rules.merge(Battle.Roles._integers(JSON.parse_string(catalog).missions[str(sid)]),true)
-	var loot := Battle.Loot._loot(state.item_flags,score.grade_index,facts,loot_rules)
+	var loot := loot_result(state.item_flags,sid,facts,score.grade_index)
+	if loot.is_empty():return {}
 	state.item_flags=loot.item_flags
 	var working := {"school":state.school,"growth":state.members.values(),"records":state.members.values()}
 	for group in state.classes:group.work_fields=state.get("lecture_work_fields",[3,sid-1,sid,0])

@@ -289,7 +289,10 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 		if handoff.native_movement_version>=8:opening_patrol=Map44Patrol.new()
 		if handoff.native_movement_version>=5:map44_attack=Map44Attack.new()
 		if not map44_movement.regions.load_map44():return false
-	if early_id==1:one_mission=OneBattle.new()
+	if early_id==1:
+		one_mission=OneBattle.new()
+		one_mission.patrols=handoff.get("map01_patrol",false)
+		if one_mission.patrols and not January.load_movement():return false
 	if early_id==2:two_mission=TwoBattle.new()
 	scene_id=sid;field_width=width;field_height=height;catalog=next_catalog
 	catalog["skins"]=source["skins"];combat_rules=source["attack_rules"]
@@ -476,7 +479,7 @@ func _movement_due(unit: Dictionary, interval: int) -> bool:
 		# A pursuit step turns the actor before its center crosses the tile boundary.
 		_face(unit,{"cell":unit.path[0]})
 	if _uses_projected_movement():return January.projected_movement_due(self,unit)
-	if january_active and scene_id<=40:return January.movement_due(self,unit)
+	if (one_mission and one_mission.patrols) or (january_active and scene_id<=40):return January.movement_due(self,unit)
 	return super._movement_due(unit,interval)
 
 
@@ -737,6 +740,7 @@ func _guard_target(unit: Dictionary) -> int:
 		return opening_patrol.guard_target(self,unit)
 	if _uses_projected_movement() and not _native_map44_targeting():return January.guard_target(self,unit)
 	if scene_id==11:return eleven_mission.guards.guard_target(self,unit)
+	if one_mission and one_mission.patrols:return unit.get("guard_target",-1)
 	if scene_id==1 and one_mission.retreating and unit.side==5:return -1
 	if (january_active or scene_id in [15,16]):return dungeon.patrol_driver.guard_target(self,unit)
 	if scene_id==22:
@@ -1645,6 +1649,11 @@ func _native_map44_targeting() -> bool:
 
 func _admitted(unit: Dictionary, target: Dictionary) -> bool:
 	if _inactive_student(unit) or _inactive_student(target):return false
+	if one_mission and one_mission.patrols and not unit.is_empty() and not target.is_empty():
+		if unit.character_id==393 and unit.side==0 and target.side==0:
+			return _ending_phase=="active" and target.source_state==1 and target.limits.hp>0 and target.limits.hp*100<91*target.limits.hp_max
+		if (unit.character_id==387 and unit.side==0 and target.side==5) or (unit.side==5 and target.character_id==411):
+			return _ending_phase=="active" and target.source_state==1 and target.limits.hp>0 and unit.limits.hp>0
 	if opening_patrol and departure.native_movement_version>=21 and unit.get("character_id")==324 and target.get("character_id")==413:
 		return _ending_phase=="active" and unit.side==5 and target.side==0 and unit.source_state==1 and target.source_state==1 and unit.limits.hp>0 and target.limits.hp>0
 	if _native_map44_targeting() and unit.get("character_id")==389 and target.get("character_id")==413:
@@ -1749,7 +1758,7 @@ func _hit(unit: Dictionary, target: Dictionary) -> void:
 	if map44_attack and unit.combat.attack_id==442 and unit.side==5:
 		map44_attack.begin(unit,phases.get(unit.instance_id,{}).get("animation_clock",elapsed))
 		return
-	if (_normal_healer(unit) and _support_target(target)) or (scene_id in [20,21,22,24,29,31,32,33,41,44,45] and unit.character_id in [393,394,395,398] and unit.side==target.side):
+	if (_normal_healer(unit) and _support_target(target)) or (((one_mission and one_mission.patrols) or scene_id in [20,21,22,24,29,31,32,33,41,44,45]) and unit.character_id in [393,394,395,398] and unit.side==target.side):
 		if not _admitted(unit,target) or _distance(unit,target)>unit["combat"]["attack_range"]:return
 		# 48AAE0 category 5 allied branch -> 48B1B0 -> 482810 (positive HP).
 		var amount: int=unit["combat"]["power"]

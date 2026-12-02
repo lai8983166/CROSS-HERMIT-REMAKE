@@ -24,6 +24,15 @@ var register := 0
 var boards := {}
 var active := -1
 var background := -1
+# Visible panels have independent text buffers. TEXTACTIVE changes the write
+# destination, TEXTCLEAR clears only that panel, and KEYWAIT advances them together.
+var native_page_waits := false
+var panels := {}
+var panel_text := {}
+var expressions := {}
+var new_text := {}
+var background_changed := false
+var entering_panels := []
 
 static func source() -> Dictionary:
 	if catalog.is_empty():
@@ -47,6 +56,9 @@ func start(id: Variant, initial: Dictionary = {}) -> void:
 	chain.clear()
 	events.clear()
 	boards.clear()
+	panels.clear()
+	panel_text.clear()
+	expressions.clear()
 	active = -1
 	background = -1
 	register = 0
@@ -130,6 +142,9 @@ func _effect(row: Array, op: int) -> void:
 
 
 func advance(choice: int = -1) -> void:
+	new_text.clear()
+	entering_panels.clear()
+	background_changed = false
 	media_cues.clear()
 	if status in ["end","error"]:
 		return
@@ -154,7 +169,11 @@ func advance(choice: int = -1) -> void:
 		var row: Array = scene.rows[cursor]
 		var op := int(row[1])
 		offset = int(row[0])
-		if not pending.is_empty() and op in [15,19,22,26,27,29,30,33,43,61,172]:
+		# The chapter library can expose each speaker as a reading step. In
+		# the opening route the original player sees all changes up to KEYWAIT.
+		var native_wait := native_page_waits and chapter in ["003","004","005","006","007","008","009"]
+		if not pending.is_empty() and (op in [15,19,61,172] or (
+				not native_wait and op in [22,26,27,29,30,33,43])):
 			break
 		cursor += 1
 		match op:
@@ -163,6 +182,11 @@ func advance(choice: int = -1) -> void:
 				lines.append([chapter,index])
 				page_indices.append(index)
 				pending.append(scene.texts[index])
+				if not panel_text.has(active):
+					panel_text[active] = []
+				if not new_text.has(active):
+					new_text[active] = panel_text[active].size()
+				panel_text[active].append(scene.texts[index])
 				var id: int = boards.get(active,0xfffffff)
 				speaker_id = id
 				speaker = catalog.speakers.get(str(id),"老师" if active in [3,4] else "旁白")
@@ -170,15 +194,54 @@ func advance(choice: int = -1) -> void:
 				if not pending.is_empty():
 					break
 			22,27,29,30,33:
-				boards[int(row[2])] = int(row[3])
+				var slot := int(row[2])
+				boards[slot] = int(row[3])
+				expressions[slot] = int(row[4])
+				if op in [27,29,30]:
+					_open_panel(slot)
+				elif op == 22:
+					panels.erase(slot)
+					panel_text.erase(slot)
 			26:
-				boards[int(row[3])] = int(row[4])
+				var previous := int(row[2])
+				var slot := int(row[3])
+				boards[slot] = int(row[4])
+				expressions[slot] = int(row[5])
+				var previous_lines: Array = panel_text.get(previous,[])
+				panels.erase(previous)
+				panel_text.erase(previous)
+				_open_panel(slot)
+				panel_text[slot] = previous_lines
 				if int(row[2]) == 3 and int(row[3]) == 6:
 					boards[3] = int(row[4])
 			43:
 				active = int(row[2])
 			59:
 				background = int(row[3])
+				background_changed = true
+			21:
+				panels.clear()
+				panel_text.clear()
+				new_text.clear()
+			24:
+				var slot := int(row[2])
+				if int(row[3]) == 1:
+					_open_panel(slot)
+				elif int(row[3]) == 2:
+					panels.erase(slot)
+			28,31,32:
+				var slot := int(row[2])
+				panels.erase(slot)
+				panel_text.erase(slot)
+			35:
+				var slot := int(row[2])
+				if panels.has(slot):
+					panels[slot] = int(row[3]) != 2
+			40:
+				expressions[int(row[2])] = int(row[3])
+			44:
+				panel_text[active] = []
+				new_text.erase(active)
 			61:
 				for index in row.slice(2):
 					options.append(scene.texts[int(index)])
@@ -205,7 +268,7 @@ func advance(choice: int = -1) -> void:
 				media_cues.append([op,int(row[2])])
 			64:
 				media_cues.append([op])
-			12,13,20,21,24,28,31,32,35,36,40,44,45,46,48,50,56,67,69,74:
+			12,13,20,36,45,46,48,50,56,67,69,74:
 				# Visual timing, audio, and sprite commands do not change the dialogue path.
 				pass
 			_:
@@ -213,6 +276,13 @@ func advance(choice: int = -1) -> void:
 	if not pending.is_empty():
 		text = "\n".join(pending)
 		status = "page"
+
+
+func _open_panel(slot: int) -> void:
+	if not panels.has(slot):
+		entering_panels.append(slot)
+		panel_text[slot] = []
+	panels[slot] = true
 
 
 static func ending_member(spending: Dictionary) -> int:

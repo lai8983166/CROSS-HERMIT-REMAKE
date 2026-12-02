@@ -8,20 +8,24 @@ var origin_path := ""
 var state := {}
 var rounds: Array = []
 var save_path := ""
-var save_version := 86
+var save_version := 87
 var weapon_subtypes := {}
 
 func load_origin(path: String) -> bool:
 	var file := FileAccess.open(path,FileAccess.READ)
 	if file==null or file.get_length()!=0x306d4:return false
 	var raw:=file.get_buffer(0x306d4)
+	return load_origin_image(raw,path)
+
+
+func load_origin_image(raw: PackedByteArray, path := "") -> bool:
 	var next := Return.from_save(raw)
 	if next.is_empty():return false
 	weapon_subtypes.clear()
 	for id in next.school.student_ids:
 		weapon_subtypes[id]=raw[0x7bc6ac-Return.Native.BASE+int(id)*0x4a0+0x72]
 	origin_path=path
-	save_version=86
+	save_version=87
 	state=next
 	rounds=[]
 	save_path=""
@@ -30,7 +34,10 @@ func load_origin(path: String) -> bool:
 
 func departure() -> Dictionary:
 	var handoff := Return.handoff(state) if not state.is_empty() else {}
-	if save_version>=2 and handoff.get("date")==[13,2]:handoff["native_movement_version"]=37 if save_version==38 else save_version
+	if save_version>=87 and handoff.get("date")==[4,1]:
+		handoff["map01_patrol"]=true
+		handoff["record_result_times"]=true
+	if save_version>=2 and handoff.get("date")==[13,2]:handoff["native_movement_version"]=37 if save_version==38 else mini(save_version,86)
 	if save_version>=38 and handoff.get("date")==[13,2]:handoff["record_result_times"]=true
 	if save_version>=33 and handoff.get("date")==[13,2]:
 		for member in handoff.participants:member.native_weapon_subtype=weapon_subtypes[member.character_id]
@@ -75,26 +82,38 @@ func chapter309(battle: Sortie) -> Dictionary:
 	return story if story.get("supported",false) else {}
 
 
-func finish(battle: Sortie, directory := SAVE_DIR, chapter_choice := -1) -> bool:
-	if state.is_empty() or battle._ending_phase!="summary":return false
+func loot_groups(battle: Sortie) -> Array:
+	if battle._ending_phase!="summary" or battle.departure!=departure() or battle.native_score.is_empty():return []
+	var loot := Return.loot_result(state.item_flags,battle.scene_id,battle.result_inputs(),battle.native_score.grade_index)
+	return loot.get("loot_groups",[])
+
+
+func settled_result(battle: Sortie, chapter_choice := -1) -> Dictionary:
+	if state.is_empty() or battle._ending_phase!="summary":return {}
 	var admission := departure()
-	if admission.is_empty() or admission!=battle.departure or battle.scene_id!=admission.prepared.adventure_id:return false
+	if admission.is_empty() or admission!=battle.departure or battle.scene_id!=admission.prepared.adventure_id:return {}
 	if battle.scene_id==31:
-		if chapter_choice not in [0,1] or chapter309(battle).is_empty():return false
-	elif chapter_choice!=-1:return false
+		if chapter_choice not in [0,1] or chapter309(battle).is_empty():return {}
+	elif chapter_choice!=-1:return {}
 	var trace := battle.battle_trace()
-	if not _valid_trace(trace,admission.get("native_movement_version",0)>=43):return false
+	if not _valid_trace(trace,admission.get("native_movement_version",0)>=43):return {}
 	var facts := battle.result_inputs()
 	if admission.get("record_result_times",false):
 		if battle.result_growth_time<0:battle.result_growth_time=int(Time.get_unix_time_from_system())
 		facts.clock_seed=battle.result_loot_time
 		facts.growth_seed=battle.result_growth_time
-		if not _valid_times([facts.clock_seed,facts.growth_seed]):return false
-	var next := Return.settle(state,admission,facts,battle.native_score,chapter_choice)
+		if not _valid_times([facts.clock_seed,facts.growth_seed]):return {}
+	return Return.settle(state,admission,facts,battle.native_score,chapter_choice)
+
+
+func finish(battle: Sortie, directory := SAVE_DIR, chapter_choice := -1) -> bool:
+	var next := settled_result(battle,chapter_choice)
 	if next.is_empty():return false
+	var admission := departure()
+	var trace := battle.battle_trace()
 	var entry := {"scene":battle.scene_id,"trace":trace,"state_sha256":_state_hash(next)}
 	if battle.scene_id==31:entry["choice"]=chapter_choice
-	if admission.get("record_result_times",false):entry["result_times"]=[facts.clock_seed,facts.growth_seed]
+	if admission.get("record_result_times",false):entry["result_times"]=[battle.result_loot_time,battle.result_growth_time]
 	var completed := rounds.duplicate()
 	completed.append(entry)
 	var body := {"version":save_version,"source_path":origin_path,"source_sha256":state.origin_sha,"rounds":completed}
@@ -128,7 +147,7 @@ func load_progress(path: String) -> bool:
 	if input==null or input.get_length()>4194304:return false
 	var payload := input.get_as_text()
 	var body=JSON.parse_string(payload)
-	if not body is Dictionary or body.size()!=4 or not _integer(body.get("version"),1,86) or not body.get("source_path") is String or not body.get("rounds") is Array:return false
+	if not body is Dictionary or body.size()!=4 or not _integer(body.get("version"),1,87) or not body.get("source_path") is String or not body.get("rounds") is Array:return false
 	if body.rounds.is_empty() or body.rounds.size()>3:return false
 	var candidate = get_script().new()
 	if not candidate.load_origin(body.source_path) or body.get("source_sha256")!=candidate.state.origin_sha:return false
