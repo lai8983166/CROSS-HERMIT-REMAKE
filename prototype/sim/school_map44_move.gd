@@ -189,6 +189,10 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 				if replacement.is_empty() or replacement.path.is_empty() or replacement.path.back()!=free:
 					unit.path.clear()
 					break
+				if order.has("patrol_timing"):
+					replacement.patrol_timing=order.patrol_timing
+					replacement.walked=order.walked
+					replacement.delay+=30
 				unit.destination=free
 				order=replacement
 				order.requested_cell=requested
@@ -261,11 +265,12 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 				step=step/2
 				break
 		fixed+=step
-		if order.has("period") and step!=Vector2i.ZERO:
+		var timing:Vector2i=order.get("period",order.get("patrol_timing",Vector2i.ZERO))
+		if timing.x>0 and step!=Vector2i.ZERO:
 			order.walked+=1
-			if order.walked>=order.period.x:
+			if order.walked>=timing.x:
 				order.walked=0
-				order.rest=order.period.y
+				order.rest=timing.y
 		unit.from_cell=unit.cell
 		unit.cell=fixed/65536/TILE
 		unit.move_started_frame=s.frame

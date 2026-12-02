@@ -357,6 +357,9 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	scene_scripts=(next_catalog if (seven or four or six or ten or thirteen or eighteen or nine or fourteen or august) else rules["scenes"][str(sid)])["scripts"].duplicate(true);spawn_points=rules["scene17_repeat_rows"]
 	_opening_pages=_pages(1);_opening_index=0;_ending_phase="opening"
 	ready=true;selected_id=ids[0];reason="opening";_placement_rotation=rotation
+	if one_mission and one_mission.student_ai and player_ground_orders and handoff.get("map01_route_patrol",false):
+		one_mission.route_patrol=preload("res://sim/school_map01_patrol.gd").new()
+		one_mission.route_patrol.start(self)
 	if opening_patrol and handoff.native_movement_version>=11:
 		rng=opening_patrol.rolls
 	else:
@@ -1458,6 +1461,7 @@ func position(unit:Dictionary) -> Vector2:
 
 
 func _advance_manual_move(unit:Dictionary) -> bool:
+	if one_mission and one_mission.route_patrol and not one_mission.gate_breached and not one_mission.retreating and one_mission.route_patrol.handled.has(unit.instance_id):return true
 	if not player_ground_orders:return false
 	if not map44_movement and not player_ground_orders.orders.has(unit.instance_id):
 		unit.erase("native_pixel_fp")

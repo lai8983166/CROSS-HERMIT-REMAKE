@@ -9,6 +9,8 @@ var escaped := 0
 var shown := {}
 var pending := 0
 var patrols := false
+const Patrol := preload("res://sim/school_map01_patrol.gd")
+var route_patrol: Patrol
 var student_ai := false
 
 # MAP01 table at 6A8A80 (4DA7F0), twelve bytes per waypoint: cell, wait, flags.
@@ -69,7 +71,8 @@ func _guard_fort(s) -> void:
 		if not retreating and enemy.guard_target<0:
 			if not enemy.has("route_id"):
 				enemy.route_id=9 if gate_breached else String(s.reserves[enemy.instance_id].record_hex).hex_decode()[0xa2]
-			_patrol(s,enemy)
+			if not route_patrol or gate_breached or not route_patrol.actors.has(enemy.instance_id):
+				_patrol(s,enemy)
 	for id in [1244,1245,1246]:
 		var object: Dictionary=s.find_unit(id)
 		if object.side!=0 or object.limits.hp<=0 or s.phases.has(id):continue
@@ -123,6 +126,7 @@ func finish_event(s) -> void:
 	s._ending_phase = "active"
 
 func advance(s) -> void:
+	if route_patrol and not gate_breached and not retreating:route_patrol.advance(s)
 	if student_ai:s.student_orders.advance(s)
 	const TIMES := [3600,7200,12600,16200]
 	const CENTERS := [Vector2i(3,94),Vector2i(60,78),Vector2i(20,94),Vector2i(32,94)]
