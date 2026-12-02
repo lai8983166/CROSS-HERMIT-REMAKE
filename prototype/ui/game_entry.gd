@@ -11,6 +11,7 @@ const Cycle := preload("res://sim/school_cycle_session.gd")
 const Campaign := preload("res://sim/school_native_campaign.gd")
 const Story := preload("res://ui/player_story.gd")
 const School := preload("res://ui/player_school.gd")
+const PlayerBattle := preload("res://ui/player_sortie_battle.gd")
 const FirstBattle := preload("res://ui/player_first_battle.gd")
 const TITLE_WAIT := 3660.0 / 60.0
 
@@ -84,13 +85,13 @@ func _play_opening() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseButton or (current is FirstBattle and event is InputEventMouseMotion):
+	if event is InputEventMouseButton or (current is PlayerBattle and event is InputEventMouseMotion):
 		# At fractional stretch the first letterbox pixel can localize to 1023.99994.
 		var to_window := get_viewport().get_final_transform()
 		var bounds := to_window * get_global_rect()
 		var pixels := Rect2i(bounds.position.round(), bounds.end.round() - bounds.position.round())
 		if not pixels.has_point(Vector2i((to_window * event.position).round())):
-			if current is FirstBattle:
+			if current is PlayerBattle:
 				current.cancel_pointer_gesture()
 				# Let Godot release its GUI mouse capture after cancelling the drag.
 				if event is InputEventMouseButton and not event.pressed: return
@@ -319,28 +320,24 @@ func _depart() -> void:
 			_alert("無法讀取目前的出擊安排。")
 			return
 	var handoff := campaign.departure()
-	if handoff.get("date") == [4,1]:
-		var first := FirstBattle.new()
-		first.loot_preview = campaign.loot_groups
-		first.result_confirmed.connect(_first_result)
-		first.title_requested.connect(_title)
-		audio.stop_all()
-		_mount(first,"sortie")
-		if not first.open(handoff,data_root):
-			_school()
-			_alert("無法開始初戰。")
+	if handoff.is_empty():
+		_alert("無法讀取目前的出擊安排。")
 		return
-	if campaign.rounds.is_empty() and not _preserve_origin():
-		_alert("無法保存出擊記錄。")
-		return
-	var battle := preload("res://ui/school_sortie_trial.gd").new()
-	var names := {}
-	for member in campaign.departure().get("participants",[]):
-		names[member.character_id] = Cycle.Player.source().speakers.get(str(member.character_id),str(member.character_id))
-	_mount(battle,"sortie")
+	var battle := FirstBattle.for_handoff(handoff)
+	if battle is FirstBattle:
+		battle.loot_preview = campaign.loot_groups
+		battle.result_confirmed.connect(_first_result)
+	else:
+		if campaign.rounds.is_empty() and not _preserve_origin():
+			battle.free()
+			_alert("無法保存出擊記錄。")
+			return
+		battle.result_confirmed.connect(func(_session): _result(battle))
 	battle.closed.connect(_school)
-	battle.result_confirmed.connect(func(_trace): _result(battle))
-	if not battle.open_trial(campaign.departure(),{},names):
+	battle.title_requested.connect(_title)
+	audio.stop_all()
+	_mount(battle,"sortie")
+	if not battle.open(handoff,data_root):
 		_school()
 		_alert("無法開始目前的戰鬥。")
 
@@ -370,6 +367,7 @@ func _first_result(session: RefCounted) -> void:
 	var next := campaign.settled_result(session)
 	var returned := preload("res://sim/player_april_return.gd").materialize(school_raw,next,session.native_score)
 	if returned.is_empty():
+		current.stage = "results"
 		_alert("無法完成初戰結算。")
 		return
 	var growth := preload("res://ui/player_growth.gd").new()
@@ -419,6 +417,7 @@ func _result(battle: Control) -> void:
 
 func _return_from_battle(battle: Control, choice: int) -> void:
 	if not campaign.finish(battle.session,Campaign.SAVE_DIR,choice):
+		battle.stage = "results"
 		_alert("無法保存這次戰果。")
 		return
 	_sync_campaign_fields()

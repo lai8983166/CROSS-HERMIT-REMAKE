@@ -56,7 +56,7 @@ func _run() -> void:
 	var school=load("res://school_playground.tscn").instantiate()
 	root.add_child(school)
 	school._open_native_sortie(args[0])
-	if not school.sortie_trial.visible or not school.sortie_trial.session.ready or school.sortie_trial.member_buttons.size()!=base.participants.size():
+	if not school.sortie_trial.visible or not school.sortie_trial.session.ready or school.sortie_trial.session.controlled_units().size()!=base.participants.size():
 		printerr("School UI did not open the imported sortie");quit(1);return
 	print("MAP",battle.scene_id," native admission, reordered slots, invalid records and school UI passed")
 	quit(0)

@@ -1,5 +1,5 @@
 extends RefCounted
-## MAP01 UnitCtrlWindow (49D160). Common image 3 contains the labels and
+## UnitCtrlWindow (49D160). Common image 3 contains the labels and
 ## slots; image 20 provides the numbers, with a seven-pixel advance (472BF0).
 const Words := preload("res://sim/school_ybc_player.gd")
 const Limits := preload("res://sim/school_combat_limits.gd")
@@ -35,17 +35,19 @@ static func _condition(view, y: int, title: String, remaining: int, tint: Color)
 static func draw(view, member: Dictionary) -> void:
 	var combat: Dictionary = view.session._packet(member)
 	var limits: Dictionary = member.limits
-	var portrait: Texture2D = view.common[30+member.character_id]
-	view.draw_texture(portrait,Vector2(13,626))
+	if member.character_id in range(1,46):
+		view.draw_texture(view.common[30+member.character_id],Vector2(13,626))
 	view.field.draw_unit_pose(view,member,Vector2(36,736),"idle","S",view.session.frame*2)
 	view.field.draw_vitals(view,Vector2(36,736),limits)
 	for n in 2:
 		var key: String = ["hp","mp"][n]
 		_digits(view,Vector2(99,651+n*19),limits[key],3)
 		_digits(view,Vector2(130,651+n*19),limits[key+"_max"],3)
-		var tier := RECOVERY_THRESHOLDS.find_custom(func(limit):return member.recovery[n] <= limit)
-		view.draw_texture(view.common[11+clampi(tier,0,7)],Vector2(154,648+n*19))
-	view.write_text(Vector2(79,634),Words.source().speakers[str(member.character_id)],13,HORIZONTAL_ALIGNMENT_CENTER,91)
+		if member.has("recovery"):
+			var tier := RECOVERY_THRESHOLDS.find_custom(func(limit):return member.recovery[n] <= limit)
+			view.draw_texture(view.common[11+clampi(tier,0,7)],Vector2(154,648+n*19))
+	view.write_text(Vector2(79,634),Words.source().speakers.get(str(member.character_id),str(member.character_id)),13,HORIZONTAL_ALIGNMENT_CENTER,91)
+	if not member.has("input"): return
 	view.write_text(Vector2(196,634),jobs[member.job],13)
 	_digits(view,Vector2(282,625),member.input.level,2)
 	clock(view,Vector2(343,625),member)

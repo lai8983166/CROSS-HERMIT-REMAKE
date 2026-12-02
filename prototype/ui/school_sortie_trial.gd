@@ -1,4 +1,5 @@
 extends "res://ui/school_field_trial.gd"
+const Objectives := preload("res://ui/sortie_map_objectives.gd")
 const Sortie := preload("res://sim/school_sortie_session.gd")
 const Practice := preload("res://sim/network_battle_session.gd")
 const Record := preload("res://sim/school_battle_record.gd")
@@ -19,17 +20,7 @@ signal result_confirmed(trace: Dictionary)
 
 
 func _skin_overrides(next: Field) -> Variant:
-	if next.get("scene_id")!=22:return {}
-	var raw:=FileAccess.get_file_as_string("res://assets/school_twenty_two_actions/catalog.json").replace("\r\n","\n")
-	if raw.sha256_text()!="cf4a75758957a53121500e14428f96a4883b6f61228f86f4891ab6c721f67e20":return null
-	var delta: Dictionary=Sortie.Limits._source_numbers(JSON.parse_string(raw))
-	var result:={}
-	for key in delta:
-		var skin: Dictionary=next.catalog.skins[key].duplicate(true)
-		skin.actions.merge(delta[key].actions)
-		skin.frames.merge(delta[key].frames)
-		result[key]=skin
-	return result
+	return preload("res://ui/player_first_battle_field.gd").skin_overrides_for(next)
 
 
 func _new_session():return Sortie.new()
@@ -123,36 +114,7 @@ func _configure_sortie(names: Dictionary) -> bool:
 		var root_id:int=session.departure.prepared.adventure_id
 		title_label.text="1月第5周 · 冒险%d · 第%d层"%[root_id,session.scene_id-root_id+1]
 	targets.clear();targets.add_item("定位任务对象",-1)
-	for unit in session.units:
-		var id: int=session.unit_key(unit)
-		if session.scene_id==31 and id in Sortie.ThirtyOne.ESCORTS:
-			_names[id]="葛斯貝布洛学生 %d" % (1238-id)
-			_names[unit.character_id]=_names[id]
-			targets.add_item(_names[id],id)
-		if unit["controllable"]:continue
-		_names[id]="%s #%d" % ["塔/泉" if unit["character_id"] in range(387,405) else "宝箱" if unit["character_id"] in [405,406] else "障碍" if unit["character_id"] in range(411,415) else "敌人",1250-id]
-		if session.scene_id==35:_names[id]="训练石像 #%d" % [1250-id]
-		if session.scene_id==7 and id in [1248,1247]:_names[id]="薛莉尔" if id==1248 else "艾尔雪"
-		if session.scene_id in [21,22,24] and unit.character_id in [388,394]:
-			_names[id]=("%s #%d" % ["守護塔" if unit.character_id==388 else "聖者之泉",1250-id])
-		if session.scene_id in [44,45] and id==1249:_names[id]="黑衣施咒者" if session.scene_id==44 else "毀滅之王"
-		if session.scene_id==41 and id in [1249,1248]:_names[id]="雪原首领" if id==1249 else "中央守护塔"
-		if session.scene_id==24 and id in [1241,1240]:_names[id]="避难者 #%d" % (1250-id)
-		if session.scene_id==20 and id==1244:_names[id]="匍伏蔓延而來之物"
-		if session.scene_id==6 and id==1245:_names[id]="燈火的盾衛－班奇涅爾"
-		if session.scene_id==10 and id==1249:_names[id]="法爾德長老"
-		if (session.scene_id==24 and id in [1241,1240]) or (session.scene_id==20 and id in range(1244,1250)) or (session.scene_id==10 and id==1249) or (session.scene_id==6 and id==1245) or (session.scene_id in [4,22,24,29,31,32,33,35,41,44,45] and unit["category"]==5) or Sortie._capture_role(unit["character_id"]) or (session.scene_id==7 and id in [1248,1247]):targets.add_item(_names[id],id)
-	if session.scene_id==31:targets.add_item("西南撤退区",1)
-	if session.scene_id==24:targets.add_item("避难区域",1)
-	if session.scene_id==13:
-		for n in range(1,10):targets.add_item("石碑 %d" % n if n<=3 else "祈祷点 %d" % n,n)
-	if session.scene_id==10:
-		for n in range(1,7):targets.add_item("护送停靠区 %d" % n,n)
-	if session.scene_id==7:
-		targets.add_item("会合区域",1)
-		targets.add_item("护送终点",2)
-	if session.scene_id in [14,15]:targets.add_item("地下城砦出口",1)
-	if session.scene_id==17:targets.add_item("撤离区域",0)
+	Objectives.populate(session,targets,_names)
 	canvas.labels=_names.duplicate(true);_refresh();return true
 
 
@@ -166,16 +128,9 @@ func _command_cell(cell: Vector2i) -> bool:
 
 
 func _focus_target(id: int) -> void:
-	if not session.ready or id<0:return
-	var point := Vector2(91*32+16,17*16+8)
-	if (session.scene_id in [14,15,24,31] and id==1) or (session.scene_id==7 and id in [1,2]) or (session.scene_id==10 and id in range(1,7)) or (session.scene_id==13 and id in range(1,10)):
-		var cells: Array=session.catalog["regions"][str(id)]
-		var index: int=cells[cells.size()/2]
-		point=Vector2((index%session.field_width)*32+16,(index/session.field_width)*16+8)
-	elif id>0:
-		var unit: Dictionary=session.find_unit(id)
-		if unit.is_empty():return
-		point=session.position(unit);canvas.inspected_id=id
+	var point := Objectives.position(session,id)
+	if not point.is_finite(): return
+	if id >= 1000: canvas.inspected_id = id
 	canvas.zoom=1.25;canvas.fit_mode=false;canvas.origin=canvas.size*0.5-point*canvas.zoom;canvas.clamp_origin()
 
 

@@ -16,7 +16,7 @@ func _run() -> void:
 	var menu:PopupMenu=entry[0].get_popup()
 	if menu.get_item_index(scenario)<0:quit(1);return
 	menu.id_pressed.emit(scenario)
-	var view=school.sortie_trial
+	var view=school.practice_trial
 	if not view.visible or not view.session.ready or view.session.scene_id!=scenario:quit(1);return
 	await process_frame
 	var arena:=view.session as Arena

@@ -79,8 +79,10 @@ func _battle_and_return(ui,s) -> bool:
 		if not settled.supported:return false
 		evidence={"settlement":{"before":flow.bundle,"after":settled.after},
 			"submission":{"round":handoff.prepared.rounds[0],"ratings":handoff.prepared.class_ratings,"facts":facts}}
-	ui.sortie_trial._refresh()
-	ui.sortie_trial.continue_button.pressed.emit()
+	ui.sortie_trial._sync()
+	while ui.sortie_trial.stage in ["ending","verdict"]:
+		ui.sortie_trial._confirm()
+	ui.sortie_trial._confirm()
 	if ui.model.stage()!="sortie_result":
 		printerr("MAP11 settlement rejected ",ui.model.execute({"op":"sortie_finish","trace":s.sortie_trace()}))
 		return false

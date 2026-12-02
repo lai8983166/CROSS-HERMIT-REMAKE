@@ -91,6 +91,9 @@ var native_reader: NativeCampaign.Chapter309Reader
 var native_choices: Array[Button] = []
 var native_return_dialog: ConfirmationDialog
 var imported_sortie_open := false
+const PlayerSortie := preload("res://ui/player_first_battle.gd")
+var practice_trial := preload("res://ui/school_sortie_trial.gd").new()
+var battle_error := AcceptDialog.new()
 var sortie_trial: Control
 var adventure_combat_button: Button
 
@@ -196,7 +199,7 @@ func _ready() -> void:
 	add_child(native_file)
 	native_file.file_selected.connect(_open_native_sortie)
 	toolbar.add_child(_button("战斗教学",func():
-		if sortie_trial.open_tutorial():panel.hide()))
+		if practice_trial.open_tutorial():panel.hide()))
 	# Keep the existing school toolbar within its original width.
 	var narrative_bar := HBoxContainer.new()
 	column.add_child(narrative_bar)
@@ -218,7 +221,7 @@ func _ready() -> void:
 	practice.get_popup().id_pressed.connect(func(map_id):
 		var names:={1000:_name(4),1001:_name(8)}
 		for role in [3,4,6,8,9,10,11,12]:names[role]=_name(role)
-		if sortie_trial.open_network_practice(names,map_id):panel.hide())
+		if practice_trial.open_network_practice(names,map_id):panel.hide())
 	toolbar.add_child(practice)
 	toolbar.add_child(_button("原档出击",func():native_file.popup_centered_ratio(0.75)))
 	save_button = _button("保存",_manual_save)
@@ -345,32 +348,10 @@ func _ready() -> void:
 		else:_open_year(true))
 	postbattle_panel.save_requested.connect(_manual_save)
 	postbattle_panel.load_requested.connect(_load)
-	sortie_trial=load("res://ui/school_sortie_trial.gd").new();add_child(sortie_trial)
+	add_child(practice_trial)
+	add_child(battle_error)
+	practice_trial.closed.connect(func(): panel.show();refresh())
 	postbattle_panel.sortie_requested.connect(_open_sortie)
-	sortie_trial.closed.connect(func():
-		if imported_sortie_open:
-			imported_sortie_open=false
-			panel.show()
-		refresh())
-	sortie_trial.result_confirmed.connect(func(trace):
-		if imported_sortie_open:
-			if imported_campaign!=null and sortie_trial.session.scene_id==31:
-				var route := imported_campaign.chapter309(sortie_trial.session)
-				if route.is_empty():
-					sortie_trial.help_label.text="当前战果或队伍无法接续十二月剧情。"
-					return
-				native_reader=NativeCampaign.Chapter309Reader.new(route)
-				_show_native_chapter()
-				return
-			if imported_campaign==null or not imported_campaign.finish(sortie_trial.session):
-				sortie_trial.help_label.text="本次返校记录未保存。可重试，或返回学校菜单。"
-				return
-			sortie_trial._leave()
-			_show_native_return()
-		elif _act({"op":"sortie_finish","trace":trace}):
-			sortie_trial._leave()
-		else:
-			sortie_trial.help_label.text="战斗记录未能通过结算校验。当前出击存档已保留。")
 	combat_trial.result_handoff.connect(_accept_battle_handoff)
 	combat_trial.closed.connect(func():
 		page = "adventure"
@@ -379,7 +360,7 @@ func _ready() -> void:
 		refresh()
 		if model.read_postbattle().is_empty() and is_instance_valid(adventure_combat_button): adventure_combat_button.grab_focus())
 	add_child(school_audio)
-	audio_overlays = [library,cinema,cycle_dialog,story_reader,field_trial,combat_trial,sortie_trial]
+	audio_overlays = [library,cinema,cycle_dialog,story_reader,field_trial,combat_trial,practice_trial]
 	for overlay in audio_overlays:
 		overlay.visibility_changed.connect(_sync_school_audio)
 	var started := {"supported":true} if player_resume and model.session != null else model.start()
@@ -1080,9 +1061,7 @@ func _open_native_sortie(path: String) -> void:
 
 func _play_imported_sortie() -> void:
 	var handoff := imported_campaign.departure()
-	var names := {}
-	for member in handoff.get("participants",[]):names[member.character_id]=_name(member.character_id)
-	if not handoff.is_empty() and sortie_trial.open_trial(handoff,{},names):
+	if not handoff.is_empty() and _mount_sortie(handoff):
 		imported_sortie_open=true
 		panel.hide()
 		return
@@ -1143,12 +1122,60 @@ func _show_native_return() -> void:
 func _open_sortie() -> void:
 	var post := model.read_postbattle()
 	if post.get("phase")!="sortie_pending":return
-	var names := {}
-	for profile in post["bundle"]["school"]["member_profiles"]:
-		var id: int=profile["member_id"]
-		names[id]=_name(id)
-	if sortie_trial.open_trial(post["planning"]["handoff"],{},names):postbattle_panel.hide()
-	else:_message="战场加载或队伍校验失败，已保存的出击记录保持不变。";refresh()
+	if _mount_sortie(post["planning"]["handoff"]):
+		postbattle_panel.hide()
+	else:
+		_message="战场加载或队伍校验失败，已保存的出击记录保持不变。"
+		refresh()
+
+
+func _mount_sortie(handoff: Dictionary) -> bool:
+	var battle := PlayerSortie.for_handoff(handoff)
+	add_child(battle)
+	battle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if not battle.open(handoff,$ChapterLibrary.audio.data_root):
+		battle.queue_free()
+		return false
+	sortie_trial = battle
+	audio_overlays.append(battle)
+	battle.visibility_changed.connect(_sync_school_audio)
+	battle.closed.connect(func():
+		audio_overlays.erase(battle)
+		sortie_trial = null
+		battle.queue_free()
+		if imported_sortie_open:
+			imported_sortie_open = false
+			panel.show()
+		refresh()
+		_sync_school_audio())
+	battle.title_requested.connect(battle._leave)
+	battle.result_confirmed.connect(_finish_sortie)
+	_sync_school_audio()
+	return true
+
+
+func _finish_sortie(session: RefCounted) -> void:
+	if imported_sortie_open:
+		if imported_campaign != null and session.scene_id == 31:
+			var route := imported_campaign.chapter309(session)
+			if not route.is_empty():
+				native_reader = NativeCampaign.Chapter309Reader.new(route)
+				_show_native_chapter()
+				return
+			battle_error.dialog_text = "当前战果或队伍无法接续十二月剧情。"
+		elif imported_campaign != null and imported_campaign.finish(session):
+			sortie_trial._leave()
+			_show_native_return()
+			return
+		else:
+			battle_error.dialog_text = "本次返校记录未保存。可重试，或返回学校菜单。"
+	elif _act({"op":"sortie_finish","trace":session.sortie_trace()}):
+		sortie_trial._leave()
+		return
+	else:
+		battle_error.dialog_text = "战斗记录未能通过结算校验。当前出击存档已保留。"
+	sortie_trial.stage = "results"
+	battle_error.popup_centered(Vector2i(520,140))
 
 
 func _accept_battle_handoff(receipt: Dictionary) -> void:

@@ -48,3 +48,15 @@
 d=.venv-audit/native-worker/shared-sortie-20261202
 .venv-audit/Scripts/python.exe -B -m devtools.verify_sortie_comparison "$d/original4.zip" "$d/remake2.zip" "$d/original1.zip"
 ```
+
+## 正式出击入口与覆盖
+
+| 入口 | 任务的来源 | 此单元核验范围 |
+| --- | --- | --- |
+| 标题读取学校档或 New Game 后学校出击 | NativeCampaign.departure，四月 1/2/3、十二月 31、一月 44 | 实际学校档经 game_entry 装载，实开 1、2、31、44。分别使用 2048×1536、3072×2304、3072×1536、3072×2304 的图，抵达 active 后关闭返回学校；原档 31 带三名护送生。 |
+| 旧学校界面导入原档、重制续档 | school_playground 的 imported_campaign；31 有 CHAPTER309 的选项及结算 | 原档 1 走导入按钮的处理函数。继续复用已有原生结算和来源保全。 |
+| 旧学校后续周的行动计划 | postbattle_panel.sortie_requested，把当周已准备的 handoff 交同一工厂 | 8、17 的实际 handoff 打开、选人、退却；17、31 的任务目标定位。其他周按场景表装载，未逐场通关。 |
+| 旧学校四月第五周 | 独立 SchoolCombatSession 和交给学校的 result_handoff | 盘点发现这一条另外的 MAP05 路线，留在 2.1a 单验。 |
+| 工具栏战斗教学、联网练习；布阵预览 | 练习会话或预览，无学校战果 | 保留已有入口。 |
+
+公共视图按当前出击载入地图、任务开场卡、角色与 HUD，并消费任务自己的剧情、退却和结算。第一场子类保留 T0001 的镜头、人物对话和评分。复验入口用 Godot 无窗口运行 devtools/verify_shared_sortie_entry.gd，按「学校存档绝对路径、预期冒险号」传入参数对。此处测试的退出返回学校不能计作打完该关。

@@ -24,7 +24,7 @@ func _run() -> void:
 	main.apply_page([[64]])
 	main._process(1.5)
 	if main.music.stream != null: return _fail("90-tick stop")
-	var trial: Node = school.sortie_trial
+	var trial: Node = school.practice_trial
 	if not trial.open_network_practice({},71): return _fail("practice entry")
 	var battle: Node = trial.audio
 	var expected: String = str(battle.catalog.music[str(battle.requested_music)]).get_file()
