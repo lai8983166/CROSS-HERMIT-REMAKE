@@ -49,6 +49,7 @@ const SEARCH_PERIOD:=60 # MAP44 attack-442 templates, AI record +0Ch
 func acquire_students(s) -> void:
 	# Action 19 scans on the student AI's 30-clock counter (47A920).
 	for unit in s.controlled_units():
+		if s.student_orders and s.student_orders.manages(unit):continue
 		if unit.side!=0 or unit.source_state!=1 or unit.limits.hp<=0 or unit.target>=0 or not unit.path.is_empty() or s.phases.has(unit.instance_id):continue
 		if s.aimed_skills.has(unit.instance_id) or s.other_field_casts.has(unit.instance_id) or unit.get("heavy_hit_active",false):continue
 		if s.field_spell.get("caster",-1)==unit.instance_id or s.healing_spell.get("caster",-1)==unit.instance_id:continue

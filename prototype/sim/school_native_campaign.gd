@@ -8,7 +8,7 @@ var origin_path := ""
 var state := {}
 var rounds: Array = []
 var save_path := ""
-const CURRENT_VERSION := 90
+const CURRENT_VERSION := 91
 var save_version := CURRENT_VERSION
 var weapon_subtypes := {}
 
@@ -37,6 +37,7 @@ func departure() -> Dictionary:
 	var handoff := Return.handoff(state) if not state.is_empty() else {}
 	if save_version>=90 and Sortie.Map44Move.Regions.GRAPHS.has(handoff.get("prepared",{}).get("adventure_id",0)):
 		handoff["native_ground_orders"]=true
+		if save_version>=91:handoff["native_student_strategy"]=true
 	if save_version>=87 and handoff.get("date")==[4,1]:
 		handoff["map01_patrol"]=true
 		handoff["record_result_times"]=true
@@ -101,7 +102,7 @@ func settled_result(battle: Sortie, chapter_choice := -1) -> Dictionary:
 		if chapter_choice not in [0,1] or chapter309(battle).is_empty():return {}
 	elif chapter_choice!=-1:return {}
 	var trace := battle.battle_trace()
-	if not _valid_trace(trace,admission.get("native_movement_version",0)>=43,admission.get("map01_patrol",false),admission.get("map01_student_ai",false)):return {}
+	if not _valid_departure_trace(trace,admission):return {}
 	var facts := battle.result_inputs()
 	if admission.get("record_result_times",false):
 		if battle.result_growth_time<0:battle.result_growth_time=int(Time.get_unix_time_from_system())
@@ -159,7 +160,7 @@ func load_progress(path: String) -> bool:
 	candidate.save_version=int(body.version)
 	for entry in body.rounds:
 		var admission: Dictionary=candidate.departure()
-		if admission.is_empty() or not entry is Dictionary or entry.size()!=(4 if admission.get("record_result_times",false) or admission.prepared.adventure_id==31 else 3) or entry.get("scene")!=admission.prepared.adventure_id or not _valid_trace(entry.get("trace"),admission.get("native_movement_version",0)>=43,admission.get("map01_patrol",false),admission.get("map01_student_ai",false)):return false
+		if admission.is_empty() or not entry is Dictionary or entry.size()!=(4 if admission.get("record_result_times",false) or admission.prepared.adventure_id==31 else 3) or entry.get("scene")!=admission.prepared.adventure_id or not _valid_departure_trace(entry.get("trace"),admission):return false
 		if admission.get("record_result_times",false) and not _valid_times(entry.get("result_times")):return false
 		var battle := Sortie.new()
 		if not battle.open(admission):return false
@@ -194,7 +195,16 @@ static func _state_hash(value: Dictionary) -> String:
 	return JSON.stringify(value,"",true).sha256_text()
 
 
-static func _valid_trace(value: Variant, second_clock:=false, first_mission:=false, student_ai:=false) -> bool:
+static func _valid_departure_trace(value:Variant,h:Dictionary) -> bool:
+	var shared:bool=h.get("native_student_strategy",false)
+	if not _valid_trace(value,h.get("native_movement_version",0)>=43,h.get("map01_patrol",false),h.get("map01_student_ai",false) or shared,shared):return false
+	if shared:
+		var team:Array=h.prepared.rounds[0].student_ids
+		for row in value.commands:
+			if row[1]==18 and int(row[2]) not in team:return false
+	return true
+
+static func _valid_trace(value: Variant, second_clock:=false, first_mission:=false, student_ai:=false, shared_strategy:=false) -> bool:
 	if not value is Dictionary or value.size()!=4 or value.get("version")!=1 or value.get("overflow")!=false:return false
 	if not value.get("commands") is Array or value.commands.size()>Record.MAX_COMMANDS:return false
 	if not _integer(value.get("ticks"),0,Record.MAX_SORTIE_TICKS):return false
@@ -202,6 +212,9 @@ static func _valid_trace(value: Variant, second_clock:=false, first_mission:=fal
 	for row in value.commands:
 		if not row is Array or row.size()<2 or not _integer(row[0],previous,int(value.ticks)):return false
 		previous=int(row[0])
+		if shared_strategy and _integer(row[1],16,16):
+			if row.size()!=3 or not _integer(row[2],0,3) or row[2] not in [0,3]:return false
+			continue
 		if student_ai and _integer(row[1],18,18):
 			if row.size()!=4 or not _integer(row[2],1,33) or not _integer(row[3],0,3):return false
 			continue

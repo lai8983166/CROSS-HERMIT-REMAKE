@@ -157,7 +157,7 @@ func _run() -> void:
 			if view.stage=="active": break
 			click(Vector2(702,487))
 		if not check(view.stage=="active","opening did not complete"): break
-		exercise(handoff)
+		await exercise(handoff)
 		view._leave()
 		await process_frame
 	quit(1 if failed else 0)

@@ -105,6 +105,8 @@ var native_score := {}
 var student_death_ticks := {}
 var result_loot_time := -1
 var result_growth_time := -1
+const StudentStrategy := preload("res://sim/school_student_strategy.gd")
+var student_orders: StudentStrategy
 var one_mission: OneBattle
 var eleven_mission: ElevenBattle
 var two_mission: TwoBattle
@@ -307,6 +309,13 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 				player_ground_orders=Map44Move.new(86)
 				if not player_ground_orders.regions.load_map01():return false
 			for student in candidates:student.facing="S"
+	var first_ai:bool=one_mission!=null and one_mission.student_ai
+	var native_ai:bool=handoff.get("native_student_strategy",false) and (early_id!=1 or first_ai)
+	if first_ai or native_ai or not handoff.has("native_sha256"):
+		student_orders=StudentStrategy.new()
+		student_orders.modern=native_ai or not handoff.has("native_sha256")
+		# MAP44's default stationary search is governed by its original slot clocks.
+		student_orders.use_default=first_ai or (native_ai and not native_january)
 	if early_id==2:two_mission=TwoBattle.new()
 	scene_id=sid;field_width=width;field_height=height;catalog=next_catalog
 	catalog["skins"]=source["skins"];combat_rules=source["attack_rules"]
@@ -446,6 +455,11 @@ func _distance(a: Dictionary, b: Dictionary) -> int:
 		var delta: Vector2i=(a.cell-b.cell).abs()
 		if delta.x<=32 and delta.y<=32 and weapon_distances[delta.y*33+delta.x]!=255:
 			return weapon_distances[delta.y*33+delta.x]
+	elif student_orders and a.get("ai_target",-1)==b.instance_id:
+		# Older postbattle catalogs contain just the masks needed for their
+		# scripted spells. Individual orders use MAPCOM's complete range table.
+		for reach in 33:
+			if student_orders._in_mask(self,a.cell,b.cell,reach):return reach
 	return super._distance(a,b)
 
 
@@ -645,12 +659,12 @@ func _january_range_path(unit: Dictionary,goal: Vector2i,reach: int,mask: Packed
 
 
 func _attack_path(unit: Dictionary, target: Dictionary) -> Array[Vector2i]:
-	if one_mission and one_mission.student_ai and unit.get("ai_target",-1)==target.instance_id:
-		var mode: int=unit.get("ai_strategy",OneBattle.STATIONARY)
-		if mode>=OneBattle.STATIONARY:return []
+	if student_orders and unit.get("ai_target",-1)==target.instance_id:
+		var mode: int=unit.get("ai_strategy",StudentStrategy.STATIONARY)
+		if mode>=StudentStrategy.STATIONARY:return []
 		var reach: int=unit.combat.attack_range
-		var route:=_paths_for(unit).route(unit.cell,target.cell,reach,unit.movement_type,_route_units(unit),weapon_masks[reach])
-		return one_mission.limit_chase(self,unit,route)
+		var route:=_paths_for(unit).route(unit.cell,target.cell,reach,unit.movement_type,_route_units(unit),student_orders.mask(self,reach))
+		return student_orders.limit_chase(self,unit,route)
 	if unit.get("student_guard_target",-1)==target.instance_id:return []
 	# Original action 6 phase 18 holds position for MAP44 summon record +9F = 2.
 	if opening_patrol and departure.native_movement_version>=21 and unit.character_id==324:return []
@@ -921,6 +935,7 @@ func _update_summoning() -> void:
 	# Elapsed source units advance by two at the explicitly local 30Hz scheduler.
 	if opening_patrol:opening_patrol.advance(self)
 	elapsed+=2
+	if scene_id!=1 and student_orders and (student_orders.use_default or student_orders.has_individual_order):student_orders.advance(self)
 	if (january_active or scene_id in [1,2,3,4,6,9,10,11,13,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45]):
 		_update_recovery()
 		_update_field_spell(field_spell)
@@ -1322,20 +1337,40 @@ func move_from_canvas(id:int, cell:Vector2i) -> bool:
 
 func move_on_second_clock(id:int, cell:Vector2i) -> bool:
 	if departure.get("native_movement_version",0)<43 or not map44_movement:return false
-	return _sortie_move(id,cell,true)
+	return _manual_move(id,cell,true)
 
 func command_move(id: int, cell: Vector2i) -> bool:
-	var accepted:=_sortie_move(id,cell,false)
-	if accepted and one_mission and one_mission.student_ai:
+	return _manual_move(id,cell,false)
+
+func _manual_move(id:int,cell:Vector2i,second_clock:bool) -> bool:
+	var accepted:=_sortie_move(id,cell,second_clock)
+	if accepted and student_orders:
 		var unit:=find_unit(id)
 		unit.erase("ai_target")
 		# 48E5D0 updates the defensive base to an explicit move destination.
-		if unit.get("ai_strategy",OneBattle.STATIONARY)==OneBattle.DEFENSIVE and unit.destination==cell:unit.ai_base=cell
+		if unit.get("ai_strategy",StudentStrategy.STATIONARY)==StudentStrategy.DEFENSIVE and unit.destination==cell:unit.ai_base=cell
 	return accepted
 
 
+func can_command_student_ai(id:int) -> bool:
+	return student_orders!=null and ready and _ending_phase=="active" and student_orders.eligible(find_unit(id))
+
+func set_party_standby(enabled:bool) -> bool:
+	if not student_orders or not student_orders.modern or (not departure.get("native_student_strategy",false) and not student_orders.has_individual_order):
+		return super.set_party_standby(enabled)
+	if not ready or _ending_phase!="active":return false
+	var team:=controlled_units().filter(func(u):return student_orders.eligible(u))
+	var mode:=StudentStrategy.STANDBY if enabled else StudentStrategy.OFFENSIVE
+	if team.is_empty() or (party_standby==enabled and team.all(func(u):return u.get("ai_strategy",StudentStrategy.STATIONARY)==mode)):return false
+	if not student_orders.load_masks(self):return false
+	party_standby=enabled
+	for unit in team:student_orders.set_mode(unit,mode)
+	student_orders.has_individual_order=true
+	_record_command([16,mode])
+	return true
+
 func command_student_ai(id: int, mode: int) -> bool:
-	return one_mission!=null and one_mission.set_strategy(self,id,mode)
+	return student_orders!=null and student_orders.command(self,id,mode)
 
 func _accept_occupied_goal(unit: Dictionary) -> bool:
 	return player_ground_orders!=null and (player_ground_orders.ground_order_version!=0 or departure.get("native_ground_orders",false)) and unit.get("controllable",false)
@@ -1401,7 +1436,7 @@ func command_attack(id: int, target: int) -> bool:
 	if field_spell.get("caster",-1)==id or healing_spell.get("caster",-1)==id or aimed_skills.has(id) or other_field_casts.has(id):return false
 	var accepted:=super.command_attack(id,target)
 	if accepted:find_unit(id).erase("student_guard_target")
-	if accepted and one_mission and one_mission.student_ai:find_unit(id).erase("ai_target")
+	if accepted and student_orders:find_unit(id).erase("ai_target")
 	if accepted and map44_attack and map44_attack.reactions.has(id):map44_attack.reactions[id].goal=Vector2i(-1,-1)
 	return accepted
 
@@ -1676,7 +1711,7 @@ func _normal_healer(unit: Dictionary) -> bool:
 
 
 func _support_target(unit: Dictionary) -> bool:
-	if one_mission and one_mission.student_ai and unit.get("side",-1)==0:
+	if student_orders and (student_orders.use_default or student_orders.has_individual_order) and unit.get("side",-1)==0:
 		return unit.source_state==1 and not _inactive_student(unit)
 	return (unit.get("controllable",false) and not _inactive_student(unit)) or (scene_id==24 and unit.get("side")==4 and unit.get("instance_id") in [1240,1241]) or (scene_id==10 and unit.get("instance_id")==TenEscort.ELDER)
 
@@ -1986,6 +2021,7 @@ func close() -> void:
 	result_loot_time=-1
 	result_growth_time=-1
 	map44_movement=null
+	student_orders=null
 	player_ground_orders=null
 	opening_patrol=null
 	map44_attack=null

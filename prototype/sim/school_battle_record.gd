@@ -84,7 +84,7 @@ static func valid_trace(trace: Variant, sortie := false, seven := false, may_fiv
 	var wide_june := june_three or june_four
 	var previous := 0
 	for row in trace["commands"]:
-		if not _valid_command_row(row,previous,trace.ticks,11 if full_roster else 9 if august_twenty_one else 8 if july_battle or june_one or june_two or wide_june else 6):return false
+		if not _valid_command_row(row,previous,trace.ticks,11 if full_roster else 9 if august_twenty_one else 8 if july_battle or june_one or june_two or wide_june else 6,sortie):return false
 		previous=row[0]
 		if row[1]==16:continue
 		if december_thirty_one:
@@ -102,7 +102,7 @@ static func valid_trace(trace: Variant, sortie := false, seven := false, may_fiv
 		if row[1]==1 and (september_twenty_two or september_twenty_four or november_forty_one) and row[2]!=1:return false
 		if row[1]==1 and (august_twenty_one or august_thirty_five or row[2] not in [0,1]): return false
 		if sortie and not (seven or wide_june or july_nine or september_twenty_four) and row[1]==2: return false
-		if row[1] in [3,4,5] and row[2] not in ([1,3,4,5,6,8,9,11,13,14,15,16,17,18,32] if november_forty_one else [1,2,3,4,5,6,8,9,13,16,17] if full_roster else [1,2,3,4,5,6,8,9,16,17] if july_five or august else [1,2,3,4,5,6,8,9] if july_battle or june_two or wide_june or june_five else [1,3,4,5,6,8,9] if june_one else [3,4,5,8,9,1247,1248] if seven else [3,4,5,6,8,9] if may_five else [3,4,5,9] if sortie else [3,4,9,1249]): return false
+		if row[1] in [3,4,5,18] and row[2] not in ([1,3,4,5,6,8,9,11,13,14,15,16,17,18,32] if november_forty_one else [1,2,3,4,5,6,8,9,13,16,17] if full_roster else [1,2,3,4,5,6,8,9,16,17] if july_five or august else [1,2,3,4,5,6,8,9] if july_battle or june_two or wide_june or june_five else [1,3,4,5,6,8,9] if june_one else [3,4,5,8,9,1247,1248] if seven else [3,4,5,6,8,9] if may_five else [3,4,5,9] if sortie else [3,4,9,1249]): return false
 		if row[1] in [7,8,9] and (row[2]!=(9 if row[1]==9 else 3) or not Roles._bounded(row[3],0,127 if july_fourteen or august_twenty_one or november_forty_one else 95 if wide_june or september_twenty_four else 63) or not Roles._bounded(row[4],0,191 if july_fourteen or august_twenty_one or november_forty_one else 143 if wide_june or september_twenty_four else 95)):return false
 		if row[1]==3 and (row[3]<0 or row[3]>(127 if july_fourteen or august_twenty_one or november_forty_one else 95 if september_twenty_four or (sortie and not july_battle) else 63) or row[4]<0 or row[4]>(191 if july_fourteen or august_twenty_one or november_forty_one else 143 if september_twenty_four or (sortie and not july_battle) else 95)): return false
 		if row[1]==4 and not Roles._bounded(row[3],1000,1249):
@@ -114,8 +114,9 @@ static func _valid_trace_header(trace: Variant, tick_limit: int) -> bool:
 	return trace is Dictionary and trace.size()==4 and trace.get("version")==1 and trace.get("overflow")==false and Roles._bounded(trace.get("ticks"),0,tick_limit) and trace.get("commands") is Array and trace.commands.size()<=MAX_COMMANDS
 
 
-static func _valid_command_row(row: Variant, previous: int, ticks: int, maximum_op: int) -> bool:
+static func _valid_command_row(row: Variant, previous: int, ticks: int, maximum_op: int, student_strategy:=false) -> bool:
 	if not row is Array or row.size()<2 or not Roles._bounded(row[0],previous,ticks) or not row[1] is int:return false
+	if row[1]==18:return student_strategy and row.size()==4 and Roles._bounded(row[2],1,33) and Roles._bounded(row[3],0,3)
 	if row[1]==16:return row.size()==3 and row[2] is int and row[2] in [0,3]
 	if not Roles._bounded(row[1],1,maximum_op):return false
 	return row.size()==[0,3,2,5,4,3,2,5,5,5,4,4,4,5,5,4][row[1]] and row.all(func(value):return value is int)
@@ -125,14 +126,14 @@ static func valid_winter_trace(trace: Variant, bounds: Vector2i, actor_count: in
 	if not _valid_trace_header(trace,MAX_SORTIE_TICKS):return false
 	var previous:=0
 	for row in trace.commands:
-		if not _valid_command_row(row,previous,trace.ticks,15 if january else 11) or not _valid_winter_command(row,bounds,actor_count):return false
+		if not _valid_command_row(row,previous,trace.ticks,15 if january else 11,true) or not _valid_winter_command(row,bounds,actor_count):return false
 		previous=row[0]
 	return true
 
 
 static func _valid_winter_command(row: Array, bounds: Vector2i, actor_count: int) -> bool:
 	match row[1]:
-		16:return true # _valid_command_row checked the preference.
+		16,18:return true # _valid_command_row checked the preference.
 		1:return row[2]==1
 		3,7,8,9,13,14:
 			var actor_ok:bool=Roles._bounded(row[2],1,33)
@@ -148,6 +149,7 @@ static func _valid_december_command(row: Array) -> bool:
 	const STUDENTS := [1,2,3,5,6,7,8,9,11,13,14,15,16,17,18,28,32]
 	const ESCORTS := [1237,1236,1235]
 	match row[1]:
+		18:return row[2] in STUDENTS
 		1:return row[2]==1
 		3:return (row[2] in STUDENTS or row[2] in ESCORTS) and Roles._bounded(row[3],0,95) and Roles._bounded(row[4],0,95)
 		4:return row[2] in STUDENTS and (Roles._bounded(row[3],1166,1249) or row[3] in STUDENTS)

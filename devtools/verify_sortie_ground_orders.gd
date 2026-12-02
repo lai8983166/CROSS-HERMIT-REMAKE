@@ -60,7 +60,7 @@ func _initialize() -> void:
 	for i in scenes.size():
 		var scene:int=scenes[i]
 		var campaign:=Campaign.new()
-		if not check(campaign.load_origin(args[i]) and campaign.save_version==90,"Missing or invalid SAVE"):continue
+		if not check(campaign.load_origin(args[i]) and campaign.save_version>=90,"Missing or invalid SAVE"):continue
 		for version in [89,90]:
 			campaign.save_version=version
 			var h:=campaign.departure()

@@ -679,8 +679,10 @@ func _draw_commands() -> void:
 	var selected: int=selected_slots.get(command_member,0)
 	if skill_modes.get(command_member,false):
 		draw_texture(common[205],ATTACK_MODE.position)
-	var mode: int=member.get("ai_strategy",2)
-	draw_texture(common[195+mode],Vector2(SLOT_X[mode],649))
+	var strategy_enabled: bool = session is Sortie and session.can_command_student_ai(command_member)
+	if strategy_enabled:
+		var mode: int = member.get("ai_strategy",2)
+		draw_texture(common[195+mode],Vector2(SLOT_X[mode],649))
 	for slot in equipped.size():
 		var skill: int=equipped[slot]
 		var at:=Vector2(SLOT_X[slot],608)
@@ -695,7 +697,7 @@ func _draw_commands() -> void:
 	if hovered>=0 and hovered<equipped.size() and equipped[hovered]>0:
 		write_text(Vector2(465,708),skill_names[equipped[hovered]-1],15)
 	var hovered_mode:=_strategy_at(pointer)
-	if hovered_mode>=0:
+	if hovered_mode>=0 and strategy_enabled:
 		for line in AI_HELP[hovered_mode].size():
 			if not AI_HELP[hovered_mode][line].is_empty():
 				write_text(Vector2(465,[708,729,743,757][line]),AI_HELP[hovered_mode][line],12)
