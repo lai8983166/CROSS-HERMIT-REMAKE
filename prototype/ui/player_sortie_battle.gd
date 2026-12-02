@@ -120,14 +120,14 @@ func _mount_field(next: Combat) -> bool:
 	var map := Atlas.load_tile(path)
 	if not map or map.get_size() != Vector2(next.field_width*32,next.field_height*16): return false
 	var overrides = Field.skin_overrides_for(next)
-	if not overrides is Dictionary or not field.load_masks(data_root): return false
+	if not overrides is Dictionary or not field.load_masks(data_root) or not field.load_selection_frames(data_root): return false
 	if not dialogue:
 		dialogue = _create_dialogue()
 		dialogue.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(dialogue)
 		dialogue.hide()
 	var ids := [0,1,2,3,4,7,11,12,13,14,15,16,17,18,20,195,196,197,198,205,235,550,566,567,568,569,570]
-	for member in next.units:
+	for member in next.units + next.reserves.values():
 		if member.character_id in range(1,46) and 30+member.character_id not in ids:
 			ids.append(30+member.character_id)
 		for skill: int in member.get("input",{}).get("equipped_skills",[]):
@@ -334,6 +334,13 @@ func _sync() -> void:
 			if previous=="event":
 				var member:=session.find_unit(session.selected_id)
 				if not member.is_empty():_set_camera(session.position(member)-BATTLEFIELD.size/2)
+			if not selected_members.is_empty():
+				var remaining: Array[int] = []
+				for id in selected_members:
+					var unit := session.find_unit(id)
+					if unit.get("controllable",false) and unit.source_state == 1 and unit.limits.hp > 0:
+						remaining.append(id)
+				if remaining.size() != selected_members.size(): _select_members(remaining)
 			event_page=-1
 			dialogue.hide()
 		"event20":
@@ -610,6 +617,7 @@ func _draw() -> void:
 		if field.miniature:draw_texture_rect(field.miniature,MINI,false)
 		var map_dims:=Vector2(session.field_width*32,session.field_height*16)
 		for member in session.controlled_units():
+			if member.source_state != 1 or member.limits.hp <= 0: continue
 			draw_rect(Rect2(mini_point(member.cell)-Vector2.ONE,Vector2(3,3)),Color.GREEN)
 		draw_rect(Rect2(MINI.position+camera/map_dims*MINI.size,BATTLEFIELD.size/map_dims*MINI.size),Color.WHITE,false,1)
 		var clock: int=session.elapsed/60
@@ -634,8 +642,11 @@ func _draw() -> void:
 func _inspected_member() -> Dictionary:
 	if stage != "active": return {}
 	if BATTLEFIELD.has_point(pointer) and not selecting:
+		var party := session.controlled_units()
+		for i in party.size():
+			if Rect2(_roster_position(i),Vector2(50,56)).has_point(pointer): return party[i]
 		var hovered := field.pick_unit(pointer-BATTLEFIELD.position)
-		if hovered.get("controllable",false): return hovered
+		if not hovered.is_empty(): return hovered
 	if command_member < 0: return {}
 	return session.find_unit(command_member)
 
@@ -650,7 +661,7 @@ func _draw_roster() -> void:
 			draw_rect(Rect2(at,Vector2(50,48)),Color(0.08,0.1,0.12,0.9))
 			field.draw_unit_pose(self,member,at+Vector2(25,47),"idle",member.facing,session.frame*2)
 		if selected_members.has(member.instance_id):
-			draw_rect(Rect2(at+Vector2.ONE,Vector2(48,46)),Color.GREEN,false,2)
+			draw_rect(Rect2(at+Vector2.ONE,Vector2(48,46)),Color.YELLOW,false,2)
 		for n in 2:
 			var key: String=["hp","mp"][n]
 			var length: float=48.0*member.limits[key]/maxi(1,member.limits[key+"_max"])

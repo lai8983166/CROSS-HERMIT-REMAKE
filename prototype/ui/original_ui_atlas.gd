@@ -103,26 +103,30 @@ static func _bmp(data: PackedByteArray) -> Image:
 	return Image.create_from_data(width, height, false, Image.FORMAT_RGBA8, pixels.to_byte_array())
 
 
-static func load_images(path: String, ids: Array) -> Dictionary:
+static func load_images(path: String, ids: Array, section_offset := 0) -> Dictionary:
 	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null or file.get_length() < 12 or file.get_32() != file.get_length():
+	if file == null or section_offset < 0 or section_offset + 12 > file.get_length():
+		return {}
+	file.seek(section_offset)
+	var length_limit := file.get_32()
+	if length_limit < 12 or section_offset + length_limit != file.get_length():
 		return {}
 	var count := file.get_32()
-	if count <= 0 or 8 + 4 * count > file.get_length():
+	if count <= 0 or 8 + 4 * count > length_limit:
 		return {}
 	var offsets := PackedInt64Array()
 	for i in count:
 		offsets.append(file.get_32())
-	offsets.append(file.get_length())
+	offsets.append(length_limit)
 	_prepare_colors()
 	var result := {}
 	for id: int in ids:
 		if id < 0 or id >= count or offsets[id] < 8 + count * 4:
 			return {}
 		var length := offsets[id + 1] - offsets[id]
-		if length < 12 or offsets[id + 1] > file.get_length():
+		if length < 12 or offsets[id + 1] > length_limit:
 			return {}
-		file.seek(offsets[id])
+		file.seek(section_offset+offsets[id])
 		var data := file.get_buffer(length)
 		var sheet: Image
 		match data.decode_u16(0):

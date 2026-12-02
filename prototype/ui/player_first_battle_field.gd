@@ -28,6 +28,39 @@ static func load_masks(root: String) -> bool:
 	return range_masks.size() == 33
 
 
+# The constructor copies 615EAC[role*2] to work+502. 46FD70 indexes
+# the signed x/y offset and half extents at 615E5C with that byte.
+static var hit_shapes := "00e6121a00ea182000de282400f8121200c2164800f2181800e80c2800f0121600e0162400e01e2400dd102400bc4440d0d4323724d42b2a0cc22a2ce4b8505820ce3e3e00c24830fcef201e0ce21626".hex_decode()
+static var hit_indices := ("02030303030303010101010303030307070707000000000000000000000000000000000000000000000000000000000000000008080808" +
+	"03030303020202020202020200000000020202020202000000000000000000000404040404040505050505050404040404040505000000" +
+	"000606060607070707090909090a0a0a0a0a0a0a0a000000000000000000000b0d0c0e0f1011001213000000000000000000000000000000").hex_decode()
+const MARKER_FRAMES := 8
+const MARKER_TICKS := 5
+static var selection_frames: Array[Texture2D] = []
+static var selection_offsets: Array[Vector2] = []
+
+
+static func load_selection_frames(root: String) -> bool:
+	if not selection_frames.is_empty(): return true
+	var path := root.path_join("DXANIM/EFCT.BIN")
+	if FileAccess.get_sha256(path) != "9c0a8896610e8168f324bc0ca91bc7e860024a8e54cf713db8ad33c2f8906106": return false
+	var file := FileAccess.open(path,FileAccess.READ)
+	file.seek(8+5*4)
+	var rectangles := file.get_32()
+	var bitmaps := file.get_32()
+	# 466212 selects block 1, program 0x41; its eight layers share (0,-55).
+	var ids := range(632,632+MARKER_FRAMES)
+	var images := Atlas.load_images(path,ids,bitmaps)
+	if images.size() != ids.size(): return false
+	for id in ids:
+		file.seek(rectangles+8*id)
+		var rect := file.get_buffer(8)
+		selection_offsets.append(Vector2(rect.decode_s16(4)-rect.decode_s16(0)/2,
+				rect.decode_s16(6)-rect.decode_s16(2)/2-55))
+		selection_frames.append(ImageTexture.create_from_image(images[id]))
+	return true
+
+
 static func skin_overrides_for(next) -> Variant:
 	if next.get("scene_id")!=22:return {}
 	var raw:=FileAccess.get_file_as_string("res://assets/school_twenty_two_actions/catalog.json").replace("\r\n","\n")
@@ -49,9 +82,10 @@ const WALKER_SLOT := {"N":"S", "NE":"SE", "E":"E", "SE":"NE",
 
 
 static func pose_slot(unit: Dictionary, facing: String) -> String:
-	if unit.character_id in [387,393,411]:
-		# The object programs use these slots to pick faction artwork.
-		return "NE" if unit.side==0 else "W" if unit.side==5 else "N"
+	if unit.character_id in range(387,407) or unit.character_id in range(411,415):
+		# 46C040/46C290: side zero's 618568 relationship row maps to raw
+		# keypad 3, 6, 9, 2. These are already catalog slots, not walk vectors.
+		return ["NE","E","SE","N","NE","E","SE","N","E","E","E","E","E","E","E","E"][unit.side]
 	return WALKER_SLOT[facing]
 
 
@@ -87,27 +121,22 @@ func _ready() -> void:
 
 
 func hit_rect(unit: Dictionary) -> Rect2:
-	# 46FD70 uses a unit-specific center offset and half extents from 615E5C.
-	var half := Vector2(18,26)
-	var offset_y := -26
-	match int(unit.character_id):
-		387: half=Vector2(22,72); offset_y=-62
-		393: half=Vector2(24,24); offset_y=-14
-		411: half=Vector2(12,40); offset_y=-24
-	var ground: Vector2 = origin+session.position(unit)
-	return Rect2(ground+Vector2(0,offset_y)-half,half*2)
+	var role: int = unit.character_id
+	var index: int = hit_indices[role-300] if role >= 300 and role < 300+hit_indices.size() else 0
+	var row := index*4
+	var center := Vector2(hit_shapes.decode_s8(row),hit_shapes.decode_s8(row+1))
+	var half := Vector2(hit_shapes[row+2],hit_shapes[row+3])
+	return Rect2(origin+session.position(unit)+center-half,half*2)
 
 
 func pick_unit(at: Vector2) -> Dictionary:
 	var picked := {}
-	var front := -INF
 	for unit in session.units:
 		if unit.source_state!=1 or unit.limits.hp<=0:continue
 		if visible_cells[unit.cell.y*session.field_width+unit.cell.x]==0:continue
-		var ground: Vector2=origin+session.position(unit)
-		if ground.y>=front and hit_rect(unit).has_point(at):
+		var body := hit_rect(unit)
+		if body.intersects(Rect2(at,Vector2.ZERO),true) and (picked.is_empty() or _drawn_before(picked,unit)):
 			picked=unit
-			front=ground.y
 	return picked
 
 
@@ -170,7 +199,7 @@ func _draw() -> void:
 	for unit in session.units:
 		if unit.source_state!=1 or unit.limits.hp<=0:continue
 		if visible_cells[unit.cell.y*session.field_width+unit.cell.x]==0:continue
-		if not Rect2(Vector2(-80,-32),size+Vector2(160,200)).has_point(origin+session.position(unit)):continue
+		if not Rect2(Vector2(-80,-32),size+Vector2(160,200)).has_point(origin+session.position(unit)) and not Rect2(Vector2.ZERO,size).intersects(hit_rect(unit),true):continue
 		ordered.append(unit)
 	ordered.sort_custom(_drawn_before)
 	for unit: Dictionary in ordered:
@@ -182,15 +211,18 @@ func _draw() -> void:
 		draw_unit_pose(self,unit,ground,action,unit.facing,(session.frame-unit.visual_started_frame)*2)
 		var feet := ground.floor()
 		draw_vitals(self,feet,unit.limits)
-		if unit.character_id in [387,393] and unit.side!=7:
+		if unit.character_id in range(387,407) and unit.side!=7:
 			var cap: int = session.Progression.capture_hold_limit(unit.side)
-			var gauge := feet+Vector2(-32,-88 if unit.character_id==387 else -50)
+			var gauge := feet+Vector2(-32,-50 if unit.character_id in range(393,399) or unit.character_id in [405,406] else -88)
 			draw_rect(Rect2(gauge,Vector2(64,9)),Color8(32,32,32))
 			var width := 60*clampi(unit.capture_hold,0,cap)/maxi(1,cap)
 			draw_rect(Rect2(gauge+Vector2(2,1),Vector2(width,7)),Color8(128,255,0))
-		if show_selection and unit.instance_id in selection_ids:
-			var tip:=ground-Vector2(0,64)
-			draw_polyline(PackedVector2Array([tip,tip+Vector2(-6,-13),tip+Vector2(6,-13),tip]),Color.WHITE,2.0)
+	# Native draw order 0x352 places every selected marker above the scene.
+	if show_selection and not selection_frames.is_empty():
+		var marker: int = (session.frame*2/MARKER_TICKS)%MARKER_FRAMES
+		for unit: Dictionary in ordered:
+			if unit.instance_id in selection_ids:
+				draw_texture(selection_frames[marker],origin+session.position(unit).floor()+selection_offsets[marker])
 
 
 static func draw_vitals(canvas: CanvasItem, feet: Vector2, limits: Dictionary) -> void:

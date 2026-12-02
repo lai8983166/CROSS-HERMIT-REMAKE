@@ -4,7 +4,7 @@ extends RefCounted
 const Words := preload("res://sim/school_ybc_player.gd")
 const Limits := preload("res://sim/school_combat_limits.gd")
 const RECOVERY_THRESHOLDS := [30,60,120,180,240,300,600,999]
-static var jobs: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/school_job_menu.json")).names
+static var names: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/school_battle_display_names.json"))
 
 
 static func _digits(view, at: Vector2, value: int, width: int, padded := false, tint := Color.WHITE) -> void:
@@ -32,10 +32,33 @@ static func _condition(view, y: int, title: String, remaining: int, tint: Color)
 	_digits(view,Vector2(154,y),remaining/60%60,2,true,tint)
 
 
+static func details(session, member: Dictionary) -> Dictionary:
+	var actor: Dictionary = session.source_actors.get(member.instance_id,session.reserves.get(member.instance_id,{}))
+	var source: PackedByteArray = String(actor.get("record_hex","")).hex_decode()
+	var input: Dictionary = member.get("input",{})
+	var level: int = input.get("level",-1)
+	var area := -1
+	var condition := -1
+	if source.size() == 176:
+		level = source[14]
+		area = source[0x44]
+		condition = source[0x45]
+	else:
+		var job: Dictionary = session.combat_rules.jobs.get(str(member.job),{})
+		var weapon := String(job.get("attack_hex","")).hex_decode()
+		if weapon.size() == 72:
+			area = mini(32,weapon[0x16])
+			condition = weapon[0x1a]
+	return {"name":names.characters[member.character_id],"job":names.jobs[member.job],"level":level,
+			"area":area,"condition":names.conditions[condition] if condition >= 0 else "",
+			"attack":session._packet(member)}
+
+
 static func draw(view, member: Dictionary) -> void:
-	var combat: Dictionary = view.session._packet(member)
+	var status := details(view.session,member)
+	var combat: Dictionary = status.attack
 	var limits: Dictionary = member.limits
-	if member.character_id in range(1,46):
+	if member.character_id in range(1,46) and view.common.has(30+member.character_id):
 		view.draw_texture(view.common[30+member.character_id],Vector2(13,626))
 	view.field.draw_unit_pose(view,member,Vector2(36,736),"idle","S",view.session.frame*2)
 	view.field.draw_vitals(view,Vector2(36,736),limits)
@@ -46,19 +69,17 @@ static func draw(view, member: Dictionary) -> void:
 		if member.has("recovery"):
 			var tier := RECOVERY_THRESHOLDS.find_custom(func(limit):return member.recovery[n] <= limit)
 			view.draw_texture(view.common[11+clampi(tier,0,7)],Vector2(154,648+n*19))
-	view.write_text(Vector2(79,634),Words.source().speakers.get(str(member.character_id),str(member.character_id)),13,HORIZONTAL_ALIGNMENT_CENTER,91)
-	if not member.has("input"): return
-	view.write_text(Vector2(196,634),jobs[member.job],13)
-	_digits(view,Vector2(282,625),member.input.level,2)
-	clock(view,Vector2(343,625),member)
+	view.write_text(Vector2(79,634),status.name,13,HORIZONTAL_ALIGNMENT_CENTER,91)
+	view.write_text(Vector2(196,634),status.job,13)
+	if status.level >= 0: _digits(view,Vector2(282,625),status.level,2)
+	if member.has("input"): clock(view,Vector2(343,625),member)
 	if combat.attack_class == 2:
 		view.write_text(Vector2(209,662),"必中",12)
 	else: _digits(view,Vector2(211,651),combat.accuracy,3)
 	view.write_text(Vector2(270,662),"魔法" if combat.attack_class==2 else "物理",12)
 	_digits(view,Vector2(211,670),combat.power,3)
 	_digits(view,Vector2(262,670),combat.power+combat.power_range,3)
-	# The three first-week basic weapons have no on-hit condition (+45).
-	view.write_text(Vector2(207,699),"無",12)
+	view.write_text(Vector2(207,699),status.condition,12)
 	var now: int = view.session.elapsed
 	var poison_end := 0
 	if "poisoned_statues" in view.session:
@@ -68,7 +89,7 @@ static func draw(view, member: Dictionary) -> void:
 	_condition(view,735,"物防強化" if ward_end>now else "無",maxi(0,ward_end-now),Color8(24,255,0))
 	_digits(view,Vector2(211,716),combat.attack_range,3)
 	# Record +44 and +34 are area radius and attack wind-up for the basic action.
-	_digits(view,Vector2(211,735),0,3)
+	if status.area >= 0: _digits(view,Vector2(211,735),status.area,3)
 	_digits(view,Vector2(268,735),combat.cast_ticks,4)
 	_digits(view,Vector2(341,651),combat.evasion,3)
 	_digits(view,Vector2(341,669),combat.armor,3)
