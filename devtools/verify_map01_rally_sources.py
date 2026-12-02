@@ -34,6 +34,22 @@ def claim(rally, clock, slot):
             "new_goal":[after[9]//32,after[10]//16], "counter":event["counter"], "occupants":peers}
 
 
+def fourth_contact(archive, digest, route):
+    sample = read_run(archive, digest)
+    assert sample["actions"] == route["actions"] and sample["stops"] == route["stops"]
+    frames = {clock: (units, occupancy) for clock, units, occupancy in sample["contacts"]}
+    assert set(range(2468,2481)) <= frames.keys() and set(range(2518,2534)) <= frames.keys()
+    stop = [976,408]
+    assert frames[2472][0][2][12:16] == [32,23,33,23]
+    assert frames[2473][1] == [0,1] and frames[2474][1] == [1,1]
+    assert frames[2474][0][0][12:16] == [31,24,31,23]
+    assert all(frames[c][0][2][4:6] == stop for c in (2472,2473,2474,2475,2526))
+    assert frames[2475][0][0][4:6] == [1008,424] and frames[2527][0][2][4:6] == [1040,408]
+    return {"sample_clocks":[2472,2473,2474,2475,2526,2527],
+            "cell_occupancy":[frames[c][1] for c in (2472,2473,2474,2475,2526,2527)],
+            "replacement_clocks":{"3":2475,"9":2527}, "queried_cells":[[31,24],[30,25]]}
+
+
 def summarize(root):
     qual = (root/"qualification.json").read_bytes()
     verify(json.loads(qual))
@@ -56,8 +72,9 @@ def summarize(root):
     assert all(len(rows)==16 and all(len(bytes.fromhex(row[2]))==0x58 for row in rows) for _,rows in idle["ai_start"])
     assert all(row[2]==[[32,15],[33,14],[31,14]] for row in idle["stops"])
     assert idle["changes"][0]["clock"] == 1104 and claim(idle,1104,242)["occupants"] == [243]
-    return {"idle":{"first_background_claim":claim(idle,1104,242), "sampled_until":idle["stops"][-1][0],
-                    "active_patrols_at_start":16,"startup_samples":[t for t,_ in idle["ai_start"]]},"save":FIRST,"sources":{p.name:{"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in [*paths,idle_path]},
+    contacts = root/"nativeContact.zip"
+    return {"fourth_order":fourth_contact(contacts,digest,b), "idle":{"first_background_claim":claim(idle,1104,242), "sampled_until":idle["stops"][-1][0],
+                    "active_patrols_at_start":16,"startup_samples":[t for t,_ in idle["ai_start"]]},"save":FIRST,"sources":{p.name:{"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in [*paths,idle_path,contacts]},
             "routes":[{"name":p.stem,"actions":r["actions"],"stops":r["stops"]} for p,r in zip(paths,[a,b])],
             "native_claims":claims, "counter_changes_without_warmup":[[e["clock"],*e["counter"]] for e in b["changes"]],
             "clean_run_sampling_gaps":b["gaps"]}

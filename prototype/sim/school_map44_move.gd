@@ -13,6 +13,7 @@ var regions:=Regions.new()
 var orders:Dictionary={}
 var pending_steps:Array[int]=[]
 var ground_order_version: int
+var check_entered_waypoints := false
 
 func _init(version_override := 0):
 	ground_order_version=version_override
@@ -139,9 +140,13 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 		if order.get("rest",0)>0:
 			order.rest-=1
 			continue
+		# 47DBD0 returns 4 on an intermediate cell. 476680 calls 47DA30
+		# on that same clock. 47DEC0 moves only on the following clock.
+		var waypoint_check := false
 		if order.delay>0:
 			order.delay-=1
-			continue
+			waypoint_check=check_entered_waypoints and order.delay==0 and unit.controllable and order.has("requested_cell")
+			if not waypoint_check:continue
 		var goals:Array=[]
 		if order.has("detour_goal"):
 			goals=[order.detour_goal]
@@ -199,6 +204,7 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 				unit.path=order.path
 				active_orders[id]=order
 				continue
+			if waypoint_check:continue
 			if arrived:
 				unit.path.pop_front()
 				break

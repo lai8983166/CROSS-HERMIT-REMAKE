@@ -29,7 +29,18 @@ def actors(game):
     return result
 
 
-def sample(game, actions):
+def contact(game, table, width):
+    work = game.read(game.ctrl + 0x80aec, 3*WORK)
+    units = []
+    for slot in range(3):
+        i = slot*WORK
+        units.append([*struct.unpack_from("<ii",work,i+0x2ec), *struct.unpack_from("<10h",work,i+0x4cc),
+                      *work[i+0x4e7:i+0x4eb],work[i+0x290],work[i+0x293]])
+    occupancy = [game.read(table+2*(y*width+x)+1,1)[0] for x,y in [(31,24),(30,25)]]
+    return [units,occupancy]
+
+
+def sample(game, actions, contacts=False):
     if actions:
         game.drag_party()
     else:
@@ -39,6 +50,12 @@ def sample(game, actions):
     out = dict(columns=["character","state","route","action","phase","cx","cy","rx","ry","gx","gy",
                         "way_x","way_y","next_x","next_y","foot_x","foot_y"],
                actions=[],changes=[],stops=[],gaps=[],patrol=[],ai_start=[])
+    if contacts:
+        out["contacts"] = []
+        map_base = game.ctrl+0x3d68
+        width, = struct.unpack("<h",game.read(game.word(map_base+0x2659c)+4,2))
+        table = game.word(game.word(map_base+0x265a0))
+        assert width == 64 and table
     previous = {}
     last_tick = -1
     last_count = None
@@ -55,6 +72,10 @@ def sample(game, actions):
                 game.u.mouse_event(16,0,0,0,0)
                 button = False
             tick = game.clock()
+            if contacts and (2450 <= tick <= 2482 or 2515 <= tick <= 2535):
+                row = [tick,*contact(game,table,width)]
+                if tick == game.clock() and (not out["contacts"] or row != out["contacts"][-1]):
+                    out["contacts"].append(row)
             if tick == last_tick:
                 if now-last_motion > .45:
                     info = game.read(0x7d7c28,36)
@@ -117,6 +138,8 @@ def sample(game, actions):
             last_motion = now
             if tick >= 3050:
                 assert len(out["actions"]) == len(actions) and len(out["stops"]) == 4
+                if contacts:
+                    return {k:out[k] for k in ("actions","stops","contacts")}
                 return out
     finally:
         if button:game.u.mouse_event(16,0,0,0,0)
@@ -132,7 +155,7 @@ if __name__=="__main__":
     try:
         actions = ACTIONS[1:] if "--no-warmup" in sys.argv[3:] else ACTIONS
         if "--idle" in sys.argv[3:]:actions=[]
-        observe(stage,run,False,field_probe=lambda game: sample(game, actions), wait_for_active=bool(actions))
+        observe(stage,run,False,field_probe=lambda game: sample(game, actions, "--contacts" in sys.argv[3:]), wait_for_active=bool(actions))
     except Exception:
         (run/"error.txt").write_text(traceback.format_exc(),encoding="utf8")
         raise
