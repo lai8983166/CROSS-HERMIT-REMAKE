@@ -145,6 +145,7 @@ func _mount_field(next: Combat) -> bool:
 		session.personal_skill_released.connect(_on_skill_released)
 	common = sheets
 	notice = card[0]
+	field.clear_ground_feedback()
 	field.session = next
 	field.texture = map
 	field.skin_overrides = overrides
@@ -369,6 +370,7 @@ func _sync() -> void:
 		if objective_menu: objective_menu.visible = (stage == "active")
 		if stage != "active": selecting = false
 		_sync_range()
+		field.advance_ground_feedback()
 		field.reveal()
 		field.queue_redraw()
 		queue_redraw()
@@ -549,10 +551,15 @@ func _click_commands(at: Vector2) -> void:
 
 
 func _issue_order() -> void:
-	if selected_members.is_empty(): return
+	# 43B7B0 clears the entire battlefield request on the edge-scroll pixels.
+	if pointer.x<1 or pointer.x>=1023: return
 	var at := pointer-BATTLEFIELD.position
 	var cell := Vector2i(((at+camera)/Vector2(32,16)).floor())
 	var target := field.pick_unit(at)
+	# 472960 consumes the ground cursor request after the unit-order pass.
+	if target.is_empty() and not session.paused and session.inside(cell):
+		field.start_ground_feedback(cell)
+	if selected_members.is_empty(): return
 	if selected_members.size()==1 and skill_modes.get(command_member,false):
 		var member := session.find_unit(command_member)
 		var skill := _selected_skill(member)
@@ -603,6 +610,7 @@ func _leave() -> void:
 	cancel_pointer_gesture()
 	audio.stop_all()
 	if dialogue: dialogue.hide()
+	field.clear_ground_feedback()
 	field.session = null
 	field.texture = null
 	field.miniature = null

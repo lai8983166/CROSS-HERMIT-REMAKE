@@ -166,7 +166,39 @@ class Game:
         raise TimeoutError("Units did not settle")
 
 
-def observe(stage, run, early_redirect):
+def sample_goal_clock(game):
+    """Follow the one marker work area from mouse-down until its original completion."""
+    pt = game.screen((1008, 360))
+    game.move(pt)
+    time.sleep(.06)
+    assert game.foreground()
+    rows = []
+    started = time.monotonic()
+    down = True
+    game.u.mouse_event(8,0,0,0,0)
+    try:
+        while time.monotonic() - started < 4:
+            if down and time.monotonic() - started >= .08:
+                game.u.mouse_event(16,0,0,0,0)
+                down = False
+            clock = game.clock()
+            center = struct.unpack("<hh",game.read(game.ctrl+0x10f9c0,4))
+            complete, age = struct.unpack("<B5xh",game.read(game.ctrl+0x109d84,8))
+            remaining, = struct.unpack("<h",game.read(game.ctrl+0x109dc8+0xe,2))
+            if clock == game.clock():
+                row = [clock,*center,age,remaining,complete]
+                if not rows or row != rows[-1]:
+                    rows.append(row)
+                if center == (-1,-1) and complete and any(r[1:3] == [1008,360] for r in rows):
+                    return rows
+            time.sleep(.001)
+    finally:
+        if down:
+            game.u.mouse_event(16,0,0,0,0)
+    raise TimeoutError(f"Marker did not complete: {rows[-3:]}")
+
+
+def observe(stage, run, early_redirect, goal_clock=False):
     sys.path[:0] = [str(stage),str(ROOT/"project")]
     from devtools.native_input_isolation import require_qualified_guest
     from capture_player_april import installation
@@ -200,8 +232,19 @@ def observe(stage, run, early_redirect):
         mark = game.clock()
         wait_for(lambda:game.clock() >= mark+55, 6)
         snap("idle-end")
+        if goal_clock:
+            report["unselected_goal_clock"] = sample_goal_clock(game)
+            snap("unselected-goal-ended")
+            before = report["observations"]["idle-end"]["students"]
+            after = report["observations"]["unselected-goal-ended"]["students"]
+            assert all(not a["selected"] and a["feet"] == b["feet"] for a,b in zip(after,before))
         game.drag_party()
         snap("guard-selected")
+        if goal_clock:
+            report["goal_clock_columns"] = ["clock","center_x","center_y","age","remaining","complete"]
+            report["goal_clock"] = sample_goal_clock(game)
+            report["completed"] = True
+            return
         pos = game.screen((31*32+16,22*16+8))
         rect = (pos[0]-48,pos[1]-48,96,96)
         game.move(pos)
@@ -293,7 +336,7 @@ if __name__ == "__main__":
     run = stage/label
     run.mkdir(exist_ok=False)
     try:
-        observe(stage,run,"--early-redirect" in sys.argv[3:])
+        observe(stage,run,"--early-redirect" in sys.argv[3:], "--goal-clock" in sys.argv[3:])
     except Exception:
         (run/"error.txt").write_text(traceback.format_exc(),encoding="utf8")
         raise

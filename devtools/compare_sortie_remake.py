@@ -207,8 +207,8 @@ class Driver:
         else:
             self.click(point, right=True)
         accepted = self.wait(label, lambda s: s["trace_count"] == before["trace_count"] + len(ids)
-                             and [r[1:] for r in s["trace"][-len(ids):]]
-                             == [[3, id_, *cell] for id_ in ids], 4)
+                             and all(r[1:5] == [3, role, *cell] and r[5:] in ([], [1])
+                                     for role, r in zip(ids, s["trace"][-len(ids):])), 4)
         self.mark(label, accepted)
 
     def settled(self, label, ids):
@@ -310,7 +310,7 @@ def capture(stage, run, report):
     env.update(DOTNET_ROOT=str(stage / "dotnet"), CROSS_HERMIT_DATA=str(game / "DATA"),
                CROSS_HERMIT_SAVEDATA=str(slots), MAP01_PROOF=str(run))
     scripts = ["verify_map01_gestures.gd","compare_sortie_observer.gd","ui/game_entry.gd",
-               "ui/player_first_battle.gd","ui/player_first_battle_field.gd","sim/school_one_battle.gd",
+               "ui/player_first_battle.gd","ui/player_sortie_battle.gd","ui/player_first_battle_field.gd","sim/school_one_battle.gd",
                "sim/school_sortie_session.gd","sim/school_native_campaign.gd","sim/school_map44_move.gd"]
     report["source_lf_sha256"] = {f: hashlib.sha256((project / f).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for f in scripts}
     report["driver_lf_sha256"] = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()

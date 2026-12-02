@@ -36,6 +36,15 @@ static var hit_indices := ("0203030303030301010101030303030707070700000000000000
 	"000606060607070707090909090a0a0a0a0a0a0a0a000000000000000000000b0d0c0e0f1011001213000000000000000000000000000000").hex_decode()
 const MARKER_FRAMES := 8
 const MARKER_TICKS := 5
+const GROUND_FIRST_IMAGE := 1522
+const GROUND_IMAGES := 5
+const GROUND_FRAME_TICKS := 6
+const GROUND_TOTAL_TICKS := 36
+var ground_center := Vector2i(-1,-1)
+var ground_frame := -1
+var ground_started := -1
+static var ground_frames: Array[Texture2D] = []
+static var ground_offsets: Array[Vector2] = []
 static var selection_frames: Array[Texture2D] = []
 static var selection_offsets: Array[Vector2] = []
 
@@ -49,16 +58,48 @@ static func load_selection_frames(root: String) -> bool:
 	var rectangles := file.get_32()
 	var bitmaps := file.get_32()
 	# 466212 selects block 1, program 0x41; its eight layers share (0,-55).
-	var ids := range(632,632+MARKER_FRAMES)
+	var ids := range(632,632+MARKER_FRAMES)+range(GROUND_FIRST_IMAGE,GROUND_FIRST_IMAGE+GROUND_IMAGES)
 	var images := Atlas.load_images(path,ids,bitmaps)
 	if images.size() != ids.size(): return false
 	for id in ids:
 		file.seek(rectangles+8*id)
 		var rect := file.get_buffer(8)
-		selection_offsets.append(Vector2(rect.decode_s16(4)-rect.decode_s16(0)/2,
-				rect.decode_s16(6)-rect.decode_s16(2)/2-55))
-		selection_frames.append(ImageTexture.create_from_image(images[id]))
+		var offset:=Vector2(rect.decode_s16(4)-rect.decode_s16(0)/2,rect.decode_s16(6)-rect.decode_s16(2)/2)
+		var sprite:=ImageTexture.create_from_image(images[id])
+		if id>=GROUND_FIRST_IMAGE:
+			# EFCT 1:58 has five visible descriptors at (-4,-12), then an empty one.
+			ground_offsets.append(offset+Vector2(-4,-12))
+			ground_frames.append(sprite)
+		else:
+			selection_offsets.append(offset+Vector2(0,-55))
+			selection_frames.append(sprite)
 	return true
+
+
+func _ground_clock() -> int:
+	return session.frame*2+int(session._accumulator*float(session.catalog.interaction.logic_hz)>=0.5)
+
+
+func start_ground_feedback(cell: Vector2i) -> void:
+	ground_center=cell*Vector2i(32,16)+Vector2i(16,8)
+	ground_started=_ground_clock()
+	ground_frame=0
+	queue_redraw()
+
+
+func clear_ground_feedback() -> void:
+	ground_center=Vector2i(-1,-1)
+	ground_started=-1
+	ground_frame=-1
+
+
+func advance_ground_feedback() -> void:
+	if ground_started<0:return
+	var age:=_ground_clock()-ground_started
+	if age>=GROUND_TOTAL_TICKS:
+		clear_ground_feedback()
+	else:
+		ground_frame=age/GROUND_FRAME_TICKS if age<GROUND_IMAGES*GROUND_FRAME_TICKS else -1
 
 
 static func skin_overrides_for(next) -> Variant:
@@ -217,6 +258,9 @@ func _draw() -> void:
 			draw_rect(Rect2(gauge,Vector2(64,9)),Color8(32,32,32))
 			var width := 60*clampi(unit.capture_hold,0,cap)/maxi(1,cap)
 			draw_rect(Rect2(gauge+Vector2(2,1),Vector2(width,7)),Color8(128,255,0))
+	# 46B6DF submits the ground effect at 0x320, below selected-unit markers.
+	if ground_frame>=0:
+		draw_texture(ground_frames[ground_frame],origin+Vector2(ground_center)+ground_offsets[ground_frame])
 	# Native draw order 0x352 places every selected marker above the scene.
 	if show_selection and not selection_frames.is_empty():
 		var marker: int = (session.frame*2/MARKER_TICKS)%MARKER_FRAMES
