@@ -154,6 +154,8 @@ func _ready() -> void:
 	heading.add_child(calendar)
 	var toolbar := HBoxContainer.new()
 	column.add_child(toolbar)
+	var narrative_bar := HBoxContainer.new()
+	column.add_child(narrative_bar)
 	for item in [["groups","编班"],["courses","授课安排"],["results","成长结果"]]:
 		var key: String = item[0]
 		var button := _button(item[1],func(): page = key; _message = ""; refresh())
@@ -170,7 +172,7 @@ func _ready() -> void:
 	story_button.name = "open_chapter_library"
 	var year_button := _button("学年试玩",func():_open_year(true))
 	year_button.name="school_year_trial"
-	toolbar.add_child(year_button)
+	narrative_bar.add_child(year_button)
 	var native_file := FileDialog.new()
 	native_file.title="读取原版学校档或重制续档"
 	native_file.file_mode=FileDialog.FILE_MODE_OPEN_FILE
@@ -198,11 +200,8 @@ func _ready() -> void:
 	add_child(native_return_dialog)
 	add_child(native_file)
 	native_file.file_selected.connect(_open_native_sortie)
-	toolbar.add_child(_button("战斗教学",func():
+	narrative_bar.add_child(_button("战斗教学",func():
 		if practice_trial.open_tutorial():panel.hide()))
-	# Keep the existing school toolbar within its original width.
-	var narrative_bar := HBoxContainer.new()
-	column.add_child(narrative_bar)
 	narrative_bar.add_child(story_button)
 	var cycle_dialog := preload("res://ui/school_cycle_dialog.gd").new()
 	cycle_dialog.name = "CycleDialog"
@@ -222,8 +221,8 @@ func _ready() -> void:
 		var names:={1000:_name(4),1001:_name(8)}
 		for role in [3,4,6,8,9,10,11,12]:names[role]=_name(role)
 		if practice_trial.open_network_practice(names,map_id):panel.hide())
-	toolbar.add_child(practice)
-	toolbar.add_child(_button("原档出击",func():native_file.popup_centered_ratio(0.75)))
+	narrative_bar.add_child(practice)
+	narrative_bar.add_child(_button("原档出击",func():native_file.popup_centered_ratio(0.75)))
 	save_button = _button("保存",_manual_save)
 	load_button = _button("读取",_load)
 	restart_button = _button("重开",func(): restart_dialog.popup_centered(Vector2i(440,180)))
@@ -238,7 +237,7 @@ func _ready() -> void:
 	toolbar.add_child(workroom_button)
 	var mods_button := _button("模组",_open_mods)
 	mods_button.tooltip_text = "查看模组目录、加载顺序和数据重载结果"
-	toolbar.add_child(mods_button)
+	narrative_bar.add_child(mods_button)
 	if player_resume:
 		narrative_bar.hide()
 		for item in toolbar.get_children():
@@ -254,6 +253,7 @@ func _ready() -> void:
 	add_child(restart_dialog)
 	_status = _label("",14,Color("becfc3"))
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	toolbar.add_child(_status)
 	var steps := HBoxContainer.new()
@@ -1011,8 +1011,8 @@ func _refresh_adventure() -> void:
 	var space := Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_adventure.add_child(space)
-	adventure_start_button = _button("开始战斗 · 暂未开放",func(): pass)
-	adventure_start_button.disabled = true
+	adventure_start_button = _button("开始战斗",_start_fifth_battle)
+	adventure_start_button.disabled = not ready or adventure_combat_button.disabled
 	adventure_start_button.custom_minimum_size.y = 46
 	_adventure.add_child(adventure_start_button)
 
@@ -1032,6 +1032,25 @@ func _open_field_trial() -> void:
 	if not field_trial.open_trial(model.adventure_preparation(),model.adventure_combat_limits(),names):
 		_message = "队伍操作试验暂时无法开启，请保留当前编班。"
 		refresh()
+
+
+func _start_fifth_battle() -> void:
+	if page != "adventure" or model.stage() != "fifth_planning" or is_instance_valid(sortie_trial):
+		return
+	var battle = preload("res://ui/player_fifth_battle.gd").new()
+	add_child(battle)
+	battle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if not battle.open_preparation(model.adventure_preparation(),model.adventure_combat_limits(),$ChapterLibrary.audio.data_root):
+		battle.queue_free()
+		_message = "队伍或地图未能载入，请核对当前编班。"
+		refresh()
+		return
+	last_battle_handoff.clear()
+	battle.result_handoff.connect(func(receipt):
+		_accept_battle_handoff(receipt)
+		battle._leave())
+	_attach_battle(battle)
+	panel.hide()
 
 
 func _open_combat_trial() -> void:
@@ -1136,6 +1155,12 @@ func _mount_sortie(handoff: Dictionary) -> bool:
 	if not battle.open(handoff,$ChapterLibrary.audio.data_root):
 		battle.queue_free()
 		return false
+	battle.result_confirmed.connect(_finish_sortie)
+	_attach_battle(battle)
+	return true
+
+
+func _attach_battle(battle: Control) -> void:
 	sortie_trial = battle
 	audio_overlays.append(battle)
 	battle.visibility_changed.connect(_sync_school_audio)
@@ -1143,15 +1168,12 @@ func _mount_sortie(handoff: Dictionary) -> bool:
 		audio_overlays.erase(battle)
 		sortie_trial = null
 		battle.queue_free()
-		if imported_sortie_open:
-			imported_sortie_open = false
-			panel.show()
+		imported_sortie_open = false
+		panel.show()
 		refresh()
 		_sync_school_audio())
 	battle.title_requested.connect(battle._leave)
-	battle.result_confirmed.connect(_finish_sortie)
 	_sync_school_audio()
-	return true
 
 
 func _finish_sortie(session: RefCounted) -> void:

@@ -112,7 +112,8 @@ func pick_unit(at: Vector2) -> Dictionary:
 
 
 func _range_mask(radius: int) -> PackedByteArray:
-	return session.weapon_masks[radius] if radius < session.weapon_masks.size() else range_masks[radius]
+	if "weapon_masks" in session and radius < session.weapon_masks.size(): return session.weapon_masks[radius]
+	return range_masks[radius]
 
 
 func reveal() -> void:

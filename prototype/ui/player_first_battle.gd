@@ -23,7 +23,7 @@ func open(handoff: Dictionary, root: String) -> bool:
 	return handoff.get("prepared",{}).get("adventure_id") == 1 and super.open(handoff,root)
 
 
-func _load_mission(next: Sortie) -> bool:
+func _load_mission(next: Combat) -> bool:
 	var script_path := data_root.path_join("TACTICS/SCRIPT/BIG5/T0001.BIN")
 	if FileAccess.get_sha256(script_path) != next.catalog.script_sha256: return false
 	dialogue.program = FileAccess.get_file_as_bytes(script_path)
@@ -59,7 +59,7 @@ func _open_page() -> void:
 
 
 func _event_page() -> void:
-	var sub:=session.one_mission.pending
+	var sub: int=session.one_mission.pending
 	if event_page==0:
 		if sub==25:_set_camera(Vector2(496,207))
 		elif sub==26:

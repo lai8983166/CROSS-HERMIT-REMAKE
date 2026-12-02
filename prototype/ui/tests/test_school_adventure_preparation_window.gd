@@ -10,7 +10,7 @@ func _preparation_bounds(panel) -> void:
 		_check(screen.encloses(control.get_global_rect()),"departure control fits viewport")
 	for button in panel.adventure_member_buttons.values():
 		_check(panel._adventure.get_global_rect().encloses(button.get_global_rect()),"current squad card fits panel")
-	_check(panel.adventure_start_button.disabled,"actual mandatory battle stays unavailable")
+	_check(panel.adventure_start_button.disabled == panel.adventure_combat_button.disabled,"battle availability follows the prepared squad")
 
 
 func _run() -> void:
@@ -57,7 +57,10 @@ func _run() -> void:
 	_check(panel.detail_id == 4 and panel.model.state() == state,"squad portrait inspects current grown student")
 	await _capture("departure_member_detail")
 	await _click(panel.adventure_start_button)
-	_check(panel.page == "adventure" and panel.model.state() == state,"disabled start grants no battle or reward")
+	_check(is_instance_valid(panel.sortie_trial) and panel.sortie_trial.visible and panel.model.state() == state,"prepared team enters MAP05 with school state intact")
+	if is_instance_valid(panel.sortie_trial):
+		panel.sortie_trial._leave()
+	await process_frame
 	await _click(panel.next_button)
 	_check(panel.page == "groups","return button opens editable fifth school")
 	await _click(panel.student_buttons[0][2]);await _click(panel.wait_target)

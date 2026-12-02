@@ -60,7 +60,9 @@ static func draw(view, member: Dictionary) -> void:
 	# The three first-week basic weapons have no on-hit condition (+45).
 	view.write_text(Vector2(207,699),"無",12)
 	var now: int = view.session.elapsed
-	var poison_end := int(view.session.poisoned_statues.get(member.instance_id,{}).get("expiry",0))
+	var poison_end := 0
+	if "poisoned_statues" in view.session:
+		poison_end = int(view.session.poisoned_statues.get(member.instance_id,{}).get("expiry",0))
 	var ward_end := int(member.get("barrier_until",0))
 	_condition(view,716,"毒" if poison_end>now else "無",maxi(0,poison_end-now),Color8(246,111,111))
 	_condition(view,735,"物防強化" if ward_end>now else "無",maxi(0,ward_end-now),Color8(24,255,0))

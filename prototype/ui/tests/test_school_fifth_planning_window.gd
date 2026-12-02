@@ -9,6 +9,8 @@ func _new_panel():
 	current_scene = panel
 	for index in range(5):
 		await process_frame
+	if panel.cinema.visible:
+		await _dialog_click(panel.cinema.get_ok_button())
 	return panel
 
 

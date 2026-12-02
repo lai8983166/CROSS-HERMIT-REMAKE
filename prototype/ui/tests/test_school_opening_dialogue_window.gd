@@ -31,7 +31,7 @@ func _dialogue_bounds(viewer) -> void:
 
 func _unchanged(panel, state: Dictionary, disk: String) -> void:
 	_check(panel.model.state() == state and FileAccess.get_sha256(TEST_PATH) == disk,"dialogue navigation preserves state and save")
-	_check(panel.adventure_start_button.disabled and panel.model.fifth_session.read_snapshot()["adventure_gate"] == 1,"dialogue preview never clears mandatory battle gate")
+	_check(panel.adventure_start_button.disabled == panel.adventure_combat_button.disabled and panel.model.fifth_session.read_snapshot()["adventure_gate"] == 1,"dialogue preview never clears mandatory battle gate")
 
 
 func _run() -> void:

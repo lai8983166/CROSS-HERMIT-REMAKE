@@ -3,6 +3,7 @@ extends "res://ui/player_adv_canvas.gd"
 signal result_confirmed(session: RefCounted)
 signal closed
 signal title_requested
+const Combat := preload("res://sim/school_combat_session.gd")
 const Sortie := preload("res://sim/school_sortie_session.gd")
 const Field := preload("res://ui/player_first_battle_field.gd")
 const Objectives := preload("res://ui/sortie_map_objectives.gd")
@@ -30,7 +31,7 @@ var held_buttons := 0
 var edge_ticks := 0.0
 var selected_slots := {}
 var skill_modes := {}
-var session := Sortie.new()
+var session: Combat = Sortie.new()
 var stage := ""
 var loot_preview: Callable
 var result_loot: Array=[]
@@ -109,11 +110,11 @@ func open(handoff: Dictionary, root: String) -> bool:
 	return true
 
 
-func _load_mission(_next: Sortie) -> bool:
+func _load_mission(_next: Combat) -> bool:
 	return true
 
 
-func _mount_field(next: Sortie) -> bool:
+func _mount_field(next: Combat) -> bool:
 	var path: String = next.catalog.atlas
 	if FileAccess.get_sha256(path) != next.catalog.atlas_sha256: return false
 	var map := Atlas.load_tile(path)
@@ -342,13 +343,8 @@ func _sync() -> void:
 				_event_page()
 		"consuming":stage="consuming";dialogue.hide()
 		"summary":
-			if session._ending_outcome=="player_exit":
-				_retreated()
-				return
-			if stage not in ["ending","verdict","results","closed"]:
-				ending_pages=session.ending_snapshot().text
-				ending_index=0
-				_ending_page()
+			_show_summary()
+			if stage == "closed": return
 	if is_inside_tree():
 		if objective_menu: objective_menu.visible = (stage == "active")
 		if stage != "active": selecting = false
@@ -356,6 +352,15 @@ func _sync() -> void:
 		field.reveal()
 		field.queue_redraw()
 		queue_redraw()
+
+
+func _show_summary() -> void:
+	if session._ending_outcome == "player_exit":
+		_retreated()
+	elif stage not in ["ending","verdict","results","closed"]:
+		ending_pages = session.ending_snapshot().text
+		ending_index = 0
+		_ending_page()
 
 
 func _ending_page() -> void:
@@ -478,21 +483,14 @@ func _gui_input(event: InputEvent) -> void:
 					drag_start = pointer
 					drag_end = pointer
 					selecting = true
-				elif selected_members.size()==1 and ATTACK_MODE.has_point(pointer):
-					skill_modes[command_member]=not skill_modes.get(command_member,false)
-					_sync_range()
-				elif selected_members.size()==1 and _slot_at(pointer)>=0:
-					selected_slots[command_member]=_slot_at(pointer)
-					_sync_range()
-				elif _strategy_at(pointer)>=0:
-					for id in selected_members: session.command_student_ai(id,_strategy_at(pointer))
+				else: _click_commands(pointer)
 			"retreat":
 				if Rect2(517,376,102,28).has_point(pointer):
 					session.request_return()
 					_sync()
 				elif Rect2(404,376,103,28).has_point(pointer): _cancel_retreat()
 			"results":
-				if DESCEND.has_point(pointer) and session.can_descend(): _descend()
+				if DESCEND.has_point(pointer) and session is Sortie and session.can_descend(): _descend()
 				elif CONTINUE.has_point(pointer):_confirm()
 			"verdict":
 				if BATTLEFIELD.has_point(pointer):_confirm()
@@ -500,6 +498,17 @@ func _gui_input(event: InputEvent) -> void:
 	else:return
 	accept_event()
 	queue_redraw()
+
+
+func _click_commands(at: Vector2) -> void:
+	if selected_members.size()==1 and ATTACK_MODE.has_point(at):
+		skill_modes[command_member]=not skill_modes.get(command_member,false)
+		_sync_range()
+	elif selected_members.size()==1 and _slot_at(at)>=0:
+		selected_slots[command_member]=_slot_at(at)
+		_sync_range()
+	elif _strategy_at(at)>=0:
+		for id in selected_members: session.command_student_ai(id,_strategy_at(at))
 
 
 func _issue_order() -> void:
@@ -603,7 +612,7 @@ func _draw() -> void:
 		for member in session.controlled_units():
 			draw_rect(Rect2(mini_point(member.cell)-Vector2.ONE,Vector2(3,3)),Color.GREEN)
 		draw_rect(Rect2(MINI.position+camera/map_dims*MINI.size,BATTLEFIELD.size/map_dims*MINI.size),Color.WHITE,false,1)
-		var clock:=session.elapsed/60
+		var clock: int=session.elapsed/60
 		write_text(Vector2(327,20),"--:--:-- / --:--:--",15)
 		write_text(Vector2(558,20),"%02d:%02d:%02d" % [clock/3600,clock/60%60,clock%60],15)
 		_draw_roster()

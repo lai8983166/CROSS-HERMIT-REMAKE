@@ -1,9 +1,10 @@
 extends RefCounted
 ## The player and school preview use the same scenario object and region identifiers.
+const Combat := preload("res://sim/school_combat_session.gd")
 const Sortie := preload("res://sim/school_sortie_session.gd")
 
 
-static func populate(session: Sortie, menu, names: Dictionary) -> void:
+static func populate(session: Combat, menu, names: Dictionary) -> void:
 	for unit in session.units:
 		var id: int=session.unit_key(unit)
 		if session.scene_id==31 and id in Sortie.ThirtyOne.ESCORTS:
@@ -12,6 +13,10 @@ static func populate(session: Sortie, menu, names: Dictionary) -> void:
 			menu.add_item(names[id],id)
 		if unit["controllable"]:continue
 		names[id]="%s #%d" % ["塔/泉" if unit["character_id"] in range(387,405) else "宝箱" if unit["character_id"] in [405,406] else "障碍" if unit["character_id"] in range(411,415) else "敌人",1250-id]
+		if session.scene_id==5 and id in [1247,1248,1239]:
+			names[id] = {1247:"泉",1248:"石碑",1239:"首領"}[id]
+			menu.add_item(names[id],id)
+			continue
 		if session.scene_id==35:names[id]="训练石像 #%d" % [1250-id]
 		if session.scene_id==7 and id in [1248,1247]:names[id]="薛莉尔" if id==1248 else "艾尔雪"
 		if session.scene_id in [21,22,24] and unit.character_id in [388,394]:
@@ -37,7 +42,7 @@ static func populate(session: Sortie, menu, names: Dictionary) -> void:
 	if session.scene_id==17:menu.add_item("撤离区域",0)
 
 
-static func position(session: Sortie, id: int) -> Vector2:
+static func position(session: Combat, id: int) -> Vector2:
 	if not session.ready or id < 0: return Vector2.INF
 	var cells: Array
 	if id == 0:

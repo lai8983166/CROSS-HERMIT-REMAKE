@@ -7,6 +7,41 @@ func _combat_bounds(trial) -> void:
 	_check(root.get_visible_rect().encloses(trial.enemy_button.get_global_rect()),"enemy focus control fits logical viewport")
 
 
+func _check_sprites(trial) -> void:
+	var expected := {}
+	for skin in trial.session.catalog.skins.values():
+		for record in skin.frames.values():
+			expected[record.file] = Vector2(record.w,record.h)
+	var loaded := {}
+	for path in trial.canvas.sprites:
+		loaded[path] = trial.canvas.sprites[path].get_size()
+	_check(not expected.is_empty() and loaded == expected,"all distinct MAP05 source frames load with catalog dimensions")
+
+
+func _read_combat_opening(trial) -> void:
+	trial.opening_stage.set_process(false)
+	var pages: int = trial.session.opening_snapshot().page_count
+	_check(trial.opening_panel.visible and pages == 10 and not trial.canvas.controls_enabled,
+			"MAP05 presents its ten opening pages before orders")
+	for index in pages:
+		var page: Dictionary = trial.session.opening_snapshot()
+		_check(page.page_index == index and trial.opening_stage.current_text.text == page.page.text,
+				"displayed opening page follows MAP05 dialogue")
+		if not trial.opening_stage.display_ready(): await _click(trial.opening_next_button)
+		if page.awaiting_confirmation: await _click(trial.opening_next_button)
+		else: trial._process(0.0)
+	_check(trial.session.ending_snapshot().phase == "active" and trial.canvas.controls_enabled
+			and trial.session.frame == 0,"opening hands control to the field before any combat tick")
+
+
+func _return_from_trial(trial) -> void:
+	_check(trial.session.ending_snapshot().phase == "consuming","request enters the result consumer")
+	for index in range(4): trial._process(1.0/30.0)
+	_check(trial.result_panel.visible and trial.session.ending_snapshot().outcome == "player_exit",
+			"explicit retreat waits for the return button on its summary")
+	await _click(trial.return_button)
+
+
 func _run() -> void:
 	_cleanup(); root.size = Vector2i(1024,768); root.gui_embed_subwindows = true
 	if root.has_meta("school_playground_save_path"): root.remove_meta("school_playground_save_path")
@@ -18,12 +53,14 @@ func _run() -> void:
 	await _click(panel.story_reader.skip_button); await _dialog_click(panel.story_reader.skip_dialog.get_ok_button())
 	await _click(panel.next_button)
 	var state: Dictionary = panel.model.state(); var disk := FileAccess.get_sha256(TEST_PATH)
-	_check(not panel.adventure_combat_button.disabled and panel.adventure_start_button.disabled,"labelled combat trial is separate from formal departure gate")
+	_check(not panel.adventure_combat_button.disabled and not panel.adventure_start_button.disabled,"a prepared team may enter practice or start the battle")
 	await _preparation_bounds(panel); await _capture("combat_entry")
 	await _click(panel.adventure_combat_button)
 	var trial = panel.combat_trial; trial.set_process(false)
 	_check(trial.visible and trial.session.units.size() == 14 and trial.session.enemies().size() == 7,"current school enters source-initial actors without deferred waves")
-	_check(trial.canvas.sprites.size() == 118 and trial.member_buttons.keys() == [3,4,9],"original source sprites and current student controls loaded")
+	_check_sprites(trial)
+	_check(trial.member_buttons.keys() == [3,4,9],"current student controls loaded")
+	await _read_combat_opening(trial)
 	await _combat_bounds(trial); _unchanged(panel,state,disk)
 	await _capture("current_squad")
 	await _click(trial.fit_button); await _capture("source_initial_scene")
@@ -73,13 +110,16 @@ func _run() -> void:
 		await _capture("combat_%d" % window.x); _unchanged(panel,state,disk)
 	root.size = Vector2i(1024,768)
 	await _key(KEY_ESCAPE)
+	await _return_from_trial(trial)
 	_check(not trial.visible and trial.session.units.is_empty(),"Escape discards temporary health and returns school")
 	_unchanged(panel,state,disk); await _capture("combat_returned")
 	await _click(panel.adventure_combat_button)
 	_check(trial.session.enemies().size() == 7 and trial.session.find_unit(3)["limits"]["hp"] == 117,"reopen restores source actors and current saved school health")
+	await _read_combat_opening(trial)
 	trial.set_process(true); await create_timer(0.15).timeout; trial.set_process(false)
 	_check(trial.session.frame > 0,"real viewport processing advances isolated combat")
 	await _click(trial.close_button)
+	await _return_from_trial(trial)
 	await _click(panel.next_button); await _click(panel.student_buttons[0][2]); await _click(panel.wait_target)
 	await _click(panel.next_button)
 	state = panel.model.state(); disk = FileAccess.get_sha256(TEST_PATH)
@@ -89,6 +129,7 @@ func _run() -> void:
 	var before: Array = trial.session.read_units()
 	_check(not trial.open_trial({},panel.adventure_limits,{}) and trial.session.read_units() == before,"invalid reopen preserves current owned combat")
 	await _click(trial.close_button)
+	await _return_from_trial(trial)
 	await _click(panel.adventure_trial_button)
 	_check(panel.field_trial.visible and panel.field_trial.session.units.size() == 2,"previous movement trial remains a separate current-squad mode")
 	await _click(panel.field_trial.close_button)
