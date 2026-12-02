@@ -1,5 +1,7 @@
 # 从战场框选到单位接令
 
+完整实玩结果、Godot 复验路线与覆盖范围见[连续两场记录](shared_sortie_campaign_playthrough.md)。下文的基线表记录接手时的实现，后续各节逐项记录修正。
+
 本次对固定原程序分析镜像运行了 REA 6.4.0 和 Ghidra 12.1.3。以既有世界更新和移动证明中的入口作提示，再查调用者、交叉引用、汇编和原字节。分析镜像 SHA-256 为 `588b4288e4c737dc489d2b9bc0652cca85e3d668b1784942ef4b4bda916f1005`。繁中客体基线使用的游戏启动文件与该分析镜像各有自己的身份。[REA 官方仓库](https://github.com/morluto/rea) · [DX-Ball 的函数、调用者和数据核对案例](https://rea.tools/showcase/dx-ball/) · [本项目此前的 REA 会话](terminal_rea_wait_route.md)
 
 ## 查询记录
