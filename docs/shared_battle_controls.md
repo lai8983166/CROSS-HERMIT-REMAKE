@@ -33,3 +33,18 @@
 ```
 
 如需重新查询，在仓库根目录运行 `.venv-audit/Scripts/python.exe -B -m devtools.rea_sortie_controls .venv-audit/native-worker/rea-sortie-fresh`，使用新的输出目录，再把生成的 queries.jsonl.gz 路径传给上述复核命令。
+
+## 同档守点、支援与改令
+
+在同一专用客体分别从标题读入固定的首周档。原版空闲 55 个战术时钟、重制 120 个时钟，三名学生均留在出生格。随后左拖框选三人，守 (31,22)，仅抽 3 号去 (29,24)，脚点跨格后改令回到 (33,22)，再框选三人往 (32,19) 集合。两版第一次集合分别停 (33,22)、(31,22)、(31,24)；支援与改令期间 4、9 号均未移动。重新集合后两版按 3、4、9 号顺序同停 (32,21)、(32,19)、(33,20)。之后两版实际通过头像、小地图和右键分别派三人执行左塔、右塔、泉边的三个标准守备命令。本次对照观察到开始执行，清关另行验收。
+
+**首个可见差异出现在下令后、人物抵达前。** 框选三人，指针停在 (31,22) 中心，截取按下前后的同心 96×96 区域。原版五个样本依次有 241、291、291、328、226 个像素改变，且目标标记字段写入世界位置 (1008,360)。重制十个样本的改变像素均为零，三人随后确实走动。最短复现只需一次框选和一次地面右键。
+
+另一次原版试验在 3 号刚迈步、脚点 (1071,358) 仍在出发格内时点回 (33,22)。地面标记出现，3 号继续走到 (29,24)；等脚点跨格再点回即可改令。与 48D720 比较当前脚点所在格的分支吻合。此提前一拍的变体只在原版运行。远程守塔期间原版可先把中间途经点写到工作目标，验收看地面标记和该学生的实际移动，不能用点击后一段时间的工作目标代替点击时的最终目的地。
+
+本次使用 `.venv-audit/native-worker/shared-sortie-20261202` 下的 original4.zip、remake2.zip、original1.zip 与当次 qualification.json。前两份是同档对照，第三份保留提前改令的独立现场。对照前后原安装 56 个存档及 OPTION.BIN 的摘要一致。运行两名采集器时沿用[首战采集布局](first_battle_field_controls.md)，在原版运行目录放入 compare_sortie_native.py，在重制运行目录放入 compare_sortie_remake.py，在工程根放入 compare_sortie_observer.gd 与 verify_map01_gestures.gd。两名采集器均接收 STAGE 和新运行名，原版另可传 `--early-redirect`。复核命令如下。[输入、时钟、最终落点、图像差和文件身份](../analysis/sortie-guard-comparison.json)
+
+```sh
+d=.venv-audit/native-worker/shared-sortie-20261202
+.venv-audit/Scripts/python.exe -B -m devtools.verify_sortie_comparison "$d/original4.zip" "$d/remake2.zip" "$d/original1.zip"
+```
