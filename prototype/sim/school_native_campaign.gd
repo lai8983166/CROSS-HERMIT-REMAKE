@@ -8,7 +8,7 @@ var origin_path := ""
 var state := {}
 var rounds: Array = []
 var save_path := ""
-const CURRENT_VERSION := 95
+const CURRENT_VERSION := 96
 var save_version := CURRENT_VERSION
 var weapon_subtypes := {}
 
@@ -47,6 +47,7 @@ func departure() -> Dictionary:
 		if save_version>=93:handoff["map01_route_patrol"]=true
 		if save_version>=94:handoff["map01_waypoint_checks"]=true
 		if save_version>=95:handoff["map01_blocked_orders"]=true
+		if save_version>=96:handoff["map01_coarse_replacement"]=true
 	if save_version>=2 and handoff.get("date")==[13,2]:handoff["native_movement_version"]=37 if save_version==38 else mini(save_version,86)
 	if save_version>=38 and handoff.get("date")==[13,2]:handoff["record_result_times"]=true
 	if save_version>=33 and handoff.get("date")==[13,2]:

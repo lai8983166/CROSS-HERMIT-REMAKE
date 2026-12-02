@@ -319,6 +319,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 				player_ground_orders=Map44Move.new(86)
 				if not player_ground_orders.regions.load_map01():return false
 			player_ground_orders.check_entered_waypoints=handoff.get("map01_waypoint_checks",false)
+			player_ground_orders.keep_coarse_replacement=handoff.get("map01_coarse_replacement",false)
 			for student in candidates:student.facing="S"
 	if shared_skills or (one_mission and one_mission.patrols):next_catalog.spells.rows["29"]=RESTORE_ROW
 	var first_ai:bool=one_mission!=null and one_mission.student_ai

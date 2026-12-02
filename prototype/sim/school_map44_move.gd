@@ -14,6 +14,7 @@ var orders:Dictionary={}
 var pending_steps:Array[int]=[]
 var ground_order_version: int
 var check_entered_waypoints := false
+var keep_coarse_replacement := false
 
 func _init(version_override := 0):
 	ground_order_version=version_override
@@ -107,10 +108,13 @@ func _ground_leg(s, unit: Dictionary, legs: Array) -> Dictionary:
 	var result:=plan(s,unit,end,s._blocked(unit.instance_id),[end],end!=goal)
 	if result.is_empty():return {}
 	result.requested_cell=goal
-	result.ground_legs=legs.slice(1)
-	result.ground_goal=goal
-	result.last_segment=0 if result.segment_facings.is_empty() else result.segment_facings.keys().max()
+	_ground_packet(result,goal,legs.slice(1))
 	return result
+
+func _ground_packet(order: Dictionary, goal: Vector2i, remaining: Array) -> void:
+	order.ground_legs=remaining
+	order.ground_goal=goal
+	order.last_segment=0 if order.segment_facings.is_empty() else order.segment_facings.keys().max()
 
 # The native slot loop moves a student before a later summon reads the position.
 # Preview only the clocks up to that search, without consuming the live path.
@@ -152,6 +156,9 @@ func _replacement_ground_order(s, unit: Dictionary, order: Dictionary) -> Dictio
 		replacement.patrol_timing=order.patrol_timing
 		replacement.walked=order.walked
 		replacement.delay+=30
+	if keep_coarse_replacement and not order.get("ground_legs",[]).is_empty():
+		# 470840 changes the working goal, leaving the coarse packet intact.
+		_ground_packet(replacement,free,order.ground_legs)
 	replacement.requested_cell=requested
 	unit.path=replacement.path
 	unit.destination=free
