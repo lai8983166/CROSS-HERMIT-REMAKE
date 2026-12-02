@@ -8,7 +8,7 @@ var origin_path := ""
 var state := {}
 var rounds: Array = []
 var save_path := ""
-const CURRENT_VERSION := 96
+const CURRENT_VERSION := 97
 var save_version := CURRENT_VERSION
 var weapon_subtypes := {}
 
@@ -39,6 +39,8 @@ func departure() -> Dictionary:
 		handoff["native_ground_orders"]=true
 		if save_version>=91:handoff["native_student_strategy"]=true
 		if save_version>=92:handoff["native_equipped_skills"]=true
+	if save_version>=97 and handoff.get("date")==[4,2] and handoff.prepared.adventure_id==2:
+		handoff["map02_guard_search"]=true
 	if save_version>=87 and handoff.get("date")==[4,1]:
 		handoff["map01_patrol"]=true
 		handoff["record_result_times"]=true

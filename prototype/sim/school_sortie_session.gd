@@ -329,7 +329,9 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 		student_orders.modern=native_ai or not handoff.has("native_sha256")
 		# MAP44's default stationary search is governed by its original slot clocks.
 		student_orders.use_default=first_ai or (native_ai and not native_january)
-	if early_id==2:two_mission=TwoBattle.new()
+	if early_id==2:
+		two_mission=TwoBattle.new()
+		if handoff.get("map02_guard_search",false) and not two_mission.load_guard_search():return false
 	scene_id=sid;field_width=width;field_height=height;catalog=next_catalog
 	catalog["skins"]=source["skins"];combat_rules=source["attack_rules"]
 	attack_paths=AttackPaths.new(width,height,catalog["passability"])
@@ -767,6 +769,7 @@ func advance_opening(confirmed := false) -> bool:
 
 
 func _guard_target(unit: Dictionary) -> int:
+	if two_mission and not two_mission.guard_profiles.is_empty():return two_mission.guard_target(self,unit)
 	if opening_patrol and departure.native_movement_version>=15 and unit.side==5 and opening_patrol.waits_after_target_loss(self,unit):return -1
 	if opening_patrol and departure.native_movement_version>=49 and (unit.character_id==304 or opening_patrol.is_wave_patrol(unit.instance_id)) and unit.instance_id in opening_patrol.ordered:
 		if opening_patrol.waiting.has(unit.instance_id):return -1
