@@ -291,6 +291,11 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 		if handoff.native_movement_version>=8:opening_patrol=Map44Patrol.new()
 		if handoff.native_movement_version>=5:map44_attack=Map44Attack.new()
 		if not map44_movement.regions.load_map44():return false
+	var shared_orders:bool=handoff.get("native_ground_orders",false)
+	if shared_orders:
+		if not (early or native_december or native_january) or not January.load_movement():return false
+		if not player_ground_orders:player_ground_orders=Map44Move.new(86)
+		if not player_ground_orders.regions.load_scene(sid,Vector2i(width,height)):return false
 	if early_id==1:
 		one_mission=OneBattle.new()
 		one_mission.patrols=handoff.get("map01_patrol",false)
@@ -298,8 +303,9 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 		if one_mission.patrols:next_catalog.spells.rows["29"]=OneBattle.RESTORE_ROW
 		if one_mission.patrols and not January.load_movement():return false
 		if one_mission.patrols and handoff.get("map01_ground_orders",false):
-			player_ground_orders=Map44Move.new(86)
-			if not player_ground_orders.regions.load_map01():return false
+			if not shared_orders:
+				player_ground_orders=Map44Move.new(86)
+				if not player_ground_orders.regions.load_map01():return false
 			for student in candidates:student.facing="S"
 	if early_id==2:two_mission=TwoBattle.new()
 	scene_id=sid;field_width=width;field_height=height;catalog=next_catalog
@@ -1332,7 +1338,7 @@ func command_student_ai(id: int, mode: int) -> bool:
 	return one_mission!=null and one_mission.set_strategy(self,id,mode)
 
 func _accept_occupied_goal(unit: Dictionary) -> bool:
-	return one_mission!=null and player_ground_orders!=null and unit.get("controllable",false)
+	return player_ground_orders!=null and (player_ground_orders.ground_order_version!=0 or departure.get("native_ground_orders",false)) and unit.get("controllable",false)
 
 func _sortie_move(id:int, cell:Vector2i, second_clock:bool) -> bool:
 	if field_spell.get("caster",-1)==id or healing_spell.get("caster",-1)==id or aimed_skills.has(id) or other_field_casts.has(id):return false
@@ -1351,6 +1357,9 @@ func _sortie_move(id:int, cell:Vector2i, second_clock:bool) -> bool:
 	var accepted:=super.command_move(id,cell)
 	if accepted and map44_attack and map44_attack.reactions.has(id):map44_attack.reactions[id].goal=cell
 	if accepted and not planned_move.is_empty():
+		if departure.get("native_ground_orders",false):
+			planned_move.requested_cell=cell
+			if map44_attack and map44_attack.reactions.has(id):map44_attack.reactions[id].requested_cell=cell
 		player_ground_orders.orders[id]=planned_move
 		if second_clock:
 			planned_move.delay+=1
@@ -1367,7 +1376,7 @@ func position(unit:Dictionary) -> Vector2:
 
 func _advance_manual_move(unit:Dictionary) -> bool:
 	if not player_ground_orders:return false
-	if one_mission and not player_ground_orders.orders.has(unit.instance_id):
+	if not map44_movement and not player_ground_orders.orders.has(unit.instance_id):
 		unit.erase("native_pixel_fp")
 		return false
 	return player_ground_orders.advance(self,unit)

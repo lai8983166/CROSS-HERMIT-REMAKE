@@ -8,7 +8,7 @@ var origin_path := ""
 var state := {}
 var rounds: Array = []
 var save_path := ""
-const CURRENT_VERSION := 89
+const CURRENT_VERSION := 90
 var save_version := CURRENT_VERSION
 var weapon_subtypes := {}
 
@@ -35,6 +35,8 @@ func load_origin_image(raw: PackedByteArray, path := "") -> bool:
 
 func departure() -> Dictionary:
 	var handoff := Return.handoff(state) if not state.is_empty() else {}
+	if save_version>=90 and Sortie.Map44Move.Regions.GRAPHS.has(handoff.get("prepared",{}).get("adventure_id",0)):
+		handoff["native_ground_orders"]=true
 	if save_version>=87 and handoff.get("date")==[4,1]:
 		handoff["map01_patrol"]=true
 		handoff["record_result_times"]=true

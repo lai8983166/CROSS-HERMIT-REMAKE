@@ -61,13 +61,17 @@ func _fixed_position(unit:Dictionary) -> Vector2i:
 func interrupt(s, caster:Dictionary, unit:Dictionary, clock:int) -> void:
 	var id:int=unit.instance_id
 	var goal:Vector2i=reactions.get(id,{}).get("goal",Vector2i(-1,-1))
-	if s.map44_movement.orders.has(id):goal=unit.destination
+	var prior:Dictionary=reactions.get(id,{})
+	if s.map44_movement.orders.has(id):
+		goal=unit.destination
+		prior=s.map44_movement.orders[id]
 	unit.native_pixel_fp=_fixed_position(unit)
 	s.map44_movement.orders.erase(id)
 	unit.path.clear()
 	s.phases.erase(id)
 	unit.heavy_hit_active=true
 	reactions[id]={"begin":clock,"last":0,"goal":goal,"caster":caster.instance_id}
+	if prior.has("requested_cell"):reactions[id].requested_cell=prior.requested_cell
 
 func advance_reactions(s) -> void:
 	for id in reactions.keys():
@@ -95,6 +99,7 @@ func advance_reactions(s) -> void:
 		if state.goal==Vector2i(-1,-1) or unit.cell==state.goal:continue
 		var order:Dictionary=s.map44_movement.plan(s,unit,state.goal,s._blocked(id))
 		if not order.is_empty():
+			if state.has("requested_cell"):order.requested_cell=state.requested_cell
 			unit.path=order.path
 			unit.destination=state.goal
 			s.map44_movement.orders[id]=order

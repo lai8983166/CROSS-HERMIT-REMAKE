@@ -171,12 +171,16 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 		# another unit occupies both queries, 470840 / 43D660 chooses a
 		# walkable free cell around the requested destination (radius 31).
 		var remaining:=next*TILE+TILE/2-fixed/65536
-		if ground_order_version:
+		var ground_order:bool=ground_order_version!=0 or order.has("requested_cell")
+		if ground_order:
 			var cursor: int=order.length-unit.path.size()
 			var first_step: bool=order.get("checked_cursor",-1)!=cursor
 			var arrived: bool=unit.path.size()==1 and unit.cell==next and absi(remaining.x)<=2 and absi(remaining.y)<=2
 			order.checked_cursor=cursor
 			if (first_step or arrived) and _other_at(s,next,id) and _other_at(s,unit.destination,id):
+				# MAP44 sight previews at most two clocks. Installing a replacement
+				# waits three clocks and consumes a placement only in the live slot.
+				if not is_same(active_orders,orders):break
 				var occupied:=_occupied(s)
 				# +4CC is the original click. +4D0 may already be a replacement.
 				var requested:Vector2i=order.get("requested_cell",unit.destination)
@@ -221,6 +225,7 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 			if replacement.is_empty() or replacement.path.is_empty() or replacement.path.back()!=unit.destination:
 				unit.path.clear()
 				break
+			if order.has("requested_cell"):replacement.requested_cell=order.requested_cell
 			order=replacement
 			active_orders[id]=order
 			unit.path=order.path
@@ -275,7 +280,7 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 				if order.has("segment_facing"):unit.facing=order.segment_facing
 			s._visual(unit,"move")
 		var legacy_end:bool=version<22 or not order.has("period")
-		if unit.cell==next and (unit.path.size()>1 or (not ground_order_version and legacy_end and absi(remaining.x)<=2 and absi(remaining.y)<=2)):
+		if unit.cell==next and (unit.path.size()>1 or (not ground_order and legacy_end and absi(remaining.x)<=2 and absi(remaining.y)<=2)):
 			unit.path.pop_front()
 			var cursor:int=order.length-unit.path.size()
 			order.delay=0 if order.has("pursuit") and order.get("local_ends",{}).has(cursor) else 1+int(order.switches.get(cursor,0))

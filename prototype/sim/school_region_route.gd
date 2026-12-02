@@ -3,18 +3,30 @@ extends RefCounted
 const Fine := preload("res://sim/school_january_path.gd")
 const MAP44_SHA := "b28e90883d1bceafcc4843c81148910926269ba5a10f06a9e593a49a9c603084"
 const MAP01_SHA := "be10b1e29574a1aa1bcbd3233d1dc759a24f1b0010c69e9211d20fc0ceb334e3"
+const GRAPHS := {
+	1: [Vector2i(64,96),83016,MAP01_SHA],
+	2: [Vector2i(96,144),153128,"367c1eed5202654ae879b820da05436bd54b6116a09fd22f7d326355eeddde22"],
+	3: [Vector2i(64,96),90408,"56fda0830e796f9aa9b29133b4c197037bf8b6af5bbe2c123e60df8335de49b2"],
+	31: [Vector2i(96,96),132264,"fa5a2410cbb34899b9d460bea12d880df9eec350ed9ea7fe81e8f5bfa5525c95"],
+	44: [Vector2i(96,144),275880,MAP44_SHA],
+}
 var data := PackedByteArray()
 var width := 96
 var height := 144
+var map_id := 0
 
 func load_map44() -> bool:
-	return _load_graph("res://data/school_map44_regions.json",275880,MAP44_SHA,Vector2i(96,144))
+	return load_scene(44,Vector2i(96,144))
 
 func load_map01() -> bool:
-	return _load_graph("res://data/school_map01_regions.json",83016,MAP01_SHA,Vector2i(64,96))
+	return load_scene(1,Vector2i(64,96))
 
-func _load_graph(path:String, length:int, expected:String, dimensions:Vector2i) -> bool:
-	if not data.is_empty() and Vector2i(width,height)==dimensions:return true
+func load_scene(scene:int, dimensions:Vector2i) -> bool:
+	if not GRAPHS.has(scene) or GRAPHS[scene][0]!=dimensions:return false
+	if map_id==scene:return true
+	var path := "res://data/school_map%02d_regions.json"%scene
+	var length:int=GRAPHS[scene][1]
+	var expected:String=GRAPHS[scene][2]
 	var resource = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not resource is Dictionary or resource.get("original_bytes")!=length or resource.get("original_sha256")!=expected:return false
 	var raw:=Marshalls.base64_to_raw(resource.deflate).decompress(length,FileAccess.COMPRESSION_DEFLATE)
@@ -23,6 +35,7 @@ func _load_graph(path:String, length:int, expected:String, dimensions:Vector2i) 
 	digest.update(raw)
 	if raw.size()!=length or digest.finish().hex_encode()!=expected:return false
 	data=raw
+	map_id=scene
 	width=dimensions.x
 	height=dimensions.y
 	return true

@@ -4,6 +4,8 @@ const Common := preload("res://ui/player_sortie_battle.gd")
 const Record := preload("res://sim/school_battle_record.gd")
 var view: Common
 var failed := false
+var observed := {}
+var order_index := 0
 
 func _initialize() -> void: call_deferred("_run")
 
@@ -40,6 +42,9 @@ func drag(a: Vector2,b: Vector2) -> void:
 	button(b,MOUSE_BUTTON_LEFT,false)
 
 func goal(near: Vector2i, used: Array) -> Vector2i:
+	if view.session.scene_id == 2 and not observed.is_empty():
+		var cell: Array = observed.orders[order_index].cell
+		return Vector2i(cell[0],cell[1])
 	for r in range(1,12):
 		for dy in range(-r,r+1):
 			for dx in range(-r,r+1):
@@ -51,6 +56,11 @@ func goal(near: Vector2i, used: Array) -> Vector2i:
 	return Vector2i(-1,-1)
 
 func orders(ids: Array, target: Vector2i) -> bool:
+	if view.session.scene_id == 2 and not observed.is_empty():
+		var row: Dictionary = observed.orders[order_index]
+		order_index += 1
+		if not check(row.cell == [target.x,target.y] and row.consumed != null,"expected original move %s, got %s" % [target,row]):return false
+		while view.session.elapsed < int(row.before) and view.session._ending_phase == "active": view.session.tick()
 	var untouched := {}
 	for member in view.session.controlled_units():
 		if member.instance_id not in ids:
@@ -83,7 +93,8 @@ func exercise(handoff: Dictionary) -> void:
 	var first := goal(center,[])
 	if not check(first.x>=0,"no visible group goal") or not orders(ids,first): return
 	destinations.append(first)
-	for tick in 8: view.session.tick()
+	if view.session.scene_id != 2 or observed.is_empty():
+		for tick in 8: view.session.tick()
 	click(view._roster_position(1)+Vector2(21,22))
 	if not check(view.selected_members == [ids[1]] and view._inspected_member().instance_id == ids[1],"split and inspect"):return
 	var support := goal(center,destinations)
@@ -108,7 +119,15 @@ func exercise(handoff: Dictionary) -> void:
 	for tick in 240:
 		view.session.tick()
 		if party.all(func(u):return u.path.is_empty()): break
-	for unit in party: settled.append([unit.instance_id,unit.cell.x,unit.cell.y])
+	var occupied := {}
+	for unit in party:
+		settled.append([unit.instance_id,unit.cell.x,unit.cell.y])
+		occupied[unit.cell] = true
+	check(occupied.size()==party.size(),"rally must leave three distinct occupied cells")
+	if view.session.scene_id == 2 and not observed.is_empty():
+		var original: Array=observed.snapshots.settled.units.map(func(u):return [u.role,u.cell[0],u.cell[1]])
+		check(original==settled,"final cells must match the original per role at the recorded command clocks")
+		print("MAP02 original at recorded command clocks ",original," remake ",settled)
 	var before := view.camera
 	var edge := Vector2(1023,400) if before.x < view.session.field_width*32-1024 else Vector2(0,400)
 	motion(edge)
@@ -118,12 +137,15 @@ func exercise(handoff: Dictionary) -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size()!=2: quit(2);return
+	if args.size() not in [2,3]: quit(2);return
+	if args.size()==3:
+		observed = Record.Roles._integers(JSON.parse_string(FileAccess.get_file_as_string(args[2])))
+		if observed.get("completed") != true or observed.orders.size() != 4: quit(2);return
 	root.content_scale_size = Vector2i(1024,768)
 	root.size = Vector2i(1024,768)
 	var entry = preload("res://game_entry.tscn").instantiate()
 	root.add_child(entry)
-	for path in args:
+	for path in args.slice(0,2):
 		entry._load_slot(path)
 		var handoff: Dictionary=entry.campaign.departure()
 		entry._depart()
