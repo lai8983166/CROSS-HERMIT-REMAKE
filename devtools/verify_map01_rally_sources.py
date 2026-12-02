@@ -50,6 +50,23 @@ def fourth_contact(archive, digest, route):
             "replacement_clocks":{"3":2475,"9":2527}, "queried_cells":[[31,24],[30,25]]}
 
 
+def blocked_targets(path, digest):
+    r = read_run(path, digest)
+    assert [a["cell"] for a in r["actions"]] == [[34,22],[28,24]]
+    assert [a["consumed"]-a["clock"] for a in r["actions"]] == [2,2]
+    rows = dict(r["player_targets"])
+    for clock,goal in [(254,[1104,360]),(255,[1008,360]),(1452,[912,392]),(1453,[944,376])]:
+        assert [unit[2:] for unit in rows[clock]] == [goal*2]*3
+    assert r["stops"][0][2] == [[33,23],[33,21],[32,22]]
+    assert r["stops"][-1][2] == [[29,23],[30,24],[29,25]]
+    packets = dict(r["route_packets"])
+    for clock in (254,256,258,320,360,413,1452,1454,1456,1518,1558,1611):
+        assert len(packets[clock]) == 3
+        for _, targets, regions, local in packets[clock]:
+            assert [len(bytes.fromhex(x)) for x in (targets,regions,local)] == [20,24,20]
+    return {"name":path.stem,"actions":r["actions"],"stops":r["stops"]}
+
+
 def summarize(root):
     qual = (root/"qualification.json").read_bytes()
     verify(json.loads(qual))
@@ -73,9 +90,10 @@ def summarize(root):
     assert all(row[2]==[[32,15],[33,14],[31,14]] for row in idle["stops"])
     assert idle["changes"][0]["clock"] == 1104 and claim(idle,1104,242)["occupants"] == [243]
     contacts = root/"nativeContact.zip"
+    blocked = root/"nativeBlocked3.zip"
     return {"fourth_order":fourth_contact(contacts,digest,b), "idle":{"first_background_claim":claim(idle,1104,242), "sampled_until":idle["stops"][-1][0],
-                    "active_patrols_at_start":16,"startup_samples":[t for t,_ in idle["ai_start"]]},"save":FIRST,"sources":{p.name:{"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in [*paths,idle_path,contacts]},
-            "routes":[{"name":p.stem,"actions":r["actions"],"stops":r["stops"]} for p,r in zip(paths,[a,b])],
+                    "active_patrols_at_start":16,"startup_samples":[t for t,_ in idle["ai_start"]]},"save":FIRST,"sources":{p.name:{"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in [*paths,idle_path,contacts,blocked]},
+            "routes":[{"name":p.stem,"actions":r["actions"],"stops":r["stops"]} for p,r in zip(paths,[a,b])]+[blocked_targets(blocked,digest)],
             "native_claims":claims, "counter_changes_without_warmup":[[e["clock"],*e["counter"]] for e in b["changes"]],
             "clean_run_sampling_gaps":b["gaps"]}
 

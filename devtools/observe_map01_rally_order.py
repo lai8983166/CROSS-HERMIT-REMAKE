@@ -13,11 +13,11 @@ SLOTS = 250
 WORK = 0x520
 
 
-def actors(game):
-    work = game.read(game.ctrl + 0x80aec, SLOTS*WORK)
-    records = game.read(game.ctrl + 0xd0c2c, SLOTS*176)
+def actors(game, count=SLOTS):
+    work = game.read(game.ctrl + 0x80aec, count*WORK)
+    records = game.read(game.ctrl + 0xd0c2c, count*176)
     result = {}
-    for slot in range(SLOTS):
+    for slot in range(count):
         i, j = slot * WORK, slot * 176
         role, = struct.unpack_from("<H", records, j+2)
         if role in (0,65535):
@@ -40,7 +40,7 @@ def contact(game, table, width):
     return [units,occupancy]
 
 
-def sample(game, actions, contacts=False):
+def sample(game, actions, contacts=False, blocked=False):
     if actions:
         game.drag_party()
     else:
@@ -50,6 +50,9 @@ def sample(game, actions, contacts=False):
     out = dict(columns=["character","state","route","action","phase","cx","cy","rx","ry","gx","gy",
                         "way_x","way_y","next_x","next_y","foot_x","foot_y"],
                actions=[],changes=[],stops=[],gaps=[],patrol=[],ai_start=[])
+    if blocked:
+        out["player_targets"] = []
+        out["route_packets"] = []
     if contacts:
         out["contacts"] = []
         map_base = game.ctrl+0x3d68
@@ -76,6 +79,18 @@ def sample(game, actions, contacts=False):
                 row = [tick,*contact(game,table,width)]
                 if tick == game.clock() and (not out["contacts"] or row != out["contacts"][-1]):
                     out["contacts"].append(row)
+            if blocked and (250 <= tick <= 260 or 1449 <= tick <= 1460 or tick in (320,360,413,1518,1558,1611)):
+                raw = game.read(game.ctrl+0x80aec,3*WORK)
+                packets=[]
+                for slot in range(3):
+                    i=slot*WORK
+                    packets.append([list(struct.unpack_from("<ii",raw,i+0x2ec)),
+                                    raw[i+0x4cc:i+0x4e0].hex(),raw[i+0x30c:i+0x324].hex(),
+                                    raw[i+0x3f8:i+0x40c].hex()])
+                if tick == game.clock():
+                    if out["route_packets"] and out["route_packets"][-1][0]==tick:
+                        out["route_packets"][-1][1]=packets
+                    else:out["route_packets"].append([tick,packets])
             if tick == last_tick:
                 if now-last_motion > .45:
                     info = game.read(0x7d7c28,36)
@@ -98,7 +113,7 @@ def sample(game, actions, contacts=False):
                 button,release_at = True, now+.075
                 seen += 1
             first = game.read(counter,1)[0]
-            state = actors(game)
+            state = actors(game, 3 if blocked else SLOTS)
             if tick != game.clock() or first != game.read(counter,1)[0]:
                 continue
             if last_tick >= 0 and tick-last_tick > 1:
@@ -111,6 +126,10 @@ def sample(game, actions, contacts=False):
                     fields.append([slot,row[2],game.read(base+0x290,0x58).hex(),
                                    list(struct.unpack("<ii",game.read(base+0x2ec,8)))])
                 if tick==game.clock():out["ai_start"].append([tick,fields])
+            if blocked and seen and all(slot in state for slot in range(3)):
+                line = [[a[3],a[4],*a[7:11]] for a in (state[slot] for slot in range(3))]
+                if not out["player_targets"] or out["player_targets"][-1][1] != line:
+                    out["player_targets"].append([tick,line])
             if seen and "consumed" not in out["actions"][-1]:
                 action = out["actions"][-1]
                 cx,cy = action["cell"]
@@ -138,6 +157,8 @@ def sample(game, actions, contacts=False):
             last_motion = now
             if tick >= 3050:
                 assert len(out["actions"]) == len(actions) and len(out["stops"]) == 4
+                if blocked:
+                    return {k:out[k] for k in ("actions","stops","player_targets","route_packets")}
                 if contacts:
                     return {k:out[k] for k in ("actions","stops","contacts")}
                 return out
@@ -155,7 +176,9 @@ if __name__=="__main__":
     try:
         actions = ACTIONS[1:] if "--no-warmup" in sys.argv[3:] else ACTIONS
         if "--idle" in sys.argv[3:]:actions=[]
-        observe(stage,run,False,field_probe=lambda game: sample(game, actions, "--contacts" in sys.argv[3:]), wait_for_active=bool(actions))
+        blocked = "--blocked" in sys.argv[3:]
+        if blocked:actions=[(252,(34,22)), (1450,(28,24))]
+        observe(stage,run,False,field_probe=lambda game: sample(game, actions, "--contacts" in sys.argv[3:], blocked), wait_for_active=bool(actions))
     except Exception:
         (run/"error.txt").write_text(traceback.format_exc(),encoding="utf8")
         raise

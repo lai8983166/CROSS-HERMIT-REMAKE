@@ -487,7 +487,10 @@ func _route_units(mover: Dictionary) -> Array:
 
 func _navigation_path(unit: Dictionary,destination: Vector2i,blocked: Dictionary) -> Array[Vector2i]:
 	if player_ground_orders and planning_move==unit.instance_id:
-		planned_move=player_ground_orders.plan(self,unit,destination,blocked)
+		if _allow_blocked_terrain_order(unit,destination) and not walkable(destination,unit.movement_type):
+			planned_move=player_ground_orders.blocked_plan(self,unit,destination)
+		else:
+			planned_move=player_ground_orders.plan(self,unit,destination,blocked)
 		if planned_move.is_empty():return []
 		return planned_move.path
 	if _uses_projected_movement():
@@ -1424,6 +1427,9 @@ func set_party_standby(enabled:bool) -> bool:
 func command_student_ai(id: int, mode: int) -> bool:
 	return student_orders!=null and student_orders.command(self,id,mode)
 
+func _allow_blocked_terrain_order(unit: Dictionary, cell: Vector2i) -> bool:
+	return departure.get("map01_blocked_orders",false) and player_ground_orders!=null and unit.controllable and inside(cell)
+
 func _accept_occupied_goal(unit: Dictionary) -> bool:
 	return player_ground_orders!=null and (player_ground_orders.ground_order_version!=0 or departure.get("native_ground_orders",false)) and unit.get("controllable",false)
 
@@ -1445,7 +1451,7 @@ func _sortie_move(id:int, cell:Vector2i, second_clock:bool) -> bool:
 	if accepted and map44_attack and map44_attack.reactions.has(id):map44_attack.reactions[id].goal=cell
 	if accepted and not planned_move.is_empty():
 		if departure.get("native_ground_orders",false):
-			planned_move.requested_cell=cell
+			if not planned_move.has("requested_cell"):planned_move.requested_cell=cell
 			if map44_attack and map44_attack.reactions.has(id):map44_attack.reactions[id].requested_cell=cell
 		player_ground_orders.orders[id]=planned_move
 		if second_clock:

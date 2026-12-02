@@ -47,6 +47,12 @@ func _center(graph:int,id:int) -> Vector2i:
 	var offset:=_node(graph,id)
 	return Vector2i(data[offset],data[offset+1])
 
+func same_region(start: Vector2i, goal: Vector2i, mode: int) -> bool:
+	var bounds:=Rect2i(0,0,width,height)
+	if data.is_empty() or mode<0 or mode>3 or not bounds.has_point(start) or not bounds.has_point(goal):return false
+	var index:=data.decode_u32(24+4*mode)
+	return data.decode_u16(index+2*(start.y*width+start.x))==data.decode_u16(index+2*(goal.y*width+goal.x))
+
 func goals(start:Vector2i,goal:Vector2i,mode:int,terrain:Array) -> Array[Vector2i]:
 	if data.is_empty() or mode<0 or mode>3 or terrain.size()!=width*height:return []
 	var bounds:=Rect2i(0,0,width,height)

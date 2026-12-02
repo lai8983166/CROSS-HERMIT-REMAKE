@@ -150,16 +150,21 @@ func _accept_occupied_goal(_unit: Dictionary) -> bool:
 	return false
 
 
+func _allow_blocked_terrain_order(_unit: Dictionary, _destination: Vector2i) -> bool:
+	return false
+
+
 func command_move(identity: int, destination: Vector2i) -> bool:
 	var unit := find_unit(identity)
 	if not ready or unit.is_empty(): return false
 	var blocked := _blocked(identity)
-	if not walkable(destination,unit["movement_type"]) or (blocked.has(destination) and not _accept_occupied_goal(unit)):
+	var partial:=not walkable(destination,unit["movement_type"])
+	if (partial and not _allow_blocked_terrain_order(unit,destination)) or (blocked.has(destination) and not _accept_occupied_goal(unit)):
 		reason = "blocked"; return false
 	if destination == unit["cell"]:
 		return stop(identity)
 	var path := _navigation_path(unit,destination,blocked)
-	if path.is_empty() or path.back() != destination:
+	if not partial and (path.is_empty() or path.back() != destination):
 		reason = "unreachable"; return false
 	if unit["path"].is_empty(): unit_voice_event.emit(unit,4)
 	unit["path"] = path; unit["destination"] = destination

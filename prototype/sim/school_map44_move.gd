@@ -32,7 +32,7 @@ static func patrol_goal(s,unit:Dictionary,step:Vector2i) -> Vector2i:
 		next+=step
 	return last
 
-func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary,primary:Array=[]) -> Dictionary:
+func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary,primary:Array=[],straight_local:=false) -> Dictionary:
 	var version := _version(s)
 	var terrain:Array=s.catalog.passability[unit.movement_type]
 	var occupied:=blocked.duplicate()
@@ -50,7 +50,7 @@ func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary,primary:Array=[]) -
 	for i in goals.size():
 		var segments:Array[Vector2i]=[]
 		# 47D570 tests the direct local segment before invoking the fine search.
-		if version>=10 and Fine._clear(Fine.raster(current,goals[i]),terrain,s.field_width,occupied):
+		if straight_local or (version>=10 and Fine._clear(Fine.raster(current,goals[i]),terrain,s.field_width,occupied)):
 			segments.append(goals[i])
 		else:
 			segments=Fine.find(terrain,s.field_width,s.field_height,current,goals[i],occupied,true)
@@ -80,6 +80,38 @@ func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary,primary:Array=[]) -
 
 	return {"path":path,"length":path.size(),"switches":switches,"segment_facings":segment_facings,"local_ends":local_ends,"transitions":transitions,"leg_goals":leg_goals,"delay":3}
 
+# 438D00 emits the last passable cell of the same integer ray used by 4388E0.
+# Its caller passes zero for the occupancy test at this point.
+func _walkable_prefix(s, unit: Dictionary, goal: Vector2i) -> Vector2i:
+	var last:Vector2i=unit.cell
+	for cell in Fine.raster(last,goal):
+		if not s.walkable(cell,unit.movement_type):break
+		last=cell
+	return last
+
+func blocked_plan(s, unit: Dictionary, click: Vector2i) -> Dictionary:
+	var legs:=regions.goals(unit.cell,click,unit.movement_type,s.catalog.passability[unit.movement_type])
+	if legs.is_empty():
+		if not regions.same_region(unit.cell,click,unit.movement_type):return {}
+		var end:=_walkable_prefix(s,unit,click)
+		legs.append(click if end==unit.cell else end)
+	var order:=_ground_leg(s,unit,legs)
+	if order.is_empty():return {}
+	order.publish_delay=1
+	order.requested_cell=click
+	return order
+
+func _ground_leg(s, unit: Dictionary, legs: Array) -> Dictionary:
+	var goal:Vector2i=legs.front()
+	var end:=goal if s.walkable(goal,unit.movement_type) else _walkable_prefix(s,unit,goal)
+	var result:=plan(s,unit,end,s._blocked(unit.instance_id),[end],end!=goal)
+	if result.is_empty():return {}
+	result.requested_cell=goal
+	result.ground_legs=legs.slice(1)
+	result.ground_goal=goal
+	result.last_segment=0 if result.segment_facings.is_empty() else result.segment_facings.keys().max()
+	return result
+
 # The native slot loop moves a student before a later summon reads the position.
 # Preview only the clocks up to that search, without consuming the live path.
 func position_at_search(s,unit:Dictionary,clocks:int) -> Vector2i:
@@ -107,6 +139,23 @@ func _other_at(s, cell:Vector2i, id:int) -> bool:
 		if other.instance_id!=id and other.cell==cell and other.limits.hp>0 and other.source_state==1:
 			return true
 	return false
+
+func _replacement_ground_order(s, unit: Dictionary, order: Dictionary) -> Dictionary:
+	var occupied:=_occupied(s)
+	# 470840 uses +4CC, the active work request following 47D830.
+	var requested:Vector2i=order.get("requested_cell",unit.destination)
+	var free:Vector2i=s._select_free_cell(requested,31,unit.movement_type,occupied)
+	if free==Vector2i(-1,-1):return {}
+	var replacement:=plan(s,unit,free,occupied)
+	if replacement.is_empty() or replacement.path.is_empty() or replacement.path.back()!=free:return {}
+	if order.has("patrol_timing"):
+		replacement.patrol_timing=order.patrol_timing
+		replacement.walked=order.walked
+		replacement.delay+=30
+	replacement.requested_cell=requested
+	unit.path=replacement.path
+	unit.destination=free
+	return replacement
 
 func advance(s,unit:Dictionary) -> bool:
 	var version := _version(s)
@@ -142,6 +191,25 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 			continue
 		# 47DBD0 returns 4 on an intermediate cell. 476680 calls 47DA30
 		# on that same clock. 47DEC0 moves only on the following clock.
+		if order.has("ground_legs"):
+			if order.delay==order.get("publish_delay",-1):
+				unit.destination=order.ground_goal
+				order.requested_cell=order.ground_goal
+				order.erase("publish_delay")
+			# 47DBD0 tests distance on the last local segment before trying
+			# another tile. 47D830 publishes the next coarse entry one tick later.
+			if not order.ground_legs.is_empty() and order.get("checked_cursor",-1)>=order.last_segment and unit.cell.distance_squared_to(order.ground_goal)<9:
+				var next_leg:=_ground_leg(s,unit,order.ground_legs)
+				if next_leg.is_empty():
+					unit.path.clear()
+					break
+				next_leg.requested_cell=order.requested_cell
+				next_leg.delay=2
+				next_leg.publish_delay=2
+				unit.path=next_leg.path
+				order=next_leg
+				active_orders[id]=order
+				continue
 		var waypoint_check := false
 		if order.delay>0:
 			order.delay-=1
@@ -170,7 +238,15 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 			active_orders[id]=detour
 			order=detour
 			if installing_detour:continue
-		if unit.path.is_empty():break
+		if unit.path.is_empty():
+			# No ray prefix at all: 47D479 only reallocates a stacked foot.
+			if order.has("ground_goal") and not s.walkable(order.ground_goal,unit.movement_type) and _other_at(s,unit.cell,id) and is_same(active_orders,orders):
+				var replacement:=_replacement_ground_order(s,unit,order)
+				if not replacement.is_empty():
+					order=replacement
+					active_orders[id]=order
+					continue
+			break
 		var next:Vector2i=unit.path[0]
 		# 47DA30 checks both the upcoming cell and the current goal. If
 		# another unit occupies both queries, 470840 / 43D660 chooses a
@@ -182,26 +258,27 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 			var first_step: bool=order.get("checked_cursor",-1)!=cursor
 			var arrived: bool=unit.path.size()==1 and unit.cell==next and absi(remaining.x)<=2 and absi(remaining.y)<=2
 			order.checked_cursor=cursor
-			if (first_step or arrived) and _other_at(s,next,id) and _other_at(s,unit.destination,id):
+			var occupied_step:bool=(first_step or arrived) and _other_at(s,next,id) and _other_at(s,unit.destination,id)
+			var clipped_end:bool=arrived and order.has("ground_legs") and next!=order.ground_goal
+			if clipped_end and _walkable_prefix(s,unit,order.ground_goal)!=unit.cell:
+				# The next local packet starts its raster at the new foot cell.
+				var leg:=_ground_leg(s,unit,[order.ground_goal])
+				if not leg.is_empty():
+					unit.path=leg.path
+					order=leg
+					active_orders[id]=order
+					continue
+			# 47D210 also calls 470840 when a clipped ray cannot advance and
+			# two active slots share the current tile.
+			if occupied_step or (clipped_end and _other_at(s,unit.cell,id)):
 				# MAP44 sight previews at most two clocks. Installing a replacement
 				# waits three clocks and consumes a placement only in the live slot.
 				if not is_same(active_orders,orders):break
-				var occupied:=_occupied(s)
-				# +4CC is the original click. +4D0 may already be a replacement.
-				var requested:Vector2i=order.get("requested_cell",unit.destination)
-				var free:Vector2i=s._select_free_cell(requested,31,unit.movement_type,occupied)
-				var replacement:Dictionary={} if free==Vector2i(-1,-1) else plan(s,unit,free,occupied)
-				if replacement.is_empty() or replacement.path.is_empty() or replacement.path.back()!=free:
+				var replacement:=_replacement_ground_order(s,unit,order)
+				if replacement.is_empty():
 					unit.path.clear()
 					break
-				if order.has("patrol_timing"):
-					replacement.patrol_timing=order.patrol_timing
-					replacement.walked=order.walked
-					replacement.delay+=30
-				unit.destination=free
 				order=replacement
-				order.requested_cell=requested
-				unit.path=order.path
 				active_orders[id]=order
 				continue
 			if waypoint_check:continue
@@ -263,13 +340,20 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 		var dx:=int(minf(absf(remaining.x),vx)*65536)
 		var dy:=int(minf(absf(remaining.y),vy)*65536)/2
 		var step:=Vector2i(dx,dy)
-		for other in s.units:
-			if other.instance_id!=id and other.cell==next and other.side==unit.side and unit.combat.movement_rate<=other.combat.movement_rate:
-				# 47E320 keeps an active work slot during the first wave's action 13.
-				if other.limits.hp<=0 and not (version>=79 and s.Map44Patrol.FIRST_WAVE_PERIODS.has(other.instance_id) and other.dead_at>=0 and s.frame-other.dead_at<50):
-					continue
-				step=step/2
-				break
+		if order.has("ground_legs"):
+			# 47DEC0 subtracts the mover from occupancy, then 47E320 returns
+			# the first active slot in the tile, which can be the mover itself.
+			if _other_at(s,next,id):
+				var occupant:Dictionary=s.at_cell(next)
+				if not occupant.is_empty() and occupant.side==unit.side and unit.combat.movement_rate<=occupant.combat.movement_rate:step=step/2
+		else:
+			for other in s.units:
+				if other.instance_id!=id and other.cell==next and other.side==unit.side and unit.combat.movement_rate<=other.combat.movement_rate:
+					# 47E320 keeps an active work slot during the first wave's action 13.
+					if other.limits.hp<=0 and not (version>=79 and s.Map44Patrol.FIRST_WAVE_PERIODS.has(other.instance_id) and other.dead_at>=0 and s.frame-other.dead_at<50):
+						continue
+					step=step/2
+					break
 		fixed+=step
 		var timing:Vector2i=order.get("period",order.get("patrol_timing",Vector2i.ZERO))
 		if timing.x>0 and step!=Vector2i.ZERO:
