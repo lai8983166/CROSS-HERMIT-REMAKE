@@ -1,0 +1,590 @@
+{
+  "source_root": ".venv-audit/native-worker/map01-gestures-20261202",
+  "files": {
+    "native.zip": {
+      "bytes": 1377838,
+      "sha256": "2c78f06af2dc479869993ef6539f6140c6399a00f288c38e203e1d74e1ca6c8d"
+    },
+    "formation.zip": {
+      "bytes": 371371,
+      "sha256": "7c838b946b9f25a1b35279496459ae8c4448522eb38658a2788d5e7b97f5b9cc"
+    },
+    "allocation.zip": {
+      "bytes": 4219,
+      "sha256": "efa309dc65d24e532f55cb350aceefaac122963fcf259e8a4f8fc3b4563fd0ab"
+    },
+    "panels-big5.zip": {
+      "bytes": 147697,
+      "sha256": "017600dafa02cff49c6a6c32b4f68f39b46be00d44b77a99a738f22e52948aad"
+    },
+    "remake.zip": {
+      "bytes": 674900,
+      "sha256": "c12198845902ab72eeff114b941bb110ae9ffc07664400f81b89bc1f29e5811c"
+    },
+    "comparison.jpg": {
+      "bytes": 535356,
+      "sha256": "de067bebb8f182694b46046246f35f0f41306abda8931a606899633172afe96d"
+    },
+    "qualification.json": {
+      "bytes": 3396,
+      "sha256": "47ebee0ab899c956da9fb354061f0b5525689739f69165048956d7ce2976150a"
+    },
+    "qualification-big5.json": {
+      "bytes": 3397,
+      "sha256": "dbd341dd6350c8d3e4f70676ea855cc4173fd18a73aaf67f73d23f0bc82adb3b"
+    }
+  },
+  "driver_lf_sha256": {
+    "devtools/observe_map01_gestures.py": "96d33bbfcf7221c4f229b2df80db746cd1fc5b07b9e73f661f4d99d95140b287",
+    "devtools/capture_map01_gestures.py": "682bd55d9211811db0c62352c5fefe587075b4d365ba50092524a4ed752692fa",
+    "devtools/verify_map01_gestures.gd": "dade23600b2b258c1c8b7583ca3b749e7f5d63494ce039222390b67e13154f57",
+    "devtools/verify_map01_gesture_evidence.py": "4e233192436f2805a03a451ae04ec3bbcc2135b8dd0fcf6110cece970db39077"
+  },
+  "native_input_sha256": "f933414d2be1d2ab575480e760986283cc8906742f34293c379f4b50583a0e96",
+  "native_role_order": [
+    3,
+    4,
+    9
+  ],
+  "direction_samples": {
+    "8": {
+      "sample": "direction-0",
+      "role": 3,
+      "clock": 512,
+      "position": [
+        1043,
+        319
+      ],
+      "next_position": [
+        1043,
+        318
+      ],
+      "heading": 269,
+      "action": 3
+    },
+    "2": {
+      "sample": "direction-1",
+      "role": 4,
+      "clock": 816,
+      "position": [
+        1072,
+        352
+      ],
+      "next_position": [
+        1072,
+        354
+      ],
+      "heading": 99,
+      "action": 3
+    },
+    "4": {
+      "sample": "direction-3",
+      "role": 3,
+      "clock": 1343,
+      "position": [
+        1026,
+        250
+      ],
+      "next_position": [
+        1021,
+        249
+      ],
+      "heading": 180,
+      "action": 3
+    },
+    "6": {
+      "sample": "direction-5",
+      "role": 9,
+      "clock": 1983,
+      "position": [
+        1043,
+        496
+      ],
+      "next_position": [
+        1047,
+        496
+      ],
+      "heading": 15,
+      "action": 3
+    },
+    "7": {
+      "sample": "direction-7",
+      "role": 4,
+      "clock": 2458,
+      "position": [
+        1667,
+        497
+      ],
+      "next_position": [
+        1671,
+        495
+      ],
+      "heading": 239,
+      "action": 3
+    },
+    "3": {
+      "sample": "spring-center",
+      "role": 3,
+      "clock": 4713,
+      "position": [
+        1008,
+        464
+      ],
+      "next_position": [
+        1012,
+        465
+      ],
+      "heading": 45,
+      "action": 3
+    },
+    "1": {
+      "sample": "tower-approach",
+      "role": 3,
+      "clock": 5783,
+      "position": [
+        830,
+        536
+      ],
+      "next_position": [
+        824,
+        536
+      ],
+      "heading": 147,
+      "action": 3
+    },
+    "9": {
+      "sample": "gate-approach",
+      "role": 3,
+      "clock": 7786,
+      "position": [
+        561,
+        671
+      ],
+      "next_position": [
+        565,
+        670
+      ],
+      "heading": 303,
+      "action": 3
+    }
+  },
+  "formation_endpoints": [
+    [
+      [
+        33,
+        22
+      ],
+      [
+        31,
+        22
+      ],
+      [
+        31,
+        24
+      ]
+    ],
+    [
+      [
+        32,
+        21
+      ],
+      [
+        32,
+        19
+      ],
+      [
+        33,
+        20
+      ]
+    ],
+    [
+      [
+        31,
+        23
+      ],
+      [
+        31,
+        25
+      ],
+      [
+        33,
+        23
+      ]
+    ]
+  ],
+  "allocation_sample_gaps": [
+    [
+      1827,
+      1829
+    ]
+  ],
+  "allocation_columns": [
+    "clock",
+    "shared_rotation_263c4",
+    "three_slots [goal_x, goal_y, segment_begin_x, segment_begin_y, segment_end_x, segment_end_y, waypoint_x, waypoint_y, action_290, phase_293, cell_x, cell_y]"
+  ],
+  "movement_columns": [
+    "clock",
+    "cell",
+    "world_pixel",
+    "work_action",
+    "target_cell",
+    "goal_pixel",
+    "direction",
+    "animation_action",
+    "heading"
+  ],
+  "facilities": {
+    "spring": {
+      "approach": {
+        "native_final": [
+          [
+            31,
+            27
+          ],
+          [
+            1008,
+            438
+          ]
+        ],
+        "remake_final": [
+          31,
+          27,
+          1008.68249511719,
+          438.1845703125
+        ],
+        "remake_last_7_same_position": true,
+        "native_has_requested_center": null,
+        "native_goal_progression": [
+          [
+            1008,
+            440
+          ]
+        ]
+      },
+      "center": {
+        "native_final": [
+          [
+            32,
+            31
+          ],
+          [
+            1040,
+            502
+          ]
+        ],
+        "remake_final": [
+          32,
+          31,
+          1040.0078125,
+          502.439544677734
+        ],
+        "remake_last_7_same_position": true,
+        "native_has_requested_center": 246,
+        "native_goal_progression": [
+          [
+            1008,
+            488
+          ],
+          [
+            1040,
+            504
+          ]
+        ]
+      },
+      "beyond": {
+        "native_final": [
+          [
+            31,
+            33
+          ],
+          [
+            1008,
+            534
+          ]
+        ],
+        "remake_final": [
+          31,
+          33,
+          1008.90631103516,
+          534.015319824219
+        ],
+        "remake_last_7_same_position": true,
+        "native_has_requested_center": null,
+        "native_goal_progression": [
+          [
+            1008,
+            536
+          ]
+        ]
+      }
+    },
+    "tower": {
+      "approach": {
+        "native_final": [
+          [
+            17,
+            36
+          ],
+          [
+            562,
+            583
+          ]
+        ],
+        "remake_final": [
+          17,
+          36,
+          562.796569824219,
+          583.827880859375
+        ],
+        "remake_last_7_same_position": true,
+        "native_has_requested_center": null,
+        "native_goal_progression": [
+          [
+            752,
+            536
+          ],
+          [
+            560,
+            616
+          ],
+          [
+            560,
+            584
+          ]
+        ]
+      },
+      "center": {
+        "native_final": [
+          [
+            19,
+            39
+          ],
+          [
+            624,
+            630
+          ]
+        ],
+        "remake_final": [
+          18,
+          40,
+          592.004272460938,
+          646.423217773438
+        ],
+        "remake_last_7_same_position": true,
+        "native_has_requested_center": 245,
+        "native_goal_progression": [
+          [
+            560,
+            632
+          ],
+          [
+            624,
+            632
+          ]
+        ]
+      },
+      "beyond": {
+        "native_final": [
+          [
+            17,
+            42
+          ],
+          [
+            560,
+            678
+          ]
+        ],
+        "remake_final": [
+          17,
+          42,
+          560.902709960938,
+          678.568969726563
+        ],
+        "remake_last_7_same_position": true,
+        "native_has_requested_center": null,
+        "native_goal_progression": [
+          [
+            560,
+            680
+          ]
+        ]
+      }
+    },
+    "gate": {
+      "approach": {
+        "native_final": [
+          [
+            31,
+            40
+          ],
+          [
+            1008,
+            646
+          ]
+        ],
+        "remake_final": [
+          31,
+          40,
+          1008.00390625,
+          646.171875
+        ],
+        "remake_last_7_same_position": true,
+        "native_has_requested_center": null,
+        "native_goal_progression": [
+          [
+            752,
+            536
+          ],
+          [
+            1008,
+            536
+          ],
+          [
+            1008,
+            648
+          ]
+        ]
+      },
+      "center": {
+        "native_final": [
+          [
+            32,
+            44
+          ],
+          [
+            1040,
+            710
+          ]
+        ],
+        "remake_final": [
+          30,
+          44,
+          976.992431640625,
+          710.233947753906
+        ],
+        "remake_last_7_same_position": true,
+        "native_has_requested_center": 248,
+        "native_goal_progression": [
+          [
+            1008,
+            696
+          ],
+          [
+            1040,
+            712
+          ]
+        ]
+      },
+      "beyond": {
+        "native_final": [
+          [
+            31,
+            46
+          ],
+          [
+            1008,
+            742
+          ]
+        ],
+        "remake_final": [
+          31,
+          46,
+          1008.30767822266,
+          742.115661621094
+        ],
+        "remake_last_7_same_position": true,
+        "native_has_requested_center": null,
+        "native_goal_progression": [
+          [
+            1008,
+            744
+          ],
+          [
+            1008,
+            884
+          ],
+          [
+            1008,
+            895
+          ]
+        ]
+      }
+    }
+  },
+  "spring_bar_matching_pixels": {
+    "spring-approach": {
+      "upper_64x9": 548,
+      "foot_44x9": 396
+    },
+    "spring-center": {
+      "upper_64x9": 556,
+      "foot_44x9": 396
+    },
+    "spring-beyond": {
+      "upper_64x9": 576,
+      "foot_44x9": 231
+    }
+  },
+  "main_guest_acp": 936,
+  "panel_guest_acp": 950,
+  "remake_display": {
+    "original": [
+      32,
+      1024,
+      768,
+      0
+    ],
+    "tested": [
+      32,
+      1280,
+      960,
+      0
+    ],
+    "restored": [
+      32,
+      1024,
+      768,
+      0
+    ]
+  },
+  "remarks": [
+    "Party-wide commands use the same first requested pixel. Occupied destinations subsequently resolve per student. The allocation counter belongs to the whole battle.",
+    "Raw world sample coordinates truncate the original 16.16 values to integers. Remake samples preserve fractional pixels.",
+    "The three individual original portrait crops in the comparison use the supplementary CP950 run. Geometry, routes and mount points use the original CP936 run on the same save.",
+    "The selection rectangle, animation phase, field visibility, cursor and frame timing can differ by sample. The later tower and gate cases reached different adjacent cells.",
+    "Foot-bar pixels at the spring beyond sample include the character in front. The full 396 pixels agree in the two preceding samples."
+  ],
+  "reproduction": [
+    "Use the qualified on-boot dedicated VM. Stage an unchanged original game in C:/ChaomofaWorker/project/.venv-audit/scene-callback-runtime/CROSS HERMIT/CROSS HERMIT, and give the observation stage its own prebattle.sav, capture_player_april.py and observe_map01_gestures.py.",
+    "python observe_map01_gestures.py STAGE native; python observe_map01_gestures.py STAGE native-final-formation; python observe_map01_gestures.py STAGE rotor-formation. Each label creates a new archive. Under ACP950 and a fresh isolation qualification, use label panels-big5.",
+    "Stage prototype as STAGE/project, verify_map01_gestures.gd at the project root, unpack Godot 4.7.2 mono and its .NET runtime into STAGE/engine and STAGE/dotnet, and place capture_map01_gestures.py alongside observe_map01_gestures.py. Use python capture_map01_gestures.py STAGE remake in a fresh run directory."
+  ],
+  "cleanup": {
+    "host_evidence_files": 8,
+    "host_retained_bytes": 3118174,
+    "host_allocated_bytes": 3133440,
+    "host_transient_removed_bytes": 198203072,
+    "backup_bytes": 0,
+    "guest": {
+      "computer": "CHAOMOFA-WORKER",
+      "acp": 936,
+      "desktop": [
+        1024,
+        768
+      ],
+      "guest_removed_files": 8349,
+      "guest_removed_bytes": 662980605,
+      "original": {
+        "original_saves": 56,
+        "original_saves_sha256": "3abffafbce3fc1d2b16af75c83646171fd40938bb0c2cd49a380538c4138542b",
+        "options_sha256": "37afcfb7c0eb51004162e9a6ca6b12b3f2efe0021061dfcd681ce049ea26950d"
+      },
+      "stage_removed": true
+    },
+    "vm_shutdown": "vmrun stop soft; subsequent vmrun list returned Total running VMs: 0",
+    "vm_disk_bytes_before": 19206373376,
+    "vm_disk_bytes_after": 19348914176,
+    "vm_disk_growth": 142540800
+  }
+}

@@ -2,20 +2,29 @@ extends RefCounted
 ## 44EA80 region-graph search and 44F1E0 line-of-sight compression.
 const Fine := preload("res://sim/school_january_path.gd")
 const MAP44_SHA := "b28e90883d1bceafcc4843c81148910926269ba5a10f06a9e593a49a9c603084"
+const MAP01_SHA := "be10b1e29574a1aa1bcbd3233d1dc759a24f1b0010c69e9211d20fc0ceb334e3"
 var data := PackedByteArray()
 var width := 96
 var height := 144
 
 func load_map44() -> bool:
-	if not data.is_empty():return true
-	var resource = JSON.parse_string(FileAccess.get_file_as_string("res://data/school_map44_regions.json"))
-	if not resource is Dictionary or resource.get("original_bytes")!=275880 or resource.get("original_sha256")!=MAP44_SHA:return false
-	var raw:=Marshalls.base64_to_raw(resource.deflate).decompress(275880,FileAccess.COMPRESSION_DEFLATE)
+	return _load_graph("res://data/school_map44_regions.json",275880,MAP44_SHA,Vector2i(96,144))
+
+func load_map01() -> bool:
+	return _load_graph("res://data/school_map01_regions.json",83016,MAP01_SHA,Vector2i(64,96))
+
+func _load_graph(path:String, length:int, expected:String, dimensions:Vector2i) -> bool:
+	if not data.is_empty() and Vector2i(width,height)==dimensions:return true
+	var resource = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not resource is Dictionary or resource.get("original_bytes")!=length or resource.get("original_sha256")!=expected:return false
+	var raw:=Marshalls.base64_to_raw(resource.deflate).decompress(length,FileAccess.COMPRESSION_DEFLATE)
 	var digest:=HashingContext.new()
 	digest.start(HashingContext.HASH_SHA256)
 	digest.update(raw)
-	if raw.size()!=275880 or digest.finish().hex_encode()!=MAP44_SHA:return false
+	if raw.size()!=length or digest.finish().hex_encode()!=expected:return false
 	data=raw
+	width=dimensions.x
+	height=dimensions.y
 	return true
 
 func _node(graph:int,id:int) -> int:

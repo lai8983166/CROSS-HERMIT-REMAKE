@@ -1,5 +1,5 @@
 extends RefCounted
-## Player ground orders on the original January departure.
+## Player ground orders on the original tactical grid.
 const Fine := preload("res://sim/school_january_path.gd")
 const Regions := preload("res://sim/school_region_route.gd")
 const TILE := Vector2i(32,16)
@@ -12,6 +12,13 @@ const DIRECTIONS := ["","SW","S","SE","W","","E","NW","N","NE"]
 var regions:=Regions.new()
 var orders:Dictionary={}
 var pending_steps:Array[int]=[]
+var ground_order_version: int
+
+func _init(version_override := 0):
+	ground_order_version=version_override
+
+func _version(s) -> int:
+	return ground_order_version if ground_order_version else int(s.departure.get("native_movement_version",0))
 
 ## Original 438BA0 extends a straight patrol until terrain or occupancy stops it.
 static func patrol_goal(s,unit:Dictionary,step:Vector2i) -> Vector2i:
@@ -25,6 +32,7 @@ static func patrol_goal(s,unit:Dictionary,step:Vector2i) -> Vector2i:
 	return last
 
 func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary,primary:Array=[]) -> Dictionary:
+	var version := _version(s)
 	var terrain:Array=s.catalog.passability[unit.movement_type]
 	var occupied:=blocked.duplicate()
 	for other in s.units:
@@ -41,18 +49,18 @@ func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary,primary:Array=[]) -
 	for i in goals.size():
 		var segments:Array[Vector2i]=[]
 		# 47D570 tests the direct local segment before invoking the fine search.
-		if s.departure.get("native_movement_version",0)>=10 and Fine._clear(Fine.raster(current,goals[i]),terrain,s.field_width,occupied):
+		if version>=10 and Fine._clear(Fine.raster(current,goals[i]),terrain,s.field_width,occupied):
 			segments.append(goals[i])
 		else:
 			segments=Fine.find(terrain,s.field_width,s.field_height,current,goals[i],occupied,true)
 		if segments.is_empty() and current!=goals[i]:return {}
 		for j in segments.size():
 			var final_segment:bool=j==segments.size()-1 and i+1<goals.size()
-			var check_occupied:bool=s.departure.get("native_movement_version",0)>=58 and unit.side>=4 and occupied.has(goals[i])
+			var check_occupied:bool=version>=58 and unit.side>=4 and occupied.has(goals[i])
 			if final_segment and current.distance_squared_to(goals[i])<9 and not check_occupied:
 				switches[path.size()]=3
 				break
-			if s.departure.get("native_movement_version",0)>=41 and current!=segments[j]:
+			if version>=41 and current!=segments[j]:
 				var delta:=segments[j]-current
 				var degrees:=int(fposmod(rad_to_deg(atan2(delta.y,delta.x)),360.0))
 				var table:=DIAGONAL if degrees%90 in range(30,61) else AXIAL
@@ -64,9 +72,9 @@ func plan(s,unit:Dictionary,goal:Vector2i,blocked:Dictionary,primary:Array=[]) -
 				if final_segment and cell.distance_squared_to(goals[i])<9 and (not check_occupied or cell==goals[i]):
 					switches[path.size()]=2
 					break
-		if s.departure.get("native_movement_version",0)>=65 and not path.is_empty():
+		if version>=65 and not path.is_empty():
 			leg_goals[path.size()]=goals.slice(i)
-		if s.departure.get("native_movement_version",0)>=61 and i+1<goals.size() and not path.is_empty():
+		if version>=61 and i+1<goals.size() and not path.is_empty():
 			transitions[path.size()]=goals.slice(i+1)
 
 	return {"path":path,"length":path.size(),"switches":switches,"segment_facings":segment_facings,"local_ends":local_ends,"transitions":transitions,"leg_goals":leg_goals,"delay":3}
@@ -93,8 +101,15 @@ func _occupied(s) -> Dictionary:
 		if other.limits.hp>0 and not s._inactive_student(other):occupied[other.cell]=true
 	return occupied
 
+func _other_at(s, cell:Vector2i, id:int) -> bool:
+	for other in s.units:
+		if other.instance_id!=id and other.cell==cell and other.limits.hp>0 and other.source_state==1:
+			return true
+	return false
+
 func advance(s,unit:Dictionary) -> bool:
-	if s.departure.native_movement_version>=82 and orders.get(unit.instance_id,{}).has("pursuit"):
+	var version := _version(s)
+	if version>=82 and orders.get(unit.instance_id,{}).has("pursuit"):
 		for phase in s.phases.values():
 			if phase.target!=unit.instance_id or phase.stage!="cast" or phase.deadline>s.frame:continue
 			if phase.get("notified_release_clock",-1)!=s.elapsed-1:continue
@@ -112,6 +127,7 @@ func finish_steps(s) -> void:
 	pending_steps.clear()
 
 func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
+	var version := _version(s)
 	var id:int=unit.instance_id
 	var order:Dictionary=active_orders.get(id,{})
 	if order.is_empty():return false
@@ -143,7 +159,7 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 			if order.has("detour_goal") and order.has("reroute_seed"):
 				detour.reroute_seed=order.reroute_seed
 			# A delayed detour installs its first waypoint one clock before movement.
-			var installing_detour:bool=s.departure.native_movement_version>=74 and order.has("detour_goal")
+			var installing_detour:bool=version>=74 and order.has("detour_goal")
 			detour.delay=0
 			unit.path=detour.path
 			active_orders[id]=detour
@@ -151,14 +167,41 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 			if installing_detour:continue
 		if unit.path.is_empty():break
 		var next:Vector2i=unit.path[0]
-		if order.has("pursuit") and (s.departure.native_movement_version<65 or order.get("checked_cursor",-1)!=order.length-unit.path.size()):
+		# 47DA30 checks both the upcoming cell and the current goal. If
+		# another unit occupies both queries, 470840 / 43D660 chooses a
+		# walkable free cell around the requested destination (radius 31).
+		var remaining:=next*TILE+TILE/2-fixed/65536
+		if ground_order_version:
+			var cursor: int=order.length-unit.path.size()
+			var first_step: bool=order.get("checked_cursor",-1)!=cursor
+			var arrived: bool=unit.path.size()==1 and unit.cell==next and absi(remaining.x)<=2 and absi(remaining.y)<=2
+			order.checked_cursor=cursor
+			if (first_step or arrived) and _other_at(s,next,id) and _other_at(s,unit.destination,id):
+				var occupied:=_occupied(s)
+				# +4CC is the original click. +4D0 may already be a replacement.
+				var requested:Vector2i=order.get("requested_cell",unit.destination)
+				var free:Vector2i=s._select_free_cell(requested,31,unit.movement_type,occupied)
+				var replacement:Dictionary={} if free==Vector2i(-1,-1) else plan(s,unit,free,occupied)
+				if replacement.is_empty() or replacement.path.is_empty() or replacement.path.back()!=free:
+					unit.path.clear()
+					break
+				unit.destination=free
+				order=replacement
+				order.requested_cell=requested
+				unit.path=order.path
+				active_orders[id]=order
+				continue
+			if arrived:
+				unit.path.pop_front()
+				break
+		if order.has("pursuit") and (version<65 or order.get("checked_cursor",-1)!=order.length-unit.path.size()):
 			var cursor:int=order.length-unit.path.size()
 			order.checked_cursor=cursor
 			var current_goals:Array=[]
 			if order.get("local_ends",{}).has(cursor):
 				current_goals=[next]
 				current_goals.append_array(order.local_ends[cursor])
-			elif s.departure.native_movement_version>=65 and not s.at_cell(next).is_empty():
+			elif version>=65 and not s.at_cell(next).is_empty():
 				for end in order.leg_goals:
 					if end>cursor:
 						current_goals=order.leg_goals[end]
@@ -182,8 +225,7 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 			active_orders[id]=order
 			unit.path=order.path
 			continue
-		var remaining:=next*TILE+TILE/2-fixed/65536
-		if s.departure.native_movement_version>=22 and order.has("period") and unit.path.size()==1 and unit.cell==next and absi(remaining.x)<=2 and absi(remaining.y)<=2:
+		if version>=22 and order.has("period") and unit.path.size()==1 and unit.cell==next and absi(remaining.x)<=2 and absi(remaining.y)<=2:
 			# The terminal movement phase exits before applying another pixel step.
 			unit.path.pop_front()
 			active_orders.erase(id)
@@ -196,7 +238,7 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 		var direction:=Vector2(remaining).normalized()
 		var vx:=direction.x*speed
 		var vy:=direction.y*speed
-		if s.departure.native_movement_version>=37:
+		if version>=37:
 			# 470250 stores speed, angle, direction and scaled components as floats.
 			speed=PackedFloat32Array([unit.combat.movement_rate*(rate if rate else 50)*SOURCE_PERCENT*SOURCE_PERCENT])[0]
 			var angle:float=PackedFloat32Array([atan2(remaining.y,remaining.x)])[0]
@@ -209,7 +251,7 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 		for other in s.units:
 			if other.instance_id!=id and other.cell==next and other.side==unit.side and unit.combat.movement_rate<=other.combat.movement_rate:
 				# 47E320 keeps an active work slot during the first wave's action 13.
-				if other.limits.hp<=0 and not (s.departure.native_movement_version>=79 and s.Map44Patrol.FIRST_WAVE_PERIODS.has(other.instance_id) and other.dead_at>=0 and s.frame-other.dead_at<50):
+				if other.limits.hp<=0 and not (version>=79 and s.Map44Patrol.FIRST_WAVE_PERIODS.has(other.instance_id) and other.dead_at>=0 and s.frame-other.dead_at<50):
 					continue
 				step=step/2
 				break
@@ -232,19 +274,19 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 				if order.segment_facings.has(index):order.segment_facing=order.segment_facings[index]
 				if order.has("segment_facing"):unit.facing=order.segment_facing
 			s._visual(unit,"move")
-		var legacy_end:bool=s.departure.native_movement_version<22 or not order.has("period")
-		if unit.cell==next and (unit.path.size()>1 or (legacy_end and absi(remaining.x)<=2 and absi(remaining.y)<=2)):
+		var legacy_end:bool=version<22 or not order.has("period")
+		if unit.cell==next and (unit.path.size()>1 or (not ground_order_version and legacy_end and absi(remaining.x)<=2 and absi(remaining.y)<=2)):
 			unit.path.pop_front()
 			var cursor:int=order.length-unit.path.size()
 			order.delay=0 if order.has("pursuit") and order.get("local_ends",{}).has(cursor) else 1+int(order.switches.get(cursor,0))
-			if s.departure.native_movement_version>=77 and order.has("period") and not order.has("pursuit") and unit.path.size()==1 and not s.at_cell(unit.destination).is_empty():
+			if version>=77 and order.has("period") and not order.has("pursuit") and unit.path.size()==1 and not s.at_cell(unit.destination).is_empty():
 				var free:Vector2i=s._select_free_cell(unit.destination,31,unit.movement_type,_occupied(s))
 				if free!=Vector2i(-1,-1):
 					order.detour_goal=free
 					order.remaining_goals=[]
 					order.delay=30
 					unit.destination=free
-			if order.has("pursuit") and s.departure.native_movement_version>=65 and order.transitions.has(cursor) and not unit.path.is_empty():
+			if order.has("pursuit") and version>=65 and order.transitions.has(cursor) and not unit.path.is_empty():
 				var leg:Array=order.leg_goals[cursor]
 				if unit.path[0]==leg[0] and not s.at_cell(leg[0]).is_empty():
 					# 47E02A checks the last occupied tile before advancing the region.
@@ -258,6 +300,6 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 	unit.native_pixel_fp=fixed
 	if unit.path.is_empty():
 		active_orders.erase(id)
-		if order.has("period") and s.departure.native_movement_version>=17 and unit.target<0 and unit.cell==unit.destination:
+		if order.has("period") and version>=17 and unit.target<0 and unit.cell==unit.destination:
 			s.opening_patrol.due[id]=s.elapsed+1
 	return true

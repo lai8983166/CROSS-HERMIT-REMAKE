@@ -5,6 +5,7 @@ signal title_requested
 const Sortie := preload("res://sim/school_sortie_session.gd")
 const Field := preload("res://ui/player_first_battle_field.gd")
 const Dialogue := preload("res://ui/player_tactical_dialogue.gd")
+const UnitPanel := preload("res://ui/player_battle_unit_panel.gd")
 const MINI := Rect2(796,617,172,128)
 const BATTLEFIELD := Rect2(0,30,1024,570)
 const CONTINUE := Rect2(360,707,326,39)
@@ -18,6 +19,12 @@ const AI_HELP := [
 ]
 static var skill_names: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/school_purchase_names.json"))
 var command_member := -1
+var selected_members: Array[int] = []
+var selecting := false
+var drag_start := Vector2.ZERO
+var drag_end := Vector2.ZERO
+var held_buttons := 0
+var edge_ticks := 0.0
 var selected_slots := {}
 var skill_modes := {}
 var session := Sortie.new()
@@ -42,6 +49,16 @@ func _ready() -> void:
 	field.show_behind_parent=true
 	add_child(field)
 	resized.connect(_layout_field)
+	get_window().focus_exited.connect(cancel_pointer_gesture)
+	get_window().mouse_exited.connect(cancel_pointer_gesture)
+
+
+func cancel_pointer_gesture() -> void:
+	selecting = false
+	held_buttons = 0
+	edge_ticks = 0
+	pointer = Vector2(-1,-1)
+	queue_redraw()
 
 
 func open(handoff: Dictionary, root: String) -> bool:
@@ -55,7 +72,7 @@ func open(handoff: Dictionary, root: String) -> bool:
 	dialogue.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	Atlas.use_software_cursor(self)
-	var ids := [0,1,2,4,7,20,195,196,197,198,205,235,550,566,567,568,569,570]
+	var ids := [0,1,2,3,4,7,11,12,13,14,15,16,17,18,20,195,196,197,198,205,235,550,566,567,568,569,570]
 	for member in session.controlled_units():
 		var icon: int=30+member.character_id
 		if icon not in ids:ids.append(icon)
@@ -97,7 +114,8 @@ func _layout_field() -> void:
 
 
 func _set_camera(point: Vector2) -> void:
-	var limit:=Vector2(session.field_width*32,session.field_height*16)-BATTLEFIELD.size
+	# 43B460/43C700 subtract 0x400 and 0x238 from the map dimensions.
+	var limit:=Vector2(session.field_width*32-1024,session.field_height*16-568)
 	camera=point.clamp(Vector2.ZERO,limit).floor()
 	field.origin=-camera
 	field.queue_redraw()
@@ -112,10 +130,51 @@ func field_point(cell: Vector2i) -> Vector2:
 	return BATTLEFIELD.position+Vector2(cell)*Vector2(32,16)+Vector2(16,8)-camera
 
 
-func _select_member(id: int) -> void:
-	if session.select(id):
-		command_member=id
-		_sync_range()
+func _select_members(ids: Array[int]) -> void:
+	selected_members.assign(ids)
+	command_member = -1 if ids.is_empty() else ids[0]
+	if command_member >= 0:
+		session.select(command_member)
+	if ids.size() > 1:
+		for id in ids: skill_modes.erase(id)
+	field.selection_ids.assign(ids)
+	_sync_range()
+
+
+func _selection_rect() -> Rect2:
+	return Rect2(drag_start,drag_end-drag_start).abs()
+
+
+func _finish_selection(additive: bool) -> void:
+	selecting = false
+	var box := _selection_rect()
+	var is_drag := drag_start != drag_end
+	var hits: Array[int] = []
+	var party := session.controlled_units()
+	# 46EDA0 tries the roster first, including a box crossing its portraits.
+	for i in party.size():
+		var badge := Rect2(0,30+i*57,50,56)
+		if party[i].source_state == 1 and party[i].limits.hp > 0 and box.intersects(badge,true):
+			hits.append(party[i].instance_id)
+	if hits.is_empty():
+		if is_drag:
+			for unit in party:
+				if unit.source_state != 1 or unit.limits.hp <= 0: continue
+				var body := field.hit_rect(unit)
+				body.position += BATTLEFIELD.position
+				if box.intersects(body,true):
+					hits.append(unit.instance_id)
+		else:
+			var unit := field.pick_unit(drag_end-BATTLEFIELD.position)
+			if unit.get("controllable",false): hits.append(unit.instance_id)
+	if additive:
+		var toggled: Array[int] = []
+		for unit in party:
+			var id: int = unit.instance_id
+			if selected_members.has(id) != hits.has(id): toggled.append(id)
+		_select_members(toggled)
+	else:
+		_select_members(hits)
 
 
 func _sync_range() -> void:
@@ -190,6 +249,7 @@ func _sync() -> void:
 				ending_index=0
 				_ending_page()
 	if is_inside_tree():
+		if stage != "active": selecting = false
 		_sync_range()
 		field.reveal()
 		field.queue_redraw()
@@ -209,9 +269,33 @@ func _ending_page() -> void:
 
 
 func _process(delta: float) -> void:
+	if stage == "active":
+		_scroll_edges(delta)
 	if stage in ["active","consuming"]:
 		session.advance(delta)
 		_sync()
+
+
+func _scroll_edges(delta: float) -> void:
+	if held_buttons != 0 or not CANVAS.has_point(pointer):
+		edge_ticks = 0
+		return
+	# 43C920 uses the outermost pixel of the full client, including the HUD.
+	# A smaller window can span more than one logical pixel per display pixel.
+	var stretch := get_viewport().get_final_transform().get_scale()
+	var factor := minf(size.x/1024.0,size.y/768.0)
+	var edge := Vector2.ONE / (stretch * factor)
+	var direction := Vector2(
+		-1 if pointer.x < 1 else 1 if pointer.x >= 1024-ceilf(edge.x) else 0,
+		-1 if pointer.y < 1 else 1 if pointer.y >= 768-ceilf(edge.y) else 0)
+	if direction == Vector2.ZERO:
+		edge_ticks = 0
+		return
+	edge_ticks += delta * 60.0
+	var ticks := floori(edge_ticks)
+	if ticks:
+		edge_ticks -= ticks
+		_set_camera(camera + direction * 16 * ticks)
 
 
 func _confirm() -> void:
@@ -237,6 +321,13 @@ func _confirm() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and not event.pressed and held_buttons == 0:
+		return # Godot can deliver the captured release after a window/letterbox cancellation.
+	# A release outside the OS client can also be reported only by the next
+	# in-window motion. Its button mask describes the buttons still held.
+	if event is InputEventMouseMotion:
+		held_buttons &= event.button_mask
+		if (held_buttons & MOUSE_BUTTON_MASK_LEFT) == 0: selecting = false
 	if event is InputEventMouse:
 		pointer=logical_point(event.position)
 		queue_redraw()
@@ -253,41 +344,44 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		queue_redraw()
 		return
-	if not event is InputEventMouseButton or not event.pressed or not CANVAS.has_point(pointer):return
+	if event is InputEventMouseMotion and selecting:
+		drag_end = pointer.clamp(BATTLEFIELD.position,BATTLEFIELD.end-Vector2.ONE)
+		accept_event()
+		return
+	if not event is InputEventMouseButton: return
+	if event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]:
+		var mask: int = 1 << (event.button_index-1)
+		if event.pressed: held_buttons |= mask
+		else: held_buttons &= ~mask
+	if not event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT and selecting:
+			drag_end = pointer.clamp(BATTLEFIELD.position,BATTLEFIELD.end-Vector2.ONE)
+			if stage == "active" and CANVAS.has_point(pointer): _finish_selection(event.ctrl_pressed)
+			selecting = false
+			accept_event()
+			queue_redraw()
+		return
+	if not CANVAS.has_point(pointer): return
 	if event.button_index==MOUSE_BUTTON_RIGHT and stage=="active" and BATTLEFIELD.has_point(pointer):
-		if command_member<0:return
-		var cell:=Vector2i(((pointer-BATTLEFIELD.position+camera)/Vector2(32,16)).floor())
-		if skill_modes.get(command_member,false):
-			var member:=session.find_unit(command_member)
-			var skill: int=member.input.equipped_skills[selected_slots.get(command_member,0)]
-			if skill==20:
-				var target:=field.pick_unit(pointer-BATTLEFIELD.position)
-				session.cast_aimed_skill(command_member,target.get("instance_id",-1),skill)
-			else:
-				session.cast_field_spell(command_member,cell,skill)
-		else:
-			session.move_from_canvas(command_member,cell)
+		_issue_order()
 	elif event.button_index==MOUSE_BUTTON_LEFT:
 		match stage:
 			"active":
 				if Rect2(0,0,101,30).has_point(pointer):stage="retreat"
 				elif MINI.has_point(pointer):
 					_set_camera((pointer-MINI.position)*Vector2(session.field_width*32,session.field_height*16)/MINI.size-BATTLEFIELD.size/2)
-				elif pointer.x<50 and BATTLEFIELD.has_point(pointer):
-					var row:=floori((pointer.y-30)/58.0)
-					var party:=session.controlled_units()
-					if row<party.size() and fmod(pointer.y-30,58.0)<55:_select_member(party[row].instance_id)
-				elif command_member>=0 and ATTACK_MODE.has_point(pointer):
+				elif BATTLEFIELD.has_point(pointer):
+					drag_start = pointer
+					drag_end = pointer
+					selecting = true
+				elif selected_members.size()==1 and ATTACK_MODE.has_point(pointer):
 					skill_modes[command_member]=not skill_modes.get(command_member,false)
 					_sync_range()
-				elif command_member>=0 and _slot_at(pointer)>=0:
+				elif selected_members.size()==1 and _slot_at(pointer)>=0:
 					selected_slots[command_member]=_slot_at(pointer)
 					_sync_range()
-				elif command_member>=0 and _strategy_at(pointer)>=0:
-					session.command_student_ai(command_member,_strategy_at(pointer))
-				elif BATTLEFIELD.has_point(pointer):
-					var unit:=field.pick_unit(pointer-BATTLEFIELD.position)
-					if unit.get("controllable",false):_select_member(unit.instance_id)
+				elif _strategy_at(pointer)>=0:
+					for id in selected_members: session.command_student_ai(id,_strategy_at(pointer))
 			"retreat":
 				if Rect2(517,376,102,28).has_point(pointer):
 					session.request_return()
@@ -303,6 +397,24 @@ func _gui_input(event: InputEvent) -> void:
 	queue_redraw()
 
 
+func _issue_order() -> void:
+	if selected_members.is_empty(): return
+	var at := pointer-BATTLEFIELD.position
+	var cell := Vector2i(((at+camera)/Vector2(32,16)).floor())
+	var target := field.pick_unit(at)
+	if selected_members.size()==1 and skill_modes.get(command_member,false):
+		var member := session.find_unit(command_member)
+		var skill: int = member.input.equipped_skills[selected_slots.get(command_member,0)]
+		if skill==20: session.cast_aimed_skill(command_member,target.get("instance_id",-1),skill)
+		else: session.cast_field_spell(command_member,cell,skill)
+		return
+	for id in selected_members:
+		if not target.is_empty() and target.side==5:
+			session.command_attack(id,target.instance_id)
+		else:
+			session.move_from_canvas(id,cell)
+
+
 func _draw() -> void:
 	if common.is_empty() or stage.is_empty():return
 	var factor := minf(size.x/1024.0,size.y/768.0)
@@ -311,7 +423,9 @@ func _draw() -> void:
 		_draw_results()
 	else:
 		draw_texture(common[0],Vector2.ZERO)
-		draw_texture(common[4],Vector2(0,600))
+		var inspected := _inspected_member()
+		draw_texture(common[4 if inspected.is_empty() else 3],Vector2(0,600))
+		if not inspected.is_empty(): UnitPanel.draw(self,inspected)
 		draw_texture(common[1],Vector2(396,600))
 		draw_texture(common[2],Vector2(794,600))
 		_draw_commands()
@@ -325,6 +439,8 @@ func _draw() -> void:
 		write_text(Vector2(327,20),"--:--:-- / --:--:--",15)
 		write_text(Vector2(558,20),"%02d:%02d:%02d" % [clock/3600,clock/60%60,clock%60],15)
 		_draw_roster()
+		if stage=="active" and selecting and drag_start!=drag_end:
+			draw_rect(_selection_rect(),Color(1,1,1,0.5),false,1)
 		if stage in ["opening","event","ending","notice"]:
 			draw_rect(CANVAS,Color(0,0,0,0.48))
 		if stage=="notice":draw_texture(notice,Vector2(256,80))
@@ -337,20 +453,30 @@ func _draw() -> void:
 	if CANVAS.has_point(pointer) and not dialogue.visible:draw_texture(common[550],pointer)
 
 
+func _inspected_member() -> Dictionary:
+	if stage != "active": return {}
+	if BATTLEFIELD.has_point(pointer) and not selecting:
+		var hovered := field.pick_unit(pointer-BATTLEFIELD.position)
+		if hovered.get("controllable",false): return hovered
+	if command_member < 0: return {}
+	return session.find_unit(command_member)
+
+
 func _draw_roster() -> void:
 	var index:=0
 	for member in session.controlled_units():
-		var y:=30+index*58
+		var y:=30+index*57
 		if y>=600:break
 		draw_texture(common[30+member.character_id],Vector2(0,y))
-		if member.instance_id==command_member:
-			draw_rect(Rect2(0,y,50,50),Color.GREEN,false,1)
+		if selected_members.has(member.instance_id):
+			draw_rect(Rect2(1,y+1,48,46),Color.GREEN,false,2)
 		for n in 2:
 			var key: String=["hp","mp"][n]
 			var length: float=48.0*member.limits[key]/maxi(1,member.limits[key+"_max"])
-			var rect:=Rect2(1,y+50+n*3,48,3)
+			var rect:=Rect2(1,y+49+n*3,48,3)
 			draw_rect(rect,Color.BLACK)
 			draw_rect(Rect2(rect.position,Vector2(length,2)),Color.RED if n==0 else Color.LIME_GREEN)
+		UnitPanel.clock(self,Vector2(54,y+32),member)
 		index+=1
 
 

@@ -11,6 +11,7 @@ const Cycle := preload("res://sim/school_cycle_session.gd")
 const Campaign := preload("res://sim/school_native_campaign.gd")
 const Story := preload("res://ui/player_story.gd")
 const School := preload("res://ui/player_school.gd")
+const FirstBattle := preload("res://ui/player_first_battle.gd")
 const TITLE_WAIT := 3660.0 / 60.0
 
 var data_root := ""
@@ -83,12 +84,16 @@ func _play_opening() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
+	if event is InputEventMouseButton or (current is FirstBattle and event is InputEventMouseMotion):
 		# At fractional stretch the first letterbox pixel can localize to 1023.99994.
 		var to_window := get_viewport().get_final_transform()
 		var bounds := to_window * get_global_rect()
 		var pixels := Rect2i(bounds.position.round(), bounds.end.round() - bounds.position.round())
 		if not pixels.has_point(Vector2i((to_window * event.position).round())):
+			if current is FirstBattle:
+				current.cancel_pointer_gesture()
+				# Let Godot release its GUI mouse capture after cancelling the drag.
+				if event is InputEventMouseButton and not event.pressed: return
 			get_viewport().set_input_as_handled()
 			return
 	if screen != "opening": return
@@ -315,7 +320,7 @@ func _depart() -> void:
 			return
 	var handoff := campaign.departure()
 	if handoff.get("date") == [4,1]:
-		var first := preload("res://ui/player_first_battle.gd").new()
+		var first := FirstBattle.new()
 		first.loot_preview = campaign.loot_groups
 		first.result_confirmed.connect(_first_result)
 		first.title_requested.connect(_title)

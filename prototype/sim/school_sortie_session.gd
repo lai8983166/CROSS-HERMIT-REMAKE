@@ -27,6 +27,7 @@ const Map44Move := preload("res://sim/school_map44_move.gd")
 const Map44Attack := preload("res://sim/school_map44_attack.gd")
 var map44_attack:Map44Attack
 var map44_movement:Map44Move
+var player_ground_orders:Map44Move
 const Map44Patrol:=preload("res://sim/school_map44_patrol.gd")
 var opening_patrol:Map44Patrol
 var planning_move:=-1
@@ -286,6 +287,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	january_active=january
 	if native_january and handoff.get("native_movement_version",1)>=3:
 		map44_movement=Map44Move.new()
+		player_ground_orders=map44_movement
 		if handoff.native_movement_version>=8:opening_patrol=Map44Patrol.new()
 		if handoff.native_movement_version>=5:map44_attack=Map44Attack.new()
 		if not map44_movement.regions.load_map44():return false
@@ -295,6 +297,10 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 		one_mission.student_ai=one_mission.patrols and handoff.get("map01_student_ai",false)
 		if one_mission.patrols:next_catalog.spells.rows["29"]=OneBattle.RESTORE_ROW
 		if one_mission.patrols and not January.load_movement():return false
+		if one_mission.patrols and handoff.get("map01_ground_orders",false):
+			player_ground_orders=Map44Move.new(86)
+			if not player_ground_orders.regions.load_map01():return false
+			for student in candidates:student.facing="S"
 	if early_id==2:two_mission=TwoBattle.new()
 	scene_id=sid;field_width=width;field_height=height;catalog=next_catalog
 	catalog["skins"]=source["skins"];combat_rules=source["attack_rules"]
@@ -445,8 +451,8 @@ func _route_units(mover: Dictionary) -> Array:
 
 
 func _navigation_path(unit: Dictionary,destination: Vector2i,blocked: Dictionary) -> Array[Vector2i]:
-	if map44_movement and planning_move==unit.instance_id:
-		planned_move=map44_movement.plan(self,unit,destination,blocked)
+	if player_ground_orders and planning_move==unit.instance_id:
+		planned_move=player_ground_orders.plan(self,unit,destination,blocked)
 		if planned_move.is_empty():return []
 		return planned_move.path
 	if _uses_projected_movement():
@@ -1325,6 +1331,9 @@ func command_move(id: int, cell: Vector2i) -> bool:
 func command_student_ai(id: int, mode: int) -> bool:
 	return one_mission!=null and one_mission.set_strategy(self,id,mode)
 
+func _accept_occupied_goal(unit: Dictionary) -> bool:
+	return one_mission!=null and player_ground_orders!=null and unit.get("controllable",false)
+
 func _sortie_move(id:int, cell:Vector2i, second_clock:bool) -> bool:
 	if field_spell.get("caster",-1)==id or healing_spell.get("caster",-1)==id or aimed_skills.has(id) or other_field_casts.has(id):return false
 	if (january_active or scene_id in [9,14,15,16,20,21,22,24,29,31,32,33,35,41,44,45]):
@@ -1335,14 +1344,14 @@ func _sortie_move(id:int, cell:Vector2i, second_clock:bool) -> bool:
 		var ally := at_cell(cell)
 		if _support_target(ally) and ally["limits"]["hp"]<ally["limits"]["hp_max"]:
 			return command_attack(id,unit_key(ally))
-	if scene_id in [1,2,3,11,20,21,22,24,29,31,32,33,35,41,44,45] and not at_cell(cell).is_empty():return false
-	if not map44_movement:return super.command_move(id,cell)
+	if scene_id in [1,2,3,11,20,21,22,24,29,31,32,33,35,41,44,45] and not at_cell(cell).is_empty() and not _accept_occupied_goal(find_unit(id)):return false
+	if not player_ground_orders:return super.command_move(id,cell)
 	planning_move=id
 	planned_move={}
 	var accepted:=super.command_move(id,cell)
 	if accepted and map44_attack and map44_attack.reactions.has(id):map44_attack.reactions[id].goal=cell
 	if accepted and not planned_move.is_empty():
-		map44_movement.orders[id]=planned_move
+		player_ground_orders.orders[id]=planned_move
 		if second_clock:
 			planned_move.delay+=1
 			if not _trace_overflow:_trace.back().append(1)
@@ -1351,13 +1360,17 @@ func _sortie_move(id:int, cell:Vector2i, second_clock:bool) -> bool:
 	return accepted
 
 func position(unit:Dictionary) -> Vector2:
-	if map44_movement and unit.has("native_pixel_fp") and (map44_movement.orders.has(unit.instance_id) or unit.path.is_empty()):
+	if player_ground_orders and unit.has("native_pixel_fp") and (player_ground_orders.orders.has(unit.instance_id) or unit.path.is_empty()):
 		return Vector2(unit.native_pixel_fp)/65536.0
 	return super.position(unit)
 
 
 func _advance_manual_move(unit:Dictionary) -> bool:
-	return map44_movement!=null and map44_movement.advance(self,unit)
+	if not player_ground_orders:return false
+	if one_mission and not player_ground_orders.orders.has(unit.instance_id):
+		unit.erase("native_pixel_fp")
+		return false
+	return player_ground_orders.advance(self,unit)
 
 
 
@@ -1964,6 +1977,7 @@ func close() -> void:
 	result_loot_time=-1
 	result_growth_time=-1
 	map44_movement=null
+	player_ground_orders=null
 	opening_patrol=null
 	map44_attack=null
 	january_strike_impacts.clear()

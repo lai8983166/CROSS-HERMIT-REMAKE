@@ -146,14 +146,19 @@ func walkable(cell: Vector2i, mode := 0) -> bool:
 		and catalog["passability"][mode][cell.y*field_width+cell.x] != 0
 
 
+func _accept_occupied_goal(_unit: Dictionary) -> bool:
+	return false
+
+
 func command_move(identity: int, destination: Vector2i) -> bool:
 	var unit := find_unit(identity)
 	if not ready or unit.is_empty(): return false
-	if not walkable(destination,unit["movement_type"]) or _blocked(identity).has(destination):
+	var blocked := _blocked(identity)
+	if not walkable(destination,unit["movement_type"]) or (blocked.has(destination) and not _accept_occupied_goal(unit)):
 		reason = "blocked"; return false
 	if destination == unit["cell"]:
 		return stop(identity)
-	var path := _navigation_path(unit,destination,_blocked(identity))
+	var path := _navigation_path(unit,destination,blocked)
 	if path.is_empty() or path.back() != destination:
 		reason = "unreachable"; return false
 	if unit["path"].is_empty(): unit_voice_event.emit(unit,4)
