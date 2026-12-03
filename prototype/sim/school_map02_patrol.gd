@@ -173,7 +173,8 @@ func advance(s) -> void:
 				move.orders.erase(id)
 				u.path=[]
 				u.destination=Vector2i(-1,-1)
-				if pursuit and u.combat.attack_id==401: pursuit.begin(u,clock)
+				if pursuit and (u.combat.attack_id==401 or s.departure.get("map02_shared_chase",false)):
+					pursuit.begin(u,clock)
 				continue
 			# 47DBD0 returns 1 at the foot. 476C55 switches to phase 3,
 			# so one more search precedes 47D830 reporting completion.

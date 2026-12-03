@@ -166,6 +166,13 @@ func advance(s,u: Dictionary,clock: int) -> void:
 		requests[id]=s.two_mission._fixed_foot(s,target)/65536
 		return
 	if s.student_orders._in_mask(s,u.cell,target.cell,u.combat.attack_range):
+		# The pursuit is shared. Only 401 uses the measured melee phases.
+		if u.combat.attack_id!=401:
+			_stop(s,u)
+			active.erase(id)
+			requests.erase(id)
+			s._visual(u,"idle")
+			return
 		_attack(s,u,target,clock)
 		return
 	if clock>entered:
