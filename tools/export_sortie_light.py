@@ -1,4 +1,5 @@
-"""Keep EFCT timing and placement only. The runtime reads original pixels."""
+"""Export the sortie's skill/physical effect references and EFCT timelines."""
+import argparse
 import hashlib
 import json
 import struct
@@ -7,29 +8,49 @@ import pefile
 
 import dxanim_lib as dx
 from fx_export import ROOT, SOURCE, split_global_id
+from skill_visual_export import DETAIL_COUNT, DETAIL_STRIDE, DETAIL_VA, EXE, IMAGE_BASE, NEXT_TABLE_VA
+
+
+OUTPUT = ROOT / "prototype/data/sortie_light.json"
+EXE_SHA256 = "588b4288e4c737dc489d2b9bc0652cca85e3d668b1784942ef4b4bda916f1005"
+EFCT_SHA256 = "9c0a8896610e8168f324bc0ca91bc7e860024a8e54cf713db8ad33c2f8906106"
+# 482D60 adds rand()%5 for these base effects after selecting a physical reaction.
+VARIANT_BASES = {2001, 2007, 2012, 2018, 2023, 2029, 2052, 2057}
+
+
+def checked_bytes(path, digest):
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError(f"unexpected SHA-256 for {path}")
+    return data
 
 
 def build():
-    data = SOURCE.read_bytes()
-    assert hashlib.sha256(data).hexdigest() == "9c0a8896610e8168f324bc0ca91bc7e860024a8e54cf713db8ad33c2f8906106"
+    pe = pefile.PE(data=checked_bytes(EXE, EXE_SHA256), fast_load=True)
+    detail = pe.get_data(DETAIL_VA - IMAGE_BASE, DETAIL_COUNT * DETAIL_STRIDE)
+    # Keep zero rows. Columns 0/1 are the established caster-side lookup.
+    # Columns 2/3 resolve the target sync/impact independently from physical hits.
+    skills = {}
+    for index in range(DETAIL_COUNT):
+        cast, release, _, sync, impact = struct.unpack_from("<5h", detail, index * DETAIL_STRIDE + 4)
+        skills[index] = [cast, release, sync, impact]
+    physical = pe.get_data(NEXT_TABLE_VA - IMAGE_BASE, DETAIL_COUNT * 6)
+    hits = {i: triple for i, triple in enumerate(struct.iter_unpack("<3h", physical)) if any(triple)}
+    hit_ids = {effect for triple in hits.values() for effect in triple if effect}
+    variant_ids = {base + offset for base in VARIANT_BASES & hit_ids for offset in range(1, 5)}
+    # The sortie's existing area-damage feedback selects the direct impact for 59.
+    hits[59] = (0, skills[59][3], skills[59][3])
+    heals = {i: skills[i][3] for i in (29, 31, 48)}
+    effects = {effect for row in skills.values() for effect in row if effect}
+    # 48FC10 attaches 1030 after applying barrier condition 50.
+    effects.update(hit_ids | variant_ids | {1030})
+
+    data = checked_bytes(SOURCE, EFCT_SHA256)
     offsets = dx.parse_dxanim(data)
     _, count, _ = dx.parse_container(data, offsets[6])
     rects = dx.parse_block5_rects(data, offsets[5], count)
-    rows = json.loads((ROOT / "prototype/data/skill_visuals.json").read_bytes())["rows"]
-    skills = {i: [rows[i]["cast_fx"], rows[i]["release_fx"]]
-              for i in (2, 11, 20, 29, 31, 48, 55, 57, 59, 75)}
-    exe = (ROOT / "analysis/hermit_game.exe").read_bytes()
-    assert hashlib.sha256(exe).hexdigest() == "588b4288e4c737dc489d2b9bc0652cca85e3d668b1784942ef4b4bda916f1005"
-    pe = pefile.PE(data=exe, fast_load=True)
-    # 482D60 uses three signed shorts per attack, guard / normal / heavy.
-    hits = {i: struct.unpack("<3h", pe.get_data(0x213B78 + 6*i, 6)) for i in range(len(rows))}
-    hits = {i: v for i, v in hits.items() if any(v)}
-    # The area spell dispatches its impact directly, outside the physical table.
-    hits[59] = (0, rows[59]["impact_fx"], rows[59]["impact_fx"])
-    hit_ids = {k for triple in hits.values() for k in triple if k}
-    heals = {i: rows[i]["impact_fx"] for i in (29, 31, 48)}
     clips = {}
-    for key in sorted(set(heals.values()) | hit_ids | {1030,3069} | {k for pair in skills.values() for k in pair if k}):
+    for key in sorted(effects):
         raw = dx.interpret_animation(data, *split_global_id(key), offs=offsets)
         steps = []
         for step in raw["steps"]:
@@ -37,13 +58,25 @@ def build():
             for layer in step["layers"]:
                 frame = layer["frame"]
                 w, h, x, y = rects[frame]
-                layers.append([frame, x-w//2+layer["x"], y-h//2+layer["y"],
-                               layer["flip_x"], layer["flip_y"], layer["draw_group"]])
+                # 40B0F0 uses descriptor byte +6's low bits as the drawing mode
+                # and +7 as opacity. Mode zero resets opacity to 255.
+                mode = layer["flags"] & 3
+                alpha = layer["palette"] if mode else 255
+                layers.append([frame, x - w // 2 + layer["x"], y - h // 2 + layer["y"],
+                               layer["flip_x"], layer["flip_y"], layer["draw_group"], mode, alpha])
             steps.append(dict(duration_ticks=step["duration_ticks"], layers=layers))
         clips[key] = dict(loop_from=raw["loop_from"], duration=raw["duration_ticks"], steps=steps)
     return dict(skills=skills, hits=hits, heals=heals, clips=clips)
 
 
 if __name__ == "__main__":
-    out = ROOT / "prototype/data/sortie_light.json"
-    out.write_bytes((json.dumps(build(), separators=(",", ":"))+"\n").encode())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="compare the checked-in catalog to a fresh export")
+    args = parser.parse_args()
+    encoded = (json.dumps(build(), separators=(",", ":")) + "\n").encode()
+    if args.check:
+        if OUTPUT.read_bytes() != encoded:
+            raise SystemExit(f"stale catalog: {OUTPUT}")
+        print(f"{OUTPUT.name}: {len(encoded)} bytes match the source")
+    else:
+        OUTPUT.write_bytes(encoded)
