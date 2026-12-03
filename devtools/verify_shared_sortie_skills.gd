@@ -62,21 +62,21 @@ func cast_field(role: int, skill: int, cost: int) -> void:
 		while not view.session.pending_wards.is_empty() and view.stage=="active":ticks(1)
 		check(member.get("barrier_until",0)>view.session.elapsed,"barrier did not land")
 
-func approach_enemy() -> Dictionary:
-	var member:=view.session.find_unit(4)
+func approach_enemy(role:=4, skill:=20) -> Dictionary:
+	var member:=view.session.find_unit(role)
 	for step in 280:
 		var targets:=view.session.enemies().filter(func(e):return e.side==5 and e.source_state==1 and e.category==5 and e.limits.hp>0)
 		targets.sort_custom(func(a,b):return member.cell.distance_squared_to(a.cell)<member.cell.distance_squared_to(b.cell))
 		for target in targets:
-			if view.session._distance(member,target)>view.session.skill_reach(4,20):continue
+			if view.session._distance(member,target)>view.session.skill_reach(role,skill):continue
 			click(view.mini_point(target.cell))
 			if hit_point(target)!=Vector2.INF:return target
 		if targets.is_empty() or view.stage!="active" or member.limits.hp<=0:break
 		if step%8!=0:
 			ticks(15)
 			continue
-		select_role(4)
-		if view.skill_modes.get(4,false):click(view.ATTACK_MODE.get_center())
+		select_role(role)
+		if view.skill_modes.get(role,false):click(view.ATTACK_MODE.get_center())
 		var enemy: Dictionary=targets[0]
 		var point: Vector2i=enemy.cell
 		click(view.mini_point(point))

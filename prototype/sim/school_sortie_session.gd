@@ -1357,7 +1357,9 @@ func _update_aimed_skills() -> void:
 			attack.power+=row.decode_s16(32)+int(agility*row.decode_s16(34)/100)
 			attack.power_range+=row.decode_s16(36)+int(agility*row.decode_s16(38)/100)
 		else:attack.power_range=attack.power
-		var damage:=Inputs.damage(attack,_packet(target),rng,cast.skill==75)
+		var presentation:Dictionary={}
+		var damage:=Inputs.damage(attack,_packet(target),rng,cast.skill==75,presentation)
+		_show_damage(target,cast.skill,damage,presentation.get("reaction",-1))
 		_statue_damage(caster,target,damage)
 		if cast.skill==20 and damage>0 and target.limits.hp>0:
 			# 48B980/4828A0 condition 4. All four statue jobs have modifier zero.
@@ -1455,6 +1457,7 @@ func _update_field_spell(cast: Dictionary = field_spell) -> void:
 			continue
 		var hp: int=target["limits"]["hp"]
 		var damage := Inputs.damage(attack,_packet(target),rng,true)
+		_show_damage(target,skill,damage)
 		target["limits"]["hp"]=maxi(0,hp-damage)
 		if target["limits"]["hp"]==0:
 			_record_defeat(caster,target)

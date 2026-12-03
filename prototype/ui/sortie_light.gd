@@ -57,7 +57,7 @@ func refresh(field, visible_units:Array) -> void:
 	var s=field.session
 	if s.has_method("cast_width"):
 		var clock:int=s.elapsed+field.animation_clock()%2
-		for event in s.events:
+		for event in s.combat_feedback:
 			var reaction:int=event.get("reaction",0)
 			var key:=str(event.get("attack",0))
 			if reaction==0 or not table.hits.has(key):continue

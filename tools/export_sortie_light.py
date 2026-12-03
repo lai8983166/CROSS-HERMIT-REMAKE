@@ -24,6 +24,8 @@ def build():
     # 482D60 uses three signed shorts per attack, guard / normal / heavy.
     hits = {i: struct.unpack("<3h", pe.get_data(0x213B78 + 6*i, 6)) for i in range(len(rows))}
     hits = {i: v for i, v in hits.items() if any(v)}
+    # The area spell dispatches its impact directly, outside the physical table.
+    hits[59] = (0, rows[59]["impact_fx"], rows[59]["impact_fx"])
     hit_ids = {k for triple in hits.values() for k in triple if k}
     clips = {}
     for key in sorted(hit_ids | {1030,3069} | {k for pair in skills.values() for k in pair if k}):

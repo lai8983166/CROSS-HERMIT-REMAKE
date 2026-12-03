@@ -324,9 +324,9 @@ static func result_pose(damage: int, age: int) -> Dictionary:
 
 
 func _draw_results() -> void:
-	if combat_sheet==null or not "events" in session:return
+	if combat_sheet==null or not "combat_feedback" in session:return
 	var now:=animation_clock()
-	for event in session.events:
+	for event in session.combat_feedback:
 		if not event.has("damage"):continue
 		var age:int=now-2*event.frame
 		var guard:bool=event.get("reaction",0)==4

@@ -19,6 +19,7 @@ const OPENING_CONFIRMATIONS := [1,2,6,9]
 var combat_rules: Dictionary = {}
 var phases: Dictionary = {}
 var events: Array[Dictionary] = []
+var combat_feedback: Array[Dictionary] = []
 var rng: Variant = RandomNumberGenerator.new()
 var source_actors: Dictionary = {}
 var party_standby := false
@@ -94,7 +95,7 @@ func open(preparation: Dictionary, combat: Dictionary, raw := "") -> bool:
 	units = next_units; catalog = base.catalog.duplicate(true); catalog["skins"] = source["skins"].duplicate(true)
 	catalog["skins"].merge(waves["skins"],true)
 	_maps = base._maps; _reserved.clear(); _accumulator = 0.0
-	combat_rules = rules; source_actors = new_actors; phases.clear(); events.clear()
+	combat_rules = rules; source_actors = new_actors; phases.clear(); events.clear(); combat_feedback.clear()
 	frame = 0; paused = false; ready = true; selected_id = units[0]["character_id"]; reason = "ready"
 	rng.seed = source["trial_policy"]["seed"]; trial_complete = false
 	_ending_phase = "opening"; _ending_outcome = ""; _ending_summary = {}
@@ -308,11 +309,18 @@ func _hit(unit: Dictionary, target: Dictionary) -> void:
 	_apply_damage(unit,target,value,presentation.get("reaction",-1))
 
 
+# Keep presentation out of the ordinary attack log used by mission scripts.
+func _show_damage(target:Dictionary, attack:int, value:int, reaction:int=-1) -> void:
+	if reaction<0:reaction=0 if value<0 else 4 if value==0 else 1
+	combat_feedback.append({"frame":frame,"target":unit_key(target),"attack":attack,"damage":value,"reaction":reaction})
+	if combat_feedback.size()>64:combat_feedback.pop_front()
+
+
 func _apply_damage(unit:Dictionary,target:Dictionary,value:int,reaction:int=-1) -> void:
 	var before: int = target["limits"]["hp"]
 	if value >= 0: target["limits"]["hp"] = maxi(0,before-value)
-	if reaction<0:reaction=0 if value<0 else 4 if value==0 else 1
-	events.append({"attack":unit.combat.attack_id,"reaction":reaction,"frame":frame,"attacker":unit_key(unit),"target":unit_key(target),"damage":value,
+	_show_damage(target,unit.combat.get("attack_id",0),value,reaction)
+	events.append({"frame":frame,"attacker":unit_key(unit),"target":unit_key(target),"damage":value,
 		"before_hp":before,"after_hp":target["limits"]["hp"]})
 	if events.size() > 64: events.pop_front()
 	if target["limits"]["hp"] <= 0:
@@ -707,7 +715,7 @@ func battle_trace() -> Dictionary:
 
 func close() -> void:
 	party_standby = false
-	super.close(); combat_rules.clear(); phases.clear(); events.clear(); source_actors.clear(); trial_complete = false
+	super.close(); combat_rules.clear(); phases.clear(); events.clear(); combat_feedback.clear(); source_actors.clear(); trial_complete = false
 	_ending_phase = "closed"; _ending_outcome = ""; _ending_summary.clear()
 	_result_consumer = null; _initial_enemies = 0; _record_calls = 0
 	_opening_pages.clear(); _opening_index = -1
