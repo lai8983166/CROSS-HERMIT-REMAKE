@@ -34,6 +34,8 @@ def samples(archive):
 
 def capture(game, report, stream, confirm_strategy, later=False):
     from observe_second_chase import march
+    if later:
+        report["survey"] = []
     stop = Event()
     with ThreadPoolExecutor(max_workers=1) as pool:
         future = None
@@ -53,6 +55,7 @@ def record(game, report, stream, stop, later):
     report["slots"] = LATER if later else SLOTS
     report["targets"] = []
     targets = {}
+    previous_slots = {}
     previous = 0
     last = -1
     deadline = time.monotonic() + 100
@@ -76,6 +79,14 @@ def record(game, report, stream, stop, later):
         through = game.clock()
         for slot in range(194, 250):
             j = (slot-194)*0x520
+            if report.get("survey") is not None and 1450 <= now <= 1750:
+                # Keep changes only. Record both read clocks, since an update
+                # can be in progress when a direction or destination changes.
+                state = [enemy[j+0x290], enemy[j+0x293], enemy[j+0x28A],
+                         *enemy[j+0x4E7:j+0x4E9], *struct.unpack_from("<hh", enemy, j+0x4D0)]
+                if previous_slots.get(slot) != state:
+                    report["survey"].append([now, through, slot, *state])
+                    previous_slots[slot] = state
             target = struct.unpack_from("<h", enemy, j+0x4EE)[0]
             if targets.get(slot) != target:
                 report["targets"].append([now, slot, target, enemy[j+0x290], enemy[j+0x293]])
