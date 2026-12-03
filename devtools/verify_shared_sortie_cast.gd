@@ -37,12 +37,20 @@ func exercise(_handoff: Dictionary) -> void:
 		if clock%5==0:check(expected==widths[clock/5],"native pixels at %d"%clock)
 		if clock>=167:check(expected==0,"clear at completion")
 		check(member.limits.mp==mp-(15 if clock>=60 else 0),"MP at %d"%clock)
-		if clock in [30,80,138,168] and DisplayServer.get_name()!="headless":
+		if clock in [10,30,80,138,150,168] and DisplayServer.get_name()!="headless":
 			view.field.queue_redraw()
 			await process_frame
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
 			var image:=root.get_texture().get_image()
+			var row := image.get_region(Rect2i(0,78,50,9))
+			var width := 0
+			for x in 50:
+				if row.get_pixel(x,7).to_html(false)=="00ffff":width+=1
+			check(width==s.cast_width(3,0,48),"portrait gauge at %d"%clock)
+			var output := OS.get_environment("VERIFY_ROSTER_BARS")
+			if not output.is_empty():
+				check(row.save_png(output.path_join("%d-%d.png"%[s.scene_id,clock]))==OK,"save roster bars")
 			var light=view.field.light
 			if clock in [30,80]:
 				check(not light.layers.is_empty(),"missing EFCT layers at %d"%clock)
@@ -58,7 +66,7 @@ func exercise(_handoff: Dictionary) -> void:
 						if image.get_pixelv(p)!=plain.get_pixelv(p):changed+=1
 				check(changed>30,"visible light at %d"%clock)
 				print("EFCT ",clock," changed pixels ",changed)
-			else:check(light.loaded.has("3069") and light.loaded.has("1030"),"recipient and status effects")
+			elif clock>=138:check(light.loaded.has("3069") and light.loaded.has("1030"),"recipient and status effects")
 			var feet:=Vector2i((view.field.global_position+view.field.origin+s.position(member)).floor())
 			var count:=0
 			for x in range(-20,20):

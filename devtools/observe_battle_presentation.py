@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from compare_sortie_native import ROOT, observe, screenshot
 
 
-def cast(game, folder, skill):
+def cast(game, folder, skill, roster=False):
     slot=0 if skill in (57,59) else 2
     equipped=int(skill in (31,59))
     record=game.ctrl+0xd0c2c+slot*176
@@ -67,9 +67,9 @@ def cast(game, folder, skill):
             changes.append([clock,*state])
         unit=game.unit(slot)
         mp=struct.unpack("<H",game.read(record+0x1c,2))[0]
-        if not rows or clock-rows[-1][0]>=5:
+        if not rows or clock-rows[-1][0]>=(1 if roster else 5):
             assert game.foreground()
-            screenshot(folder/f"{clock}.png",rect)
+            screenshot(folder/f"{clock}.png",(0,78,50,9) if roster else rect)
             rows.append([clock,game.clock(),unit["action"],mp])
         time.sleep(.002)
     assert min(row[-1] for row in rows)<=initial-{57:15,29:25,31:30,59:75}[skill],rows
@@ -120,7 +120,7 @@ if __name__=="__main__":
     folder.mkdir()
     try:
         skill=59 if label.startswith("storm") else 29 if label.startswith("restore") else 31 if label.startswith("heal") else 57
-        observe(stage,folder,False,field_probe=lambda game:strikes(game,folder) if label.startswith("strike") else cast(game,folder,skill))
+        observe(stage,folder,False,field_probe=lambda game:strikes(game,folder) if label.startswith("strike") else cast(game,folder,skill,label.startswith("roster")))
     except Exception:
         (folder/"error.txt").write_text(traceback.format_exc(),encoding="utf8")
         raise

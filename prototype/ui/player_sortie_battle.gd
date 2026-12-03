@@ -764,8 +764,11 @@ func _draw_roster() -> void:
 		draw_rect(Rect2(at+Vector2(0,48),Vector2(50,9)),Color8(32,32,32))
 		for n in 2:
 			var key: String=["hp","mp"][n]
-			var length := clampi(48*int(member.limits[key])/maxi(1,member.limits[key+"_max"]),0,48)
+			var length := Sortie._counter_pixels(member.limits[key],member.limits[key+"_max"],48)
 			draw_rect(Rect2(at+Vector2(1,49+n*3),Vector2(length,2)),Color.RED if n==0 else Color.GREEN)
+		if session is Sortie:
+			var width: int = session.cast_width(member.instance_id,field.animation_clock()%2,48)
+			if width > 0: draw_rect(Rect2(at+Vector2(1,55),Vector2(width,1)),Color.CYAN)
 		var group := _roster_group(member.character_id)
 		if group in range(10):
 			draw_piece(common[20],at+Vector2(40,32),Rect2(8*(group%5),24+16*(group/5),8,14))

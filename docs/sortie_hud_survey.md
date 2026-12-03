@@ -78,3 +78,12 @@ REA 6.4.0 查询 46DB20、46E3D0、49AB60、49AD90、46E0F0。46DB20 读记录�
 - nativePortraitStable.zip，29804 B，130a95c16517c0861c31b316113556b78059b08b1869b72f17fdadf1d5a1bedd
 - portraits-before-window.zip，52852 B，947b28154078602443608b8689670c79774355d99d982794c6a7f5bbb47338af
 - portraits-seats-window.zip，47400 B，64fb2bdf98cd3906d379f26c46f3ebc5d59313f73c062ac08885ee3171895e03
+
+## 头像下遗漏的施法与恢复条
+
+首战对自己用 57，观察头像下第三行。此前只有人物脚下有青条。上节 REA 的 rea-number 查询显示，46E0F0 另在头像相对 (1,55) 画一像素高的青条。先取整到百分比，再按 48 像素计算。恢复计数 +10h 优先，准备计数 +0Ch 反向填充。HP、MP 同样分两次取整。两处绘制共用计时，只在最后按各自宽度换算，避免从脚下的 40 像素二次放大。
+
+在合格客体运行 observe_battle_presentation.py，标签以 roster 开头。用 VERIFY_ROSTER_BARS 指向独立输出目录运行 verify_shared_sortie_cast.gd，打包其 PNG 后交给 verify_sortie_roster_bars.py。原版首战采到 153 帧。相对第 30、80、150、168 拍完整条带逐像素相同。第 10、138 拍原版缺帧，只确认重制宽度落在相邻两拍之间。两场 Godot 窗口六个时点青条相同，脚下条及释放效果回归通过。这里未对原版第二场或所有技能逐帧取样。资料同上。
+- rosterGaugeOriginal.zip，164261 B，1af0b104c73efd8b569a52f7ba051a1cf5cfddbfeb00edf169b2e04c0a7e3ce4
+- rosterGauge-window.zip，2832 B，7f049aa195bcd92a26d54b8cf0198848bd30e55681f9b872e5750129a3acc812
+- rosterGauge-window.log，501 B，4b50be3924afecb6c58d4395a5c5d09e29335023a472ce18e69bc5ffe9c494d0

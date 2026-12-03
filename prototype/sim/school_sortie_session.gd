@@ -1223,11 +1223,11 @@ static func _release_duration(poses: Dictionary, facing: String) -> int:
 
 
 # 46D340 draws the remaining counters before their next decrement.
-static func _counter_pixels(left: int, total: int) -> int:
-	return (100*clampi(left,0,total)/maxi(1,total))*40/100
+static func _counter_pixels(left: int, total: int, width: int) -> int:
+	return (100*clampi(left,0,total)/maxi(1,total))*width/100
 
 
-func cast_width(id: int, fraction: int) -> int:
+func cast_width(id: int, fraction: int, width := 40) -> int:
 	if not cast_timeline:return 0
 	var cast: Dictionary=aimed_skills.get(id,other_field_casts.get(id,{}))
 	if field_spell.get("caster",-1)==id:cast=field_spell
@@ -1239,16 +1239,16 @@ func cast_width(id: int, fraction: int) -> int:
 		match attack.stage:
 			"cast":
 				if attack.gauge_prepare==0:return 0
-				return 40-_counter_pixels(left,attack.gauge_prepare)
-			"attack":return 40
-			"recover":return _counter_pixels(left+1,attack.recover_frames*2)
+				return width-_counter_pixels(left,attack.gauge_prepare,width)
+			"attack":return width
+			"recover":return _counter_pixels(left+1,attack.recover_frames*2,width)
 		return 0
 	var now:=elapsed+fraction
 	if now<cast.release:
-		return 40-_counter_pixels(cast.release-now+1,cast.release-cast.start)
-	if now<cast.recovery:return 40
+		return width-_counter_pixels(cast.release-now+1,cast.release-cast.start,width)
+	if now<cast.recovery:return width
 	if now>=cast.finish:return 0
-	return _counter_pixels(cast.finish-now+1,cast.finish-cast.recovery)
+	return _counter_pixels(cast.finish-now+1,cast.finish-cast.recovery,width)
 
 
 static func ground_cast_facing(delta: Vector2i) -> String:
