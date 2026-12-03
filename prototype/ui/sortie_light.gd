@@ -78,16 +78,16 @@ func refresh(field, visible_units:Array) -> void:
 			if field.visible_cells[target.cell.y*s.field_width+target.cell.x]==0:continue
 			append_clip(str(program),field.animation_clock()-2*event.frame,
 				(field.origin+s.position(target)).floor() + event.get("offset",Vector2.ZERO))
+		for impact in s.sync_effects.storm_targets:
+			var target: Dictionary = s.find_unit(impact.id)
+			if target in visible_units:
+				append_clip("3073", clock-impact.start, (field.origin+s.position(target)).floor()+impact.offset)
 		for effect in s.sync_effects.instances:
 			var key := str(int(table.skills[str(effect.skill)][2]))
 			var age: int = clock - effect.start
 			if age < 0 or age >= table.clips[key].duration:continue
 			var caster: Dictionary = s.find_unit(effect.caster)
 			if caster.is_empty():continue
-		for impact in s.sync_effects.storm_targets:
-			var target: Dictionary = s.find_unit(impact.id)
-			if target in visible_units:
-				append_clip("3073", clock-impact.start, (field.origin+s.position(target)).floor()+impact.offset)
 			var world: Vector2 = s.position(caster) + effect.offset
 			var cell := Vector2i(floori(world.x/32), floori(world.y/16))
 			if s.inside(cell) and field.visible_cells[cell.y*s.field_width+cell.x]!=0:

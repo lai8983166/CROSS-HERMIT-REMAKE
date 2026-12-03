@@ -1483,11 +1483,6 @@ func _resolve_field_targets(caster: Dictionary, cast: Dictionary, row: PackedByt
 				target["magic_ward_until" if skill==55 else "barrier_until"]=elapsed+row.decode_u16(28)+int(attr[4]*row.decode_u16(30)/100)
 			continue
 		var hp: int=target["limits"]["hp"]
-		var damage := Inputs.damage(attack,_packet(target),rng,true)
-		_show_damage(target,skill,damage)
-		target["limits"]["hp"]=maxi(0,hp-damage)
-		if target["limits"]["hp"]==0:
-			_record_defeat(caster,target)
 		if delayed_storm:
 			var rolls = one_mission.route_patrol.rolls if one_mission and one_mission.route_patrol else rng
 			var amount := Inputs.damage(attack, _packet(target), rolls, true)
@@ -1497,6 +1492,11 @@ func _resolve_field_targets(caster: Dictionary, cast: Dictionary, row: PackedByt
 			sync_effects.storm_targets.append({"id":target.instance_id,"caster":cast.caster,
 				"start":cast.start + 9 + delay, "amount":amount,"offset":Vector2(x,y)})
 			continue
+		var damage := Inputs.damage(attack,_packet(target),rng,true)
+		_show_damage(target,skill,damage)
+		target["limits"]["hp"]=maxi(0,hp-damage)
+		if target["limits"]["hp"]==0:
+			_record_defeat(caster,target)
 			phases.erase(unit_key(target))
 			target["path"]=[]
 			target["target"]=-1
@@ -2237,7 +2237,7 @@ func close() -> void:
 	map44_attack=null
 	january_strike_impacts.clear()
 	sync_effects.instances.clear()
+	sync_effects.storm_targets.clear()
 	healing_visuals.clear()
 	pending_wards.clear()
 	super.close();january_active=false;january_deep=null;completed_floor_traces.clear();completed_floor_facts.clear();eleven_mission=null;one_mission=null;two_mission=null;native_score.clear();three_held.clear();winter_attack_paths.clear();aimed_skills.clear();poisoned_statues.clear();siege=null;weapon_masks.clear();weapon_distances.clear();dungeon=null;knight_released=false;castle=null;prayer=null;escort_route=null;field_spell.clear();healing_spell.clear();other_field_casts.clear();healing_impacts.clear();recurring_events.clear();rendezvous=false;attack_paths=null;scene_id=0;elapsed=0;departure.clear();scene_scripts.clear();timers.clear();ambushed.clear();spawn_points.clear();ending_sub=-1
-	sync_effects.storm_targets.clear()
