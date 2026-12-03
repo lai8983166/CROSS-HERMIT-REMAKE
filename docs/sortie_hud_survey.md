@@ -44,3 +44,9 @@ REA 6.4.0 查询 49C400、49C560、49C670、49C850、49C9B0 的函数体和两�
 
 - hud-survey-rendered.zip，2873060 字节，SHA-256 374e2b71b891e1a602e9059f14be22ff043db3b2ba13b25dc15ecb06d80e98f9。
 - help-modes.log，346 字节，SHA-256 1f50406fa13168dfa12704567a01f1739debdaa38215c292a45e7273fb32cadf。
+
+## 原字形和字距
+
+客体 Windows 为原版 12 像素字型请求选中「新細明體」（PMingLiU）。同一字体集合的首个字体 MingLiU 使用固定英文宽度，A 在两者中分别为 8 和 6 像素。Godot 现在在加载集合前指定字体序号，启用原点阵，使用独立字宽绘字。缺少该字体的系统沿用已有字体。未另行分发字体文件。
+
+首战 44 个操作逐一扣除同版空白底图后，原版与重制版的文字像素差全部为 0，含中英混排、符号、空格、四行说明和移出。用 `--verify-help analysis/hermit_game.exe --verify-glyphs` 复验。在已恢复文字但未修复字距的窗口采样上同一断言会失败。最终文件 hud-survey-final.zip 共 2870844 字节，SHA-256 1c0a2553a41424ca3e63ec753e0702285f97d2ddd18139cf757eb65921476a6a。

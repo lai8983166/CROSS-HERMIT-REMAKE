@@ -24,7 +24,7 @@ def pixels(a, b):
     return int(np.count_nonzero(np.abs(a - b).max(axis=2) > 24))
 
 
-def compare(original, remake, original_image=None):
+def compare(original, remake, original_image=None, verify_glyphs=False):
     recipe = json.loads(RECIPE.read_bytes())
     image = original_image.read_bytes() if original_image else None
     if image and hashlib.sha256(image).hexdigest() != "588b4288e4c737dc489d2b9bc0652cca85e3d668b1784942ef4b4bda916f1005":
@@ -50,6 +50,13 @@ def compare(original, remake, original_image=None):
                 sample = {"different": pixels(a, b)}
                 if region == "help":
                     row["native_help"] = ref["help"][label]
+                    # GDI submits opaque white letter pixels. Restrict this to the
+                    # text area, clear the common frame, and exclude the pointer tip.
+                    masks = [np.all(im[8:74] == 255, axis=2) & ~np.all(bg[8:74] == 255, axis=2)
+                             for im, bg in zip((a, b), blank)]
+                    row["glyph_difference"] = int(np.count_nonzero(masks[0] != masks[1]))
+                    if verify_glyphs and row["glyph_difference"]:
+                        raise ValueError(f"{label}: {row['glyph_difference']} help glyph pixels differ")
                     # Comparing each panel to its own empty background isolates text.
                     row["ink"] = [[pixels(frame[top:bottom], bg[top:bottom]) for top, bottom in
                                    ((8, 26), (29, 44), (44, 58), (58, 74))]
@@ -90,5 +97,8 @@ if __name__ == "__main__":
     parser.add_argument("remake", type=Path)
     parser.add_argument("--verify-help", type=Path, metavar="ORIGINAL_IMAGE",
                         help="verify decoded native text, visible rows, and selection at every event")
+    parser.add_argument("--verify-glyphs", action="store_true", help="require pixel-identical Big5 help lettering")
     args = parser.parse_args()
-    print(json.dumps(compare(args.original, args.remake, args.verify_help), indent=1))
+    if args.verify_glyphs and not args.verify_help:
+        parser.error("--verify-glyphs requires --verify-help")
+    print(json.dumps(compare(args.original, args.remake, args.verify_help, args.verify_glyphs), indent=1))

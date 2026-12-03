@@ -6,6 +6,42 @@ const Limits := preload("res://sim/school_combat_limits.gd")
 const RECOVERY_THRESHOLDS := [30,60,120,180,240,300,600,999]
 static var names: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/school_battle_display_names.json"))
 
+static var cached_help_font: Font
+
+
+static func help_typeface(fallback: Font) -> Font:
+	if cached_help_font: return cached_help_font
+	cached_help_font = fallback
+	var path := OS.get_system_font_path("PMingLiU")
+	if path.is_empty(): return fallback
+	var data := FileAccess.get_file_as_bytes(path)
+	if data.is_empty(): return fallback
+	var index := 0
+	var faces := 1
+	while index < faces:
+		var candidate := FontFile.new()
+		# Choose the collection face before loading data. The first face in
+		# mingliu.ttc is fixed-width MingLiU; native GDI selects PMingLiU.
+		candidate.set_face_index(0,index)
+		candidate.data = data
+		faces = candidate.get_face_count()
+		if candidate.get_font_name() in ["PMingLiU","新細明體"]:
+			candidate.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+			candidate.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+			candidate.disable_embedded_bitmaps = false
+			cached_help_font = candidate
+			break
+		index += 1
+	return cached_help_font
+
+
+static func draw_help_line(view, at: Vector2, line: String) -> void:
+	var typeface := help_typeface(view.font)
+	# GDI advances each glyph by its integer width without modern string shaping.
+	for character in line:
+		view.draw_char(typeface,at,character,12)
+		at.x += typeface.get_char_size(character.unicode_at(0),12).x
+
 
 static func _digits(view, at: Vector2, value: int, width: int, padded := false, tint := Color.WHITE) -> void:
 	var digits := str(clampi(value,0,int(pow(10,width))-1))

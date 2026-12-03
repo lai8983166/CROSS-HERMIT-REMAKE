@@ -767,7 +767,7 @@ func _draw_help(inspected: Dictionary) -> void:
 	var lines := _help_lines(inspected)
 	for i in lines.size():
 		if not lines[i].is_empty():
-			draw_string(font,Vector2(465,[708,729,743,757][i]),lines[i],HORIZONTAL_ALIGNMENT_LEFT,-1,12)
+			UnitPanel.draw_help_line(self,Vector2(466,[708,729,743,757][i]),lines[i])
 
 
 func _draw_results() -> void:
