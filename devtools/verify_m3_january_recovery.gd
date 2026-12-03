@@ -34,7 +34,7 @@ func _run() -> void:
 	var start_mp:int=caster.limits.mp
 	if after.cast_field_spell(7,caster.cell+Vector2i(1,0),48) or not after.cast_field_spell(7,caster.cell,48):
 		printerr("Spring targeting failed");quit(1);return
-	if caster.limits.mp!=start_mp-300 or after.healing_spell.release!=60 or after.healing_spell.finish!=540:
+	if after.healing_spell.get("start",-1)!=after.elapsed or caster.limits.mp!=start_mp-300 or after.healing_spell.release!=60 or after.healing_spell.finish!=540:
 		printerr("Spring cost or timing failed");quit(1);return
 	while after.elapsed<60:after.tick()
 	var impacts:Array=after.healing_impacts

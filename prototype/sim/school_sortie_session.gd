@@ -1196,10 +1196,10 @@ func _walk_patrol(u: Dictionary, goal: Vector2i, mask: PackedByteArray) -> void:
 
 # The release occupies its own animation before the recovery counter runs.
 func _time_cast(unit: Dictionary, cast: Dictionary) -> void:
+	cast.start=elapsed
 	if not cast_timeline:return
 	var actions: Dictionary=catalog.skins[unit.skin_key].actions
 	var hold:=_release_duration(actions.get(unit.presentation_skill+"_attack",{}),unit.facing)
-	cast.start=elapsed
 	cast.recovery=cast.release+hold
 	cast.finish+=hold
 
