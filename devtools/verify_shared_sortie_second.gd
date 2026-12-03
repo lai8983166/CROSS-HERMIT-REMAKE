@@ -117,6 +117,20 @@ func objectives() -> bool:
 	if not require(gate.limits.hp<=0,"opened southern gate, remaining HP %d"%gate.limits.hp):return false
 	note("gate",{"id":1242,"hp":gate.limits.hp,"orders":orders})
 	if not ground(Vector2i(80,133),"southern-objective") or not await wait_for_goal(Vector2i(80,133),1247):return false
+	# An immediate move cancels the party's attacks while the defender still
+	# occupies the narrow return path. Finish the engagement before leaving.
+	var defender:Dictionary=s.find_unit(1230)
+	if defender.limits.hp>0:
+		click_at(battle.mini_point(defender.cell))
+		var aim:Vector2=battle.field.hit_rect(defender).get_center()
+		if not require(battle.field.pick_unit(aim).get("instance_id",-1)==defender.instance_id,"visible southern defender"):return false
+		click_at(aim+battle.BATTLEFIELD.position,MOUSE_BUTTON_RIGHT)
+		for i in 600:
+			if defender.limits.hp<=0 or battle.stage!="active":break
+			battle._process(0.25)
+			if i%60==0:await process_frame
+		if not require(defender.limits.hp<=0,"cleared return path"):return false
+		note("defender",{"id":defender.instance_id,"hp":defender.limits.hp})
 	return ground(Vector2i(32,118),"exit")
 
 func play() -> bool:

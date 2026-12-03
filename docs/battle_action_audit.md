@@ -62,3 +62,9 @@ V100 首战直接复用巡逻随机流，无补计数。相同开场实测前后
 - barrier6.zip fc723904a329b424053e0d13b35a3aee5672985855c2ce2702512a48efe24648
 - ward/queries.jsonl.gz c227fc115100f45b4ca7b8a87c12456fd65d3e2eddde2ee8fcd5527c697dfaf3
 - impact/queries.jsonl.gz 6800fab5b66ed3d5e8a2d929d749b24adfffeabd7a64f613e73592c608b02f6a
+
+## V100 连续实战
+
+隔离客体窗口从空档 New Game 开始，进程 3972 完成首战、结算、返校保存并退出。第二场首次尝试在占领南侧据点后立即移动，全队取消攻击，守敌 1230 尚余 63 HP，三人先后倒在 (83,134)。改为右键集火清路。进程 5776 从标题读取同一份返校档，三人以 115/64/38 HP 通关，结算总分 45326，返回四月第三周并冷读回放一致。两场均通过正式视口框选、分兵、改令、集合、策略、技能 57 与滚屏，等待加速。该改动只调整试玩路线，未修改胜负或伤害。原安装存档和选项校验通过。
+
+同目录 campaign-v100-new.zip SHA256 dc4946db417e345f93a93d244bae73eac6ab2f79726234538c6d1acacac843c0，campaign-v100-resume.zip SHA256 8262710ba0c255d12fbc3fa388c2e06b2056865ccb2b9c5cfebdbd0cc5a05c56。两进程之间的学校档 SHA256 d555b9c52655235d3b04254b474b288580db780080c18a5693f35d4dc73cc0ef。
