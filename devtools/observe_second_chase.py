@@ -6,9 +6,10 @@ import time
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from observe_second_strategies import ROOT, observe
+from compare_sortie_native import screenshot
 
 
-def chase(game, report):
+def chase(game, report, crops=None):
     assert game.k.GetACP() == 950
     left, top, width, height = struct.unpack("<4i", game.read(0x7A2970, 16))
 
@@ -38,6 +39,13 @@ def chase(game, report):
         game.u.mouse_event(16, 0, 0, 0, 0)
     game.move((720, 400))
     report["samples"] = []
+    deadline = time.monotonic() + 70
+    if crops:
+        report["crops"] = []
+        while game.clock() < 950 and time.monotonic() < deadline:
+            time.sleep(.01)
+        center(game.unit(1)["cell"])
+        game.move((720, 400))
     last = -1
     end = time.monotonic() + 95
     while time.monotonic() < end:
@@ -53,8 +61,33 @@ def chase(game, report):
             record = struct.unpack_from("<I", raw, 0x258)[0]
             assert record == game.ctrl + 0xD0C2C + slot*176
             rows.append([raw.hex(), game.read(record, 176).hex()])
-        report["samples"].append([now, game.clock(), *rng, rows])
-        if now >= 1200:
+        if crops:
+            enemy, archer = [bytes.fromhex(row[0]) for row in rows]
+            if now >= 1190:
+                # The first march also diverges after contact. Keep only
+                # changes of target, action, cell or HP for the next exchange.
+                actors = []
+                for slot in (0, 1, 2, 206, 207):
+                    raw = game.read(game.ctrl + 0x80AEC + slot*0x520, 0x520)
+                    hp = struct.unpack("<h", game.read(game.ctrl + 0xD0C2C + slot*176 + 0x16, 2))[0]
+                    actors.append([slot, *raw[0x4E7:0x4E9], struct.unpack_from("<h", raw, 0x4EE)[0],
+                                   raw[0x290], raw[0x293], hp])
+                events = report.setdefault("next", [])
+                if not events or events[-1][-1] != actors:
+                    events.append([now, game.clock(), *rng, actors])
+            if enemy[0x290] == 6 and enemy[0x293] == 22:
+                report.setdefault("attack", now)
+            age = now - report.get("attack", now + 1)
+            if age in (0, 24, 26, 30, 40, 54, 65, 74, 86, 92):
+                x, y = game.screen(game.unit(1)["feet"])
+                assert game.foreground() and 160 <= x <= 864 and 130 <= y <= 540
+                screenshot(crops / f"hit-{age}.png", (x-160, y-100, 320, 160))
+                screenshot(crops / f"bar-{age}.png", (0, 135, 50, 9))
+                report["crops"].append([age, now, game.clock(), x, y,
+                    *struct.unpack_from("<hh", archer, 16), *struct.unpack_from("<hh", enemy, 16)])
+        else:
+            report["samples"].append([now, game.clock(), *rng, rows])
+        if now >= (1550 if crops else 1200):
             return
     raise TimeoutError(last)
 
@@ -65,6 +98,7 @@ if __name__ == "__main__":
     assert stage.parent == ROOT and label.isalnum()
     run = stage / label
     run.mkdir()
-    observe(stage, run, chase)
+    observe(stage, run, lambda game, report: chase(game, report, run if label.startswith("view") else None))
     with ZipFile(stage / (label + ".zip"), "x", ZIP_DEFLATED) as archive:
-        archive.write(run / "report.json", "report.json")
+        for path in run.iterdir():
+            archive.write(path, path.name)

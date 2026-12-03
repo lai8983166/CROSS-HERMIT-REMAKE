@@ -338,11 +338,18 @@ func _draw_actor(layer: Node2D, index: int) -> void:
 	draw_unit_pose(layer,unit,ground,action,unit.get("field_cast_facing",unit.facing),animation_clock()-unit.visual_started_frame*2,layer.material!=null)
 
 
+func shows_vitals(unit: Dictionary) -> bool:
+	# 46CF37 always draws the player's units and relation zero. Other
+	# relations need the selection bit. The single-player row is at 618568.
+	return unit.side in [0,4] or unit.instance_id in selection_ids
+
+
 func _draw_feedback() -> void:
 	for unit:Dictionary in ordered:
 		var feet:Vector2=(origin+session.position(unit)).floor()
-		draw_vitals(feedback,feet,unit.limits)
-		if session.has_method("cast_width"):
+		var visible_bars := shows_vitals(unit)
+		if visible_bars:draw_vitals(feedback,feet,unit.limits)
+		if visible_bars and session.has_method("cast_width"):
 			var width: int=session.cast_width(unit.instance_id,animation_clock()%2)
 			if width>0:feedback.draw_rect(Rect2(feet+Vector2(-20,7),Vector2(width,1)),Color.CYAN)
 		if unit.character_id in range(387,407) and unit.side!=7:

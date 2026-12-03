@@ -12,6 +12,12 @@ func compare(s: Sortie,sample: Array) -> void:
 	var student:=String(sample[4][1][0]).hex_decode()
 	var record:=String(sample[4][1][1]).hex_decode()
 	var reason:=" at %d"%clock
+	for pair in [[1207,work],[4,student]]:
+		var left: int=pair[1].decode_s16(0x10)
+		var total: int=pair[1].decode_s16(0x12)
+		for width in [40,48]:
+			var expected: int=(left*100/maxi(1,total))*width/100
+			check(s.cast_width(pair[0],0,width)==expected,"Recovery gauge %d/%d"%[pair[0],width]+reason)
 	check(sample[1]==clock and patrol.rolls.state==sample[2] and patrol.rolls.count==sample[3],"Draw stream"+reason)
 	check(u.native_pixel_fp==Vector2i(work.decode_s32(0x2ec),work.decode_s32(0x2f0)),"Pursuit foot"+reason)
 	check(u.facing==patrol.Turns.FACINGS[work[0x28a]] and u.guard_search_count==work.decode_s16(0x2d4),"Facing or scan"+reason)

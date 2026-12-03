@@ -1233,6 +1233,17 @@ static func _counter_pixels(left: int, total: int, width: int) -> int:
 
 func cast_width(id: int, fraction: int, width := 40) -> int:
 	if not cast_timeline:return 0
+	if two_mission and two_mission.patrol and two_mission.patrol.pursuit:
+		var pursuit = two_mission.patrol.pursuit
+		var clock := elapsed+fraction
+		if pursuit.stagger.has(id):
+			# Action 8 installs the counter on entry, one clock after impact.
+			var age: int = clock-pursuit.stagger[id]
+			return _counter_pixels(61-age,60,width) if age>0 else 0
+		if pursuit.active.has(id) and phases.has(id):
+			var strike: Dictionary = phases[id]
+			if clock<strike.start:return 0
+			return _counter_pixels(strike.finish-clock,strike.finish-strike.end,width)
 	var cast: Dictionary=aimed_skills.get(id,other_field_casts.get(id,{}))
 	if field_spell.get("caster",-1)==id:cast=field_spell
 	elif healing_spell.get("caster",-1)==id:cast=healing_spell
