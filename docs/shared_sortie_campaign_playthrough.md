@@ -59,3 +59,14 @@ V105 的连续路线预跑在第 11334 拍夺取南部目标。旧测试仍要�
 
 无窗口预跑重新读取首战生成的第二周档，14332 拍完成第二场，三人 HP 115、35、52，累计 44406。返校到第三周，磁盘重放摘要相同。正式窗口另验。
 本地 sortie-visual-survey/route-precheck.json，3148 B，SHA-256 2e414416a86680bce05e70a7df0181176088d0560698a94aa927acc9036c2c4d。
+
+## V105 正式窗口连续复验
+
+客体使用 739acadb 的运行文件，传入后逐文件读回核对。capture_shared_sortie_campaign.py 使用同一个空白测试目录，先运行 new，再运行 resume。首进程 5240 从标题新开，经 25538 拍完成首战，返校保存并退出。第二进程 4808 从标题读取刚生成的 198356 字节原生档，SHA-256 为 e5dce96573af6b9bc0a3992a122a2323f6af22b1addd58efaea8d133b135128e。两场都从正式视口操作框选、分兵、行进中改令、集合、策略、57 和边缘滚屏。
+
+第二场打开南门，占领东南据点，守军已离开视野。14332 拍到出口，评价 3，累计 44406，三人 HP 115、35、52。结算返校后另从磁盘重放，第三周状态摘要与返校时一致。该路线可连续完成。直走路线的原版伤亡差异见[接敌记录](map02_patrol.md)。
+
+本地 sortie-visual-survey 下保留以下文件。
+- campaign-complete-new.zip，1360973 B，56338b4d2dfa4e9f3e1ea79f7feb78eeb4a963f5fd4733e3573ee41f2464668d
+- campaign-complete-resume.zip，1541174 B，e0dde2490dba606a39397bb2a4742f2dbe96c8b1c782100841fdcd166fe24636
+- sync-739acadb.json，1721 B，4a58b667bcdd124dba9f7ca736a3463f1fa86050e8e10b6affbeb572915a3305
