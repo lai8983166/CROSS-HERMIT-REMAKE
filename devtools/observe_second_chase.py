@@ -9,7 +9,7 @@ from observe_second_strategies import ROOT, observe
 from compare_sortie_native import screenshot
 
 
-def chase(game, report, crops=None):
+def march(game, report):
     assert game.k.GetACP() == 950
     left, top, width, height = struct.unpack("<4i", game.read(0x7A2970, 16))
 
@@ -40,6 +40,10 @@ def chase(game, report, crops=None):
     finally:
         game.u.mouse_event(16, 0, 0, 0, 0)
     game.move((720, 400))
+
+
+def chase(game, report, crops=None):
+    march(game, report)
     report["samples"] = []
     deadline = time.monotonic() + 70
     if crops:

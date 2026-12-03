@@ -1,0 +1,80 @@
+"""Record a short MAP02 exchange as compressed binary changes, with per-read clocks."""
+import struct
+import sys
+import time
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
+
+SLOTS = (0, 1, 2, 206, 207)
+SIZE = 0x520 + 12
+HEADER = struct.Struct("<4I")
+
+
+def samples(archive):
+    previous = 0
+    with ZipFile(archive) as z, z.open("changes.bin") as stream:
+        while header := stream.read(HEADER.size):
+            size = SIZE * len(SLOTS)
+            delta = stream.read(size)
+            if len(delta) != size:
+                raise ValueError("Truncated actor changes")
+            previous ^= int.from_bytes(delta, "little")
+            raw = previous.to_bytes(size, "little")
+            rows = {slot: (raw[i*SIZE:i*SIZE+0x520], raw[i*SIZE+0x520:(i+1)*SIZE])
+                    for i, slot in enumerate(SLOTS)}
+            yield (*HEADER.unpack(header), rows)
+
+
+def capture(game, report, stream):
+    from observe_second_chase import march
+    march(game, report)
+    report["slots"] = SLOTS
+    report["targets"] = []
+    targets = {}
+    previous = 0
+    last = -1
+    deadline = time.monotonic() + 100
+    while time.monotonic() < deadline:
+        now = game.clock()
+        if now < 900 or last == now:
+            time.sleep(.001)
+            continue
+        last = now
+        rng = game.read(game.ctrl + 0x2E70C, 8)
+        base = game.ctrl + 0x80AEC
+        enemy = game.read(base + 194*0x520, 56*0x520)
+        data = bytearray()
+        for slot in SLOTS:
+            j = (slot-194)*0x520
+            data.extend(enemy[j:j+0x520] if slot >= 194 else game.read(base+slot*0x520, 0x520))
+            data.extend(game.read(game.ctrl+0xD0C2C+176*slot+0x14, 12))
+        through = game.clock()
+        for slot in range(194, 250):
+            j = (slot-194)*0x520
+            target = struct.unpack_from("<h", enemy, j+0x4EE)[0]
+            if targets.get(slot) != target:
+                report["targets"].append([now, slot, target, enemy[j+0x290], enemy[j+0x293]])
+                targets[slot] = target
+        current = int.from_bytes(data, "little")
+        stream.write(struct.pack("<II", now, through) + rng)
+        stream.write((current ^ previous).to_bytes(len(data), "little"))
+        previous = current
+        if now >= 1550:
+            return
+    raise TimeoutError(last)
+
+
+if __name__ == "__main__":
+    from observe_second_strategies import ROOT, observe
+    stage = Path(__file__).resolve().parent
+    label = sys.argv[1]
+    assert stage.parent == ROOT and label.isalnum()
+    run = stage / label
+    run.mkdir()
+    with ZipFile(stage / (label+".zip"), "x", ZIP_DEFLATED) as z:
+        try:
+            with z.open("changes.bin", "w") as stream:
+                observe(stage, run, lambda game, report: capture(game, report, stream))
+        finally:
+            for path in run.iterdir():
+                z.write(path, path.name)

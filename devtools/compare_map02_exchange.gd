@@ -7,6 +7,30 @@ func note(first: Dictionary, key: String, observed: Variant, local: Variant, row
 	first[key]={"read":[row[0],row[1]],"simulation":clock,"original":observed,"remake":local}
 
 
+# observe_second_exchange writes a clock pair and RNG followed by XOR
+# changes to five work slots and their 12-byte vital records per sample.
+func exchange_rows(data: PackedByteArray, slots: Array) -> Array:
+	const SIZE := 0x520+12
+	const STRIDE := 16+5*SIZE
+	if slots!=[0,1,2,206,207] or data.size()%STRIDE!=0:return []
+	var previous:=PackedByteArray()
+	previous.resize(5*SIZE)
+	var result:=[]
+	for offset in range(0,data.size(),STRIDE):
+		var actors:=[]
+		for i in slots.size():
+			var base:=i*SIZE
+			for field in [0x290,0x293,0x4e7,0x4e8,0x4ee,0x4ef,0x522,0x523]:
+				var index:int=base+field
+				previous[index]=previous[index]^data[offset+16+index]
+			actors.append([slots[i],previous[base+0x4e7],previous[base+0x4e8],
+				previous.decode_s16(base+0x4ee),previous[base+0x290],previous[base+0x293],
+				previous.decode_s16(base+0x522)])
+		result.append([data.decode_u32(offset),data.decode_u32(offset+4),
+			data.decode_u32(offset+8),data.decode_u32(offset+12),actors])
+	return result
+
+
 func _initialize() -> void:
 	var args:=OS.get_cmdline_user_args()
 	var source:=ZIPReader.new()
@@ -15,6 +39,8 @@ func _initialize() -> void:
 		quit(2)
 		return
 	var report: Dictionary=Record.Roles._integers(JSON.parse_string(source.read_file("report.json").get_string_from_utf8()))
+	if source.file_exists("changes.bin"):
+		report.next=exchange_rows(source.read_file("changes.bin"),report.get("slots",[]))
 	source.close()
 	if not report.get("completed",false) or report.before!=report.after or report.save_sha256!=SOURCE or report.get("next",[]).is_empty():
 		quit(2)
