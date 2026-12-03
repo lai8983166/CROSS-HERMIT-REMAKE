@@ -9,7 +9,7 @@ from observe_second_strategies import ROOT, observe
 from compare_sortie_native import screenshot
 
 
-def march(game, report):
+def march(game, report, on_selected=None, confirm_strategy=False):
     assert game.k.GetACP() == 950
     left, top, width, height = struct.unpack("<4i", game.read(0x7A2970, 16))
 
@@ -20,13 +20,27 @@ def march(game, report):
 
     center(game.unit(0)["cell"])
     game.drag_party()
+    if on_selected is not None:
+        on_selected()
     report["standby_before"] = game.clock()
     game.click((594, 667))
+    if confirm_strategy:
+        # Hold the pointer over the released button until the game consumes it.
+        for attempt in range(3):
+            if attempt:
+                game.click((594, 667))
+            time.sleep(.45)
+            modes = [game.read(game.ctrl+0xD0C2C+176*i+0x9F, 1)[0] for i in range(3)]
+            if modes == [3, 3, 3]:
+                break
+        else:
+            raise RuntimeError(f"Strategy was not accepted: {modes}")
     report["standby_after"] = game.clock()
     center((32, 118))
     game.move(game.screen((1040, 1896)))
     time.sleep(.1)
     assert game.foreground()
+    report["press_clock"] = game.clock()
     game.u.mouse_event(8, 0, 0, 0, 0)
     try:
         for _ in range(4000):

@@ -3,8 +3,12 @@ extends "verify_map02_patrol.gd"
 const ROLES := [3,4,9]
 
 func note(first: Dictionary, key: String, observed: Variant, local: Variant, row: Array, clock: int) -> void:
-	if observed==local or first.has(key):return
-	first[key]={"read":[row[0],row[1]],"simulation":clock,"original":observed,"remake":local}
+	if observed==local:return
+	if first.has(key):
+		first[key].samples+=1
+		first[key].last=clock
+		return
+	first[key]={"samples":1,"last":clock,"read":[row[0],row[1]],"simulation":clock,"original":observed,"remake":local}
 
 
 # observe_second_exchange writes a clock pair and RNG followed by XOR
@@ -52,11 +56,15 @@ func _initialize() -> void:
 	var first:={}
 	var compared:=0
 	var order:=int(report.order_clock)
-	# The original capture only logged the march request. The later observer
-	# brackets the strategy click, so report which reconstruction was used.
-	var standby:=int(report.get("standby_before",100))
-	standby+=standby%2
-	if standby<0 or order<=standby or order>=int(report.next[0][0]):
+	# The request is first visible in the update which consumed it.
+	# Submit before that update, preserving the half-frame in the trace.
+	var command_clock:=order-1
+	var modes: Array=report.get("modes",[])
+	var estimated:=modes.is_empty()
+	if estimated:modes=[[report.get("standby_before",100),[3,3,3]]]
+	var pending:=modes.duplicate(true)
+	var issued:=false
+	if command_clock<0 or order>=int(report.next.back()[0]):
 		quit(2)
 		return
 	for row: Array in report.next:
@@ -65,10 +73,17 @@ func _initialize() -> void:
 				printerr("Battle stopped before sample ",row[0])
 				quit(1)
 				return
-			if s.elapsed==standby:
-				for id in ROLES:check(s.command_student_ai(id,3),"standby")
-			if s.elapsed==order+order%2:
-				for id in ROLES:check(s.command_move(id,Vector2i(32,118)),"march")
+			while not pending.is_empty() and pending.front()[0]<=s.elapsed+2:
+				var change: Array=pending.pop_front()
+				for i in ROLES.size():
+					var id: int=ROLES[i]
+					if s.find_unit(id).get("ai_strategy",2)!=change[1][i]:
+						check(s.command_student_ai(id,change[1][i]),"strategy")
+			if s.elapsed==command_clock-command_clock%2:
+				for id in ROLES:
+					var cell:=Vector2i(32,118)
+					check(s.move_on_second_clock(id,cell) if command_clock%2 else s.command_move(id,cell),"march")
+				issued=true
 			s.tick()
 		# A live read can straddle a clock. Report only single-clock reads
 		# on a simulation boundary. Even these may catch a partial update.
@@ -84,6 +99,6 @@ func _initialize() -> void:
 			note(first,"cell/%d"%slot,actor.slice(1,3),[u.cell.x,u.cell.y],row,s.elapsed)
 			if slot>=3:note(first,"target/%d"%slot,actor[3],target,row,s.elapsed)
 			note(first,"hp/%d"%slot,actor[6],u.limits.hp,row,s.elapsed)
-	print(JSON.stringify({"version":campaign.save_version,"standby":standby,"standby_estimated":not report.has("standby_before"),"order":order,"compared":compared,"first":first}))
+	print(JSON.stringify({"version":campaign.save_version,"modes":modes,"strategy_estimated":estimated,"order":order,"compared":compared,"first":first}))
 	s.close()
-	quit(1 if failures or not compared else 0)
+	quit(1 if failures or not compared or not issued else 0)

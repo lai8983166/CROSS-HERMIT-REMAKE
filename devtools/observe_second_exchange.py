@@ -1,4 +1,6 @@
 """Record a short MAP02 exchange as compressed binary changes, with per-read clocks."""
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 import struct
 import sys
 import time
@@ -25,18 +27,33 @@ def samples(archive):
             yield (*HEADER.unpack(header), rows)
 
 
-def capture(game, report, stream):
+def capture(game, report, stream, confirm_strategy):
     from observe_second_chase import march
-    march(game, report)
+    stop = Event()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = None
+
+        def start():
+            nonlocal future
+            future = pool.submit(record, game, report, stream, stop)
+
+        try:
+            march(game, report, start, confirm_strategy)
+            future.result()
+        finally:
+            stop.set()
+
+
+def record(game, report, stream, stop):
     report["slots"] = SLOTS
     report["targets"] = []
     targets = {}
     previous = 0
     last = -1
     deadline = time.monotonic() + 100
-    while time.monotonic() < deadline:
+    while not stop.is_set() and time.monotonic() < deadline:
         now = game.clock()
-        if now < 900 or last == now:
+        if last == now:
             time.sleep(.001)
             continue
         last = now
@@ -48,6 +65,9 @@ def capture(game, report, stream):
             j = (slot-194)*0x520
             data.extend(enemy[j:j+0x520] if slot >= 194 else game.read(base+slot*0x520, 0x520))
             data.extend(game.read(game.ctrl+0xD0C2C+176*slot+0x14, 12))
+        modes = [game.read(game.ctrl+0xD0C2C+slot*176+0x9F, 1)[0] for slot in range(3)]
+        if not report.get("modes") or report["modes"][-1][1] != modes:
+            report.setdefault("modes", []).append([now, modes])
         through = game.clock()
         for slot in range(194, 250):
             j = (slot-194)*0x520
@@ -74,7 +94,7 @@ if __name__ == "__main__":
     with ZipFile(stage / (label+".zip"), "x", ZIP_DEFLATED) as z:
         try:
             with z.open("changes.bin", "w") as stream:
-                observe(stage, run, lambda game, report: capture(game, report, stream))
+                observe(stage, run, lambda game, report: capture(game, report, stream, label.startswith("confirmed")))
         finally:
             for path in run.iterdir():
                 z.write(path, path.name)
