@@ -16,7 +16,7 @@ func note(first: Dictionary, key: String, observed: Variant, local: Variant, row
 func exchange_rows(data: PackedByteArray, slots: Array) -> Array:
 	const SIZE := 0x520+12
 	const STRIDE := 16+5*SIZE
-	if slots!=[0,1,2,206,207] or data.size()%STRIDE!=0:return []
+	if slots not in [[0,1,2,206,207],[0,1,2,204,205]] or data.size()%STRIDE!=0:return []
 	var previous:=PackedByteArray()
 	previous.resize(5*SIZE)
 	var result:=[]

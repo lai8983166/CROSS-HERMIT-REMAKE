@@ -1,6 +1,7 @@
 """Record a short MAP02 exchange as compressed binary changes, with per-read clocks."""
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
+import json
 import struct
 import sys
 import time
@@ -8,6 +9,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 SLOTS = (0, 1, 2, 206, 207)
+LATER = (0, 1, 2, 204, 205)
 SIZE = 0x520 + 12
 HEADER = struct.Struct("<4I")
 
@@ -15,19 +17,22 @@ HEADER = struct.Struct("<4I")
 def samples(archive):
     previous = 0
     with ZipFile(archive) as z, z.open("changes.bin") as stream:
+        slots = tuple(json.loads(z.read("report.json"))["slots"])
+        if slots not in (SLOTS, LATER):
+            raise ValueError("Unexpected actor slots")
         while header := stream.read(HEADER.size):
-            size = SIZE * len(SLOTS)
+            size = SIZE * len(slots)
             delta = stream.read(size)
             if len(delta) != size:
                 raise ValueError("Truncated actor changes")
             previous ^= int.from_bytes(delta, "little")
             raw = previous.to_bytes(size, "little")
             rows = {slot: (raw[i*SIZE:i*SIZE+0x520], raw[i*SIZE+0x520:(i+1)*SIZE])
-                    for i, slot in enumerate(SLOTS)}
+                    for i, slot in enumerate(slots)}
             yield (*HEADER.unpack(header), rows)
 
 
-def capture(game, report, stream, confirm_strategy):
+def capture(game, report, stream, confirm_strategy, later=False):
     from observe_second_chase import march
     stop = Event()
     with ThreadPoolExecutor(max_workers=1) as pool:
@@ -35,7 +40,7 @@ def capture(game, report, stream, confirm_strategy):
 
         def start():
             nonlocal future
-            future = pool.submit(record, game, report, stream, stop)
+            future = pool.submit(record, game, report, stream, stop, later)
 
         try:
             march(game, report, start, confirm_strategy)
@@ -44,8 +49,8 @@ def capture(game, report, stream, confirm_strategy):
             stop.set()
 
 
-def record(game, report, stream, stop):
-    report["slots"] = SLOTS
+def record(game, report, stream, stop, later):
+    report["slots"] = LATER if later else SLOTS
     report["targets"] = []
     targets = {}
     previous = 0
@@ -61,7 +66,7 @@ def record(game, report, stream, stop):
         base = game.ctrl + 0x80AEC
         enemy = game.read(base + 194*0x520, 56*0x520)
         data = bytearray()
-        for slot in SLOTS:
+        for slot in report["slots"]:
             j = (slot-194)*0x520
             data.extend(enemy[j:j+0x520] if slot >= 194 else game.read(base+slot*0x520, 0x520))
             data.extend(game.read(game.ctrl+0xD0C2C+176*slot+0x14, 12))
@@ -79,7 +84,7 @@ def record(game, report, stream, stop):
         stream.write(struct.pack("<II", now, through) + rng)
         stream.write((current ^ previous).to_bytes(len(data), "little"))
         previous = current
-        if now >= 1550:
+        if now >= (2100 if later else 1550):
             return
     raise TimeoutError(last)
 
@@ -94,7 +99,7 @@ if __name__ == "__main__":
     with ZipFile(stage / (label+".zip"), "x", ZIP_DEFLATED) as z:
         try:
             with z.open("changes.bin", "w") as stream:
-                observe(stage, run, lambda game, report: capture(game, report, stream, label.startswith("confirmed")))
+                observe(stage, run, lambda game, report: capture(game, report, stream, label.startswith("confirmed"), label.endswith("Later")))
         finally:
             for path in run.iterdir():
                 z.write(path, path.name)
