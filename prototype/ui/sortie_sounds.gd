@@ -20,6 +20,7 @@ func close() -> void:
 	if field and field.session and field.session.battle_step_finished.is_connected(_advance):
 		field.session.battle_step_finished.disconnect(_advance)
 	field = null
+	effect_cursors.clear()
 	for player in channels:
 		player.stop()
 		player.stream = null
@@ -50,7 +51,11 @@ func _advance_track(bank: Dictionary, program: int, age: int) -> void:
 	var track: Dictionary = bank.get(str(program), {})
 	if track.is_empty() or age < -1:
 		return
-	for tick in range(maxi(0, age), age + 2):
+	_play_range(track, maxi(0, age), age + 1)
+
+
+func _play_range(track: Dictionary, first: int, last: int) -> void:
+	for tick in range(first, last + 1):
 		var local_tick := tick
 		if track.has("loop") and tick >= int(track.loop):
 			local_tick = int(track.loop) + (tick - int(track.loop)) % int(track.period)
@@ -78,3 +83,46 @@ func _advance() -> void:
 		var program: int = field.light.hit_program(hit)
 		if program > 0:
 			_advance_track(effects, program, 2 * (battle.frame - hit.frame))
+	_advance_spells(battle, effects)
+
+
+# Check both elapsed clocks, including the command clock for a cast accepted
+# between battle updates. Keep a cursor per live effect, so delayed recipients
+# and repeated refreshes cannot dispatch the same WAV twice.
+var effect_cursors: Dictionary = {}
+
+
+func _effect(bank: Dictionary, program: int, owner: String, start: int, now: int, active: Dictionary) -> void:
+	if not bank.has(str(program)):
+		return
+	var key := "%s/%d/%d" % [owner, program, start]
+	var age := now - start
+	var previous: int = effect_cursors.get(key, -1)
+	active[key] = age
+	if age >= 0 and previous < age:
+		_play_range(bank[str(program)], maxi(0, previous + 1), age)
+
+
+func _advance_spells(battle, bank: Dictionary) -> void:
+	var next := {}
+	var casts: Array = [battle.field_spell, battle.healing_spell]
+	casts.append_array(battle.other_field_casts.values())
+	for caster in battle.aimed_skills:
+		var aimed: Dictionary = battle.aimed_skills[caster].duplicate()
+		aimed.caster = caster
+		casts.append(aimed)
+	var table: Dictionary = field.light.table
+	for cast in casts:
+		if not cast.has("start") or not table.skills.has(str(cast.skill)):
+			continue
+		var released: bool = battle.elapsed >= cast.release
+		var program := int(table.skills[str(cast.skill)][int(released)])
+		var start := int(cast.release if released else cast.start)
+		_effect(bank, program, "caster%d" % cast.caster, start, battle.elapsed, next)
+	for heal in battle.healing_visuals:
+		var program := int(table.heals[str(heal.skill)])
+		if battle.elapsed < heal.start + int(table.clips[str(program)].duration):
+			_effect(bank, program, "heal%d" % heal.id, heal.start, battle.elapsed, next)
+	for ward in battle.pending_wards:
+		_effect(bank, 3069, "ward%d" % ward.id, ward.start, battle.elapsed, next)
+	effect_cursors = next
