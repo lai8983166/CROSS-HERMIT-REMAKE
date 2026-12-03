@@ -30,7 +30,11 @@ func _fixed_foot(s, unit: Dictionary) -> Vector2i:
 	var delta: Vector2i=(unit.cell-unit.from_cell)*Vector2i(32,16)*65536
 	return start+Vector2i(int(delta.x)*age/frames,int(delta.y)*age/frames)
 
-func guard_target(s, unit: Dictionary, clocks := 2) -> int:
+func interval(s,id: int) -> int:
+	var slot: int=s.reserves[id].work_index
+	return guard_profiles[slot_profiles[first_slot-slot]].decode_s32(0)
+
+func guard_target(s, unit: Dictionary, clocks := 2, rolls=null) -> int:
 	var slot: int=s.reserves[unit.instance_id].work_index
 	var ai: PackedByteArray=guard_profiles[slot_profiles[first_slot-slot]]
 	# MAP02's ordinary hostile skills use the distance priority, and its gates have no attack.
@@ -65,7 +69,7 @@ func guard_target(s, unit: Dictionary, clocks := 2) -> int:
 			distance=cost
 			best=ally.instance_id
 	if existing<0 or best==existing:return best
-	if best>=0 and s.rng.randi()%100<ai[7]:return best
+	if best>=0 and (rolls if rolls!=null else s.rng).randi()%100<ai[7]:return best
 	return existing
 
 func result(s, unavailable: bool) -> int:

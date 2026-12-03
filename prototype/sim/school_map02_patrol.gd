@@ -11,9 +11,12 @@ var due := {}
 var finishing := {}
 var scanned := {}
 var handled := {}
+var pursuit
 
 
 func start(s) -> void:
+	if s.departure.get("map02_pursuit",false):
+		pursuit=preload("res://sim/school_map02_pursuit.gd").new()
 	for unit in s.units:
 		var id: int = unit.instance_id
 		if unit.source_state != 1: continue
@@ -80,7 +83,13 @@ func advance(s) -> void:
 			var u: Dictionary = s.find_unit(id)
 			if u.get("source_state",0)!=1 or u.limits.hp<=0: continue
 			if u.controllable:
+				if pursuit and pursuit.stopped(s,u,clock): continue
 				if move.orders.has(id) and move._advance(s,u,move.orders,1): handled[id]=true
+				continue
+			if pursuit and pursuit.active.has(id):
+				handled[id]=true
+				scanned[id]=true
+				pursuit.advance(s,u,clock)
 				continue
 			if waiting.has(id):
 				if periods.has(id): scanned[id]=true
@@ -104,6 +113,7 @@ func advance(s) -> void:
 				move.orders.erase(id)
 				u.path=[]
 				u.destination=Vector2i(-1,-1)
+				if pursuit and u.combat.attack_id==401: pursuit.begin(u,clock)
 				continue
 			# 47DBD0 returns 1 at the foot. 476C55 switches to phase 3,
 			# so one more search precedes 47D830 reporting completion.

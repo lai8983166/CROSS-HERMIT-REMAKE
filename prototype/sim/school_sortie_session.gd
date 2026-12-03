@@ -799,6 +799,10 @@ func advance_opening(confirmed := false) -> bool:
 	return true
 
 
+func _advance_standby(unit: Dictionary, identity: int) -> bool:
+	if two_mission and two_mission.patrol and two_mission.patrol.pursuit and two_mission.patrol.pursuit.active.has(identity):return true
+	return super._advance_standby(unit,identity)
+
 func _guard_target(unit: Dictionary) -> int:
 	if two_mission and two_mission.patrol and two_mission.patrol.scanned.has(unit.instance_id):return unit.target
 	if two_mission and not two_mission.guard_profiles.is_empty():return two_mission.guard_target(self,unit)
@@ -2082,6 +2086,8 @@ func _packet(unit: Dictionary) -> Dictionary:
 
 func _phase_order() -> Array:
 	var order:=super._phase_order()
+	if two_mission and two_mission.patrol and two_mission.patrol.pursuit:
+		return order.filter(func(id):return not two_mission.patrol.pursuit.active.has(id))
 	if not opening_patrol or departure.native_movement_version<81:return order
 	# Preserve other phase transitions. Due releases share a two-clock frame.
 	var positions:Array[int]=[]
