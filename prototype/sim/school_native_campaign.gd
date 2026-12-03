@@ -8,7 +8,7 @@ var origin_path := ""
 var state := {}
 var rounds: Array = []
 var save_path := ""
-const CURRENT_VERSION := 111
+const CURRENT_VERSION := 112
 var save_version := CURRENT_VERSION
 var weapon_subtypes := {}
 var result_slots := PackedInt32Array()
@@ -60,6 +60,7 @@ func departure() -> Dictionary:
 		if save_version>=109:handoff["map02_blocked_turn"]=true
 		if save_version>=110:handoff["map02_shared_chase"]=true
 		if save_version>=111:handoff["map02_committed_hit"]=true
+		if save_version>=112:handoff["map02_knockback"]=true
 		if save_version>=108:handoff["map02_sentry"]=true
 	if save_version>=87 and handoff.get("date")==[4,1]:
 		handoff["map01_patrol"]=true

@@ -337,16 +337,19 @@ func _refresh_actor_layers() -> Dictionary:
 func flinch_pose(unit: Dictionary, skin: Dictionary, clock: int) -> Dictionary:
 	if not unit.has("flinch_clock") or unit.limits.hp<=0:return {}
 	var age: int=clock-unit.flinch_clock
-	if age<0 or (age>=60 and unit.visual!="idle"):return {}
-	# 478850 changes to the job's normal recovery after timer > 45.
-	if age>=46 and age<60 and skin.actions.has("basic_recover"):
+	var heavy: bool=unit.get("flinch_heavy",false)
+	var recover:=61 if heavy else 46
+	var finish:=90 if heavy else 60
+	if age<0 or (age>=finish and unit.visual!="idle"):return {}
+	# 478850 and 478BC0 switch to the normal recovery at different ages.
+	if age>=recover and age<finish and skin.actions.has("basic_recover"):
 		var pose: Dictionary=skin.actions.basic_recover[pose_slot(unit,unit.flinch_facing)]
-		return {"skin":skin,"pose":pose,"action":"basic_recover","ticks":age-46}
+		return {"skin":skin,"pose":pose,"action":"basic_recover","ticks":age-recover}
 	# The final action 2 is distinct from the field's ordinary idle action 1.
-	var hit:=flinch.pose(skin,2 if age>=60 else unit.flinch_action,unit.flinch_facing)
+	var hit:=flinch.pose(skin,2 if age>=finish else unit.flinch_action,unit.flinch_facing)
 	if not hit.is_empty():
 		hit.action="flinch"
-		hit.ticks=age-60 if age>=60 else age
+		hit.ticks=age-finish if age>=finish else age
 	return hit
 
 

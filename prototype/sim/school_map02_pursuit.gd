@@ -1,6 +1,8 @@
 extends RefCounted
 ## MAP02 action 6. The controller runs in work-slot order.
 const Inputs := preload("res://sim/school_attack_inputs.gd")
+const Motion := preload("res://sim/school_heavy_hit_motion.gd")
+var knockback := {}
 var active := {}
 var stagger := {}
 var requests := {}
@@ -31,26 +33,45 @@ func stopped(s,u: Dictionary,clock: int) -> bool:
 		if u.has("flinch_clock") and (u.visual!="idle" or not s.player_ground_orders.orders.has(id)):
 			u.erase("flinch_action")
 			u.erase("flinch_clock")
+			u.erase("flinch_heavy")
 			u.erase("flinch_facing")
 		return false
 	var age: int=clock-stagger[id]
-	# Action 8 chooses its flinch on entry, holds the current foot and
-	# restores the interrupted ground request after the 61-clock action.
+	# Action 8 holds the foot. Action 9 displaces it and recovers later.
+	var heavy:=knockback.has(id)
 	if age==1:
 		# 478850 chooses action 8 or 9 with the existing entry draw.
 		if u.has("pending_flinch_facing"):
 			u.facing=u.pending_flinch_facing
 			u.erase("pending_flinch_facing")
-		u.flinch_action=8 if s.two_mission.patrol.rolls.randi()%2 else 9
+		u.flinch_heavy=heavy
+		u.flinch_action=8 if heavy or s.two_mission.patrol.rolls.randi()%2 else 9
 		u.flinch_clock=clock
 		u.flinch_facing=u.facing
 		if u.visual=="move":s._visual(u,"idle")
-	if age<62:return true
+	# 478BC0 starts with timer 1. Recheck terrain and occupants at each foot.
+	if heavy and age>=2 and age-1<Motion.STEPS.size():
+		var source: Dictionary=s.find_unit(knockback[id])
+		if not source.is_empty():
+			Motion.advance(s,u,s.two_mission._fixed_foot(s,source),age-1)
+	if age<(92 if heavy else 62):return true
+	knockback.erase(id)
 	stagger.erase(id)
 	u.erase("heavy_hit_active")
 	var order: Dictionary=s.player_ground_orders.orders.get(id,{})
 	if not order.is_empty():
-		if s.departure.get("map02_exchange",false):_resume(s,u,order)
+		if heavy:
+			# Displacement invalidates the old path, including its first step.
+			var goal: Vector2i=u.destination
+			var next: Dictionary=s.player_ground_orders.plan(s,u,goal,s._blocked(id))
+			if next.is_empty() or next.path.is_empty():
+				_stop(s,u)
+			else:
+				next.requested_cell=order.get("requested_cell",goal)
+				next.delay=4
+				s.player_ground_orders.orders[id]=next
+				u.path=next.path
+		elif s.departure.get("map02_exchange",false):_resume(s,u,order)
 		else:order.delay=3
 	return false
 
@@ -90,8 +111,13 @@ func _strike(s,u: Dictionary,target: Dictionary,clock: int,phase: Dictionary) ->
 	# 483 uses effect 2013, outside the variant cases at 482E2A.
 	if sentry:s.combat_feedback.back().variant=0
 	elif hit.y!=0:s.combat_feedback.back().variant=phase.variant if queued else rolls.randi()%5
-	if hit.y==2 and target.limits.hp>0 and not stagger.has(target.instance_id):
-		s.unit_voice_event.emit(target,108)
+	var heavy: bool=hit.y==3 and s.departure.get("map02_knockback",false)
+	if (hit.y==2 or heavy) and target.limits.hp>0 and not stagger.has(target.instance_id):
+		if heavy:
+			knockback[target.instance_id]=u.instance_id
+			target.native_pixel_fp=s.two_mission._fixed_foot(s,target)
+			s.phases.erase(target.instance_id)
+		s.unit_voice_event.emit(target,109 if heavy else 108)
 		# 478850 turns toward the attacker's projected foot via 46C120.
 		var delta: Vector2i=s.two_mission._fixed_foot(s,u)/65536-s.two_mission._fixed_foot(s,target)/65536
 		if s.departure.get("map02_exchange",false):target.pending_flinch_facing=s.ground_cast_facing(delta)

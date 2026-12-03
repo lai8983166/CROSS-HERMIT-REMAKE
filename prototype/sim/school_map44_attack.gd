@@ -86,12 +86,7 @@ func advance_reactions(s) -> void:
 		if not caster.is_empty():
 			var source:=_fixed_position(caster)
 			for timer in range(maxi(1,state.last),mini(age,Motion.STEPS.size())):
-				var candidate:=Motion.next_position(unit.native_pixel_fp,source,timer)
-				var cell:=candidate/65536/Vector2i(32,16)
-				if cell.x>=1 and cell.y>=1 and s.walkable(cell,unit.movement_type) and not s._blocked(id).has(cell):
-					unit.from_cell=unit.cell
-					unit.cell=cell
-					unit.native_pixel_fp=candidate
+				Motion.advance(s,unit,source,timer)
 		state.last=age
 		if age<92:continue
 		unit.erase("heavy_hit_active")

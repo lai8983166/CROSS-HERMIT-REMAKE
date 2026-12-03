@@ -6,7 +6,8 @@ func exercise(c: Campaign) -> void:
 	var s:=open_battle(c)
 	if not s:check(false,"Open MAP02");return
 	var patrol=s.two_mission.patrol
-	while s.elapsed<2078 and s._ending_phase=="active":
+	var finish:=2190 if c.save_version>=112 else 2078
+	while s.elapsed<finish and s._ending_phase=="active":
 		if s.elapsed==122:
 			for id in [3,4,9]:check(s.command_move(id,Vector2i(32,118)),"March")
 		s.tick()
@@ -27,7 +28,7 @@ func exercise(c: Campaign) -> void:
 			check(student.limits.hp==(92 if c.save_version>=111 else 106),"Committed hit after movement")
 		if t==2078 and c.save_version>=111:
 			check([patrol.rolls.state,patrol.rolls.count]==[3985410718,2013],"Sequence after hit")
-	check(s.elapsed==2078,"Reached moving hit")
+	check(s.elapsed==finish,"Reached moving hit or resumed march")
 	replay(s,c)
 	s.close()
 
@@ -38,7 +39,7 @@ func _initialize() -> void:
 		printerr("Pass returned.sav")
 		quit(2)
 		return
-	for version in [109,110,111]:
+	for version in [109,110,111,112]:
 		c.save_version=version
 		exercise(c)
 	print("MAP02 shared pursuit and replay: ",failures," failures")
