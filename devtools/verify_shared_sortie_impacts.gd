@@ -20,6 +20,19 @@ func exercise(_handoff:Dictionary) -> void:
 	var cast:Dictionary=s.aimed_skills.get(4,{}) if skill==20 else s.field_spell
 	if not check(cast.get("skill")==skill,"HUD cast %d at %s from %s"%[skill,enemy.cell,s.find_unit(role).cell]):return
 	ticks(ceili((cast.release-s.elapsed)/2.0))
+	if skill == 59 and s.departure.get("storm_impacts",false):
+		if not check(s.sync_effects.storm_targets.is_empty(), "damage created before ground signal"):return
+		var wave: Dictionary = s.sync_effects.instances.back()
+		ticks(ceili((wave.start+9-s.elapsed)/2.0))
+		var queued: Array = s.sync_effects.storm_targets.filter(func(item):return item.id==enemy.instance_id)
+		if not check(queued.size()==1, "recipient at ground signal"):return
+		var impact: Dictionary = queued[0]
+		check(impact.start-wave.start-9 in range(10,60), "per-target wait")
+		var due: int = impact.start+8
+		while s.elapsed+2 < due:ticks(1)
+		check(not impact.has("applied"), "damage early")
+		ticks(1)
+		check(impact.get("applied",false), "target signal applies damage")
 	var hits:Array=s.combat_feedback.filter(func(e):return e.attack==skill and e.target==enemy.instance_id)
 	if not check(hits.size()==1,"one result for target skill %d"%skill):return
 	var event:Dictionary=hits[0]

@@ -52,6 +52,7 @@ func append_clip(key:String, age:int, feet:Vector2) -> void:
 
 
 func hit_program(event: Dictionary) -> int:
+	if event.get("effect_already_started",false):return 0
 	if event.has("direct_skill"):
 		return int(table.skills[str(event.direct_skill)][3])
 	var variants: Array = table.hits.get(str(event.get("weapon_attack",event.attack)), [])
@@ -83,6 +84,10 @@ func refresh(field, visible_units:Array) -> void:
 			if age < 0 or age >= table.clips[key].duration:continue
 			var caster: Dictionary = s.find_unit(effect.caster)
 			if caster.is_empty():continue
+		for impact in s.sync_effects.storm_targets:
+			var target: Dictionary = s.find_unit(impact.id)
+			if target in visible_units:
+				append_clip("3073", clock-impact.start, (field.origin+s.position(target)).floor()+impact.offset)
 			var world: Vector2 = s.position(caster) + effect.offset
 			var cell := Vector2i(floori(world.x/32), floori(world.y/16))
 			if s.inside(cell) and field.visible_cells[cell.y*s.field_width+cell.x]!=0:

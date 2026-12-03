@@ -8,7 +8,7 @@ var origin_path := ""
 var state := {}
 var rounds: Array = []
 var save_path := ""
-const CURRENT_VERSION := 100
+const CURRENT_VERSION := 101
 var save_version := CURRENT_VERSION
 var weapon_subtypes := {}
 
@@ -39,6 +39,7 @@ func departure() -> Dictionary:
 		handoff["native_ground_orders"]=true
 		if save_version>=91:handoff["native_student_strategy"]=true
 		if save_version>=100:handoff["ward_impacts"]=true
+		if save_version>=101:handoff["storm_impacts"]=true
 		if save_version>=99:handoff["student_attack_timeline"]=true
 		if save_version>=98:handoff["cast_timeline"]=true
 		if save_version>=92:handoff["native_equipped_skills"]=true

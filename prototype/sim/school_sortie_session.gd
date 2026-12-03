@@ -993,6 +993,7 @@ func _update_summoning() -> void:
 		for id in other_field_casts.keys():
 			_update_field_spell(other_field_casts[id])
 			if other_field_casts[id].is_empty():other_field_casts.erase(id)
+		if departure.get("storm_impacts",false):sync_effects.advance_storm(self)
 		if not pending_wards.is_empty():_advance_wards()
 		if not healing_impacts.is_empty():_apply_healing_impacts()
 		if scene_id in [22,24,29,31,32,33,35,41,44,45]:
@@ -1417,7 +1418,14 @@ func _update_field_spell(cast: Dictionary = field_spell) -> void:
 	var skill: int=cast["skill"]
 	var row := String(catalog["spells"]["rows"][str(skill)]).hex_decode()
 	_release_personal_skill(caster,skill,row)
-	sync_effects.released(self, caster, cast)
+	var sync_started := sync_effects.released(self, caster, cast)
+	if sync_started and skill == 59 and departure.get("storm_impacts",false):
+		return
+	_resolve_field_targets(caster, cast, row, false)
+
+
+func _resolve_field_targets(caster: Dictionary, cast: Dictionary, row: PackedByteArray, delayed_storm: bool) -> void:
+	var skill := int(cast.skill)
 	var attr: Array=caster["input"]["attributes"]
 	var radius := mini(32,row[22]+int(attr[6]*row[23]/100))
 	var mask := String(catalog["spells"]["masks"][str(radius)]).hex_decode()
@@ -1480,6 +1488,15 @@ func _update_field_spell(cast: Dictionary = field_spell) -> void:
 		target["limits"]["hp"]=maxi(0,hp-damage)
 		if target["limits"]["hp"]==0:
 			_record_defeat(caster,target)
+		if delayed_storm:
+			var rolls = one_mission.route_patrol.rolls if one_mission and one_mission.route_patrol else rng
+			var amount := Inputs.damage(attack, _packet(target), rolls, true)
+			var delay := 10 + int(rolls.randi() % 50)
+			var y := int(rolls.randi() % 20) - 10
+			var x := int(rolls.randi() % 20) - 10
+			sync_effects.storm_targets.append({"id":target.instance_id,"caster":cast.caster,
+				"start":cast.start + 9 + delay, "amount":amount,"offset":Vector2(x,y)})
+			continue
 			phases.erase(unit_key(target))
 			target["path"]=[]
 			target["target"]=-1
@@ -2223,3 +2240,4 @@ func close() -> void:
 	healing_visuals.clear()
 	pending_wards.clear()
 	super.close();january_active=false;january_deep=null;completed_floor_traces.clear();completed_floor_facts.clear();eleven_mission=null;one_mission=null;two_mission=null;native_score.clear();three_held.clear();winter_attack_paths.clear();aimed_skills.clear();poisoned_statues.clear();siege=null;weapon_masks.clear();weapon_distances.clear();dungeon=null;knight_released=false;castle=null;prayer=null;escort_route=null;field_spell.clear();healing_spell.clear();other_field_casts.clear();healing_impacts.clear();recurring_events.clear();rendezvous=false;attack_paths=null;scene_id=0;elapsed=0;departure.clear();scene_scripts.clear();timers.clear();ambushed.clear();spawn_points.clear();ending_sub=-1
+	sync_effects.storm_targets.clear()
