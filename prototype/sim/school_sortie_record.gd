@@ -5,7 +5,36 @@ const Record := preload("res://sim/school_battle_record.gd")
 static var _cache: Dictionary = {}
 
 
+# Version 5 surrounds the existing single- or multi-floor command format.
+# Its combat rules are selected by the recorded version, including after reload.
+const SCHOOL_EFFECTS_VERSION := 5
+
+
+static func school_departure(handoff: Dictionary) -> Dictionary:
+	if handoff.is_empty() or handoff.has("native_sha256"):return {}
+	var current := handoff.duplicate()
+	current.arrow_impacts = true
+	current.storm_impacts = true
+	current.ward_impacts = true
+	if current.get("date")==[13,5] and current.get("prepared",{}).get("adventure_id") in [37,48]:
+		current.magic_ward_impacts = true
+	return current
+
+
+static func school_trace(session: Sortie) -> Dictionary:
+	return {"version":SCHOOL_EFFECTS_VERSION,"battle":session.sortie_trace()}
+
+
 static func valid_trace(trace: Variant, date: Variant, scene_id: Variant) -> bool:
+	if trace is Dictionary and trace.get("version")==SCHOOL_EFFECTS_VERSION:
+		if typeof(trace.version)!=TYPE_INT or trace.size()!=2 or not trace.get("battle") is Dictionary:return false
+		if typeof(trace.battle.get("version"))!=TYPE_INT or trace.battle.version not in [1,2,3,4]:return false
+		if date==[13,5] and trace.battle.version!=(3 if scene_id==37 else 4):return false
+		return _valid_battle_trace(trace.battle,date,scene_id)
+	return _valid_battle_trace(trace,date,scene_id)
+
+
+static func _valid_battle_trace(trace: Variant, date: Variant, scene_id: Variant) -> bool:
 	if date==[13,5] or scene_id in [37,48]:
 		if date!=[13,5] or scene_id not in [37,48] or not trace is Dictionary:return false
 		var rows:=Sortie.January.manifest(scene_id)
@@ -21,7 +50,7 @@ static func valid_trace(trace: Variant, date: Variant, scene_id: Variant) -> boo
 		return true
 	if trace is Dictionary and trace.get("version")==2:
 		if date!=[7,4] or scene_id!=14 or trace.size()!=2 or not trace.get("floors") is Array or trace.floors.size() not in [2,3]:return false
-		if not trace.floors[0] is Dictionary or trace.floors[0].get("version")!=1 or not valid_trace(trace.floors[0],date,scene_id):return false
+		if not trace.floors[0] is Dictionary or trace.floors[0].get("version")!=1 or not _valid_battle_trace(trace.floors[0],date,scene_id):return false
 		for i in range(1,trace.floors.size()):
 			if not Record.valid_winter_trace(trace.floors[i],Vector2i(128,192),64 if i==1 else 62):return false
 		return true
@@ -61,13 +90,16 @@ static func replay(handoff: Dictionary, trace: Variant) -> Dictionary:
 	if not handoff.get("prepared") is Dictionary:return {"supported":false,"reason":"invalid_sortie_handoff"}
 	if not valid_trace(trace,handoff.get("date"),handoff["prepared"].get("adventure_id")):
 		return {"supported":false,"reason":"invalid_sortie_trace"}
+	var current: bool = trace.version == SCHOOL_EFFECTS_VERSION
+	var battle: Dictionary = trace.battle if current else trace
+	var admission := school_departure(handoff) if current else handoff
 	var session := Sortie.new()
-	session.january_native_path=trace.get("version") in [3,4]
-	if not session.open(handoff):
+	session.january_native_path=battle.version in [3,4]
+	if admission.is_empty() or not session.open(admission):
 		return {"supported":false,"reason":"invalid_sortie_handoff"}
 	var key := JSON.stringify([handoff,trace],"",true).sha256_text()
 	if _cache.has(key): return _cache[key].duplicate(true)
-	var floors: Array=trace.floors if trace.get("version") in [2,3,4] else [trace]
+	var floors: Array=battle.floors if battle.version in [2,3,4] else [battle]
 	for i in floors.size():
 		if i>0:
 			var next: Sortie=session.next_floor()
@@ -76,7 +108,7 @@ static func replay(handoff: Dictionary, trace: Variant) -> Dictionary:
 		var run := Record.run_trace(session,floors[i])
 		if not run["supported"]: return run
 	var facts := session.result_inputs()
-	if facts.is_empty() or session.sortie_trace()!=trace:
+	if facts.is_empty() or session.sortie_trace()!=battle:
 		return {"supported":false,"reason":"sortie_objective_not_reached"}
 	var result := {"supported":true,"facts":facts}
 	if _cache.size()>=4: _cache.erase(_cache.keys()[0])

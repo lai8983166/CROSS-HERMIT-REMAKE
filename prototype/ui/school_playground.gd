@@ -1141,7 +1141,7 @@ func _show_native_return() -> void:
 func _open_sortie() -> void:
 	var post := model.read_postbattle()
 	if post.get("phase")!="sortie_pending":return
-	if _mount_sortie(post["planning"]["handoff"]):
+	if _mount_sortie(Playground.Postbattle.SortieRecord.school_departure(post.planning.handoff)):
 		postbattle_panel.hide()
 	else:
 		_message="战场加载或队伍校验失败，已保存的出击记录保持不变。"
@@ -1191,7 +1191,7 @@ func _finish_sortie(session: RefCounted) -> void:
 			return
 		else:
 			battle_error.dialog_text = "本次返校记录未保存。可重试，或返回学校菜单。"
-	elif _act({"op":"sortie_finish","trace":session.sortie_trace()}):
+	elif _act({"op":"sortie_finish","trace":Playground.Postbattle.SortieRecord.school_trace(session)}):
 		sortie_trial._leave()
 		return
 	else:

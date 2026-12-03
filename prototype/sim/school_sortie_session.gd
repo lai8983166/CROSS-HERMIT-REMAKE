@@ -305,7 +305,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	close()
 	january_active=january
 	shared_skills=personal_orders
-	ward_impacts=personal_orders and handoff.get("ward_impacts",false)
+	ward_impacts=(personal_orders or not handoff.has("native_sha256")) and handoff.get("ward_impacts",false)
 	student_attack_timeline=early and handoff.get("student_attack_timeline",false)
 	cast_timeline=personal_orders and handoff.get("cast_timeline",false)
 	if native_january and handoff.get("native_movement_version",1)>=3:
@@ -1349,9 +1349,11 @@ func _update_aimed_skills() -> void:
 			_release_personal_skill(caster,cast.skill,row)
 			if departure.get("arrow_impacts",false) and cast.skill in [11,20]:
 				var signal_tick := sync_effects.arrow_tick(self,caster,cast.skill)
-				if signal_tick < 0:continue
-				cast.arrow_start = cast.release + signal_tick
-				caster.visual_started_frame = frame + 1
+				if signal_tick >= 0:
+					cast.arrow_start = cast.release + signal_tick
+					caster.visual_started_frame = frame + 1
+				elif departure.has("native_sha256"):continue
+				# Early school catalogs without directional poses keep their immediate impact.
 		if cast.has("arrow_start"):
 			# Each logic update presents this clock and the following odd clock.
 			# Prepare the source packet before its first visible interpolated frame.
