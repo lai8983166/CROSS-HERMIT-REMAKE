@@ -3,6 +3,7 @@ extends "res://ui/school_field_trial.gd".FieldCanvas
 const Atlas := preload("res://ui/original_ui_atlas.gd")
 const Anim := preload("res://sim/anim_timeline.gd")
 const Flinch := preload("res://ui/sortie_flinch.gd")
+static var patrol_draws: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/map02_attack_draws.json"))
 var flinch:=Flinch.new()
 var seen := PackedByteArray()
 var visible_cells := PackedByteArray()
@@ -156,11 +157,33 @@ func draw_unit_pose(canvas: CanvasItem, unit: Dictionary, ground: Vector2,
 	_draw_pose(canvas,ground,skin,pose,action,ticks,wall_light)
 
 
+func patrol_attack_start(unit: Dictionary) -> int:
+	if unit.visual!="attack" or unit.job!=301 or not session.departure.get("map02_pursuit",false):return -1
+	var phase: Dictionary=session.phases.get(unit.instance_id,{})
+	return phase.start if phase.has("finish") and phase.get("stage")=="attack" else -1
+
+
+# End clock, catalog step and layer indices come from original draw submissions.
+static func patrol_layers(pose: Dictionary, age: int) -> Array:
+	var runs: Array=patrol_draws[str(pose.animation)]
+	var selected: Array=runs.back()
+	for run in runs:
+		if age<run[0]:
+			selected=run
+			break
+	var layers: Array=pose.steps[int(selected[1])].layers
+	return selected[2].map(func(index):return layers[int(index)])
+
+
 func _draw_pose(canvas: CanvasItem, ground: Vector2, skin: Dictionary, pose: Dictionary,
 		action: String, ticks: int, wall_light: bool) -> void:
 	var picked := pose_step(pose,action,ticks)
 	if picked.is_empty(): return
-	for layer in picked.step.layers:
+	_draw_layers(canvas,ground,skin,pose,picked.step.layers,wall_light)
+
+
+func _draw_layers(canvas: CanvasItem,ground: Vector2,skin: Dictionary,pose: Dictionary,layers: Array,wall_light: bool) -> void:
+	for layer in layers:
 		var entry: Dictionary = skin.frames[str(layer.frame)]
 		if not sprites.has(entry.file) and skin.get("textures",{}).has(entry.file):
 			sprites[entry.file]=skin.textures[entry.file]
@@ -332,6 +355,11 @@ func _draw_actor(layer: Node2D, index: int) -> void:
 		if not hit.is_empty():
 			_draw_pose(layer,ground,hit.skin,hit.pose,hit.action,hit.ticks,false)
 			return
+	var start:=patrol_attack_start(unit)
+	if start>=0:
+		var pose: Dictionary=skin.actions.attack[pose_slot(unit,unit.facing)]
+		_draw_layers(layer,ground,skin,pose,patrol_layers(pose,animation_clock()-start),false)
+		return
 	var action: String = unit.visual
 	var specific: String = unit.get("presentation_skill","basic")+"_"+action
 	if skin.actions.has(specific): action=specific

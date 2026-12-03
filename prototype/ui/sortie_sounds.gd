@@ -79,6 +79,13 @@ func _advance() -> void:
 		var filename: String = skin.source.local_file.get_file().to_upper()
 		var bank: Dictionary = catalog.tracks.get(filename, {})
 		var program := (int(pose.block) + 1) * 1000 + int(pose.animation)
+		# The guard can start on either clock. Consume just the two completed
+		# clocks so an even start does not play the strike before its signal.
+		var exact: int=field.patrol_attack_start(unit)
+		if exact>=0:
+			var age: int=battle.elapsed-exact
+			if bank.has(str(program)):_play_range(bank[str(program)],maxi(0,age-1),age)
+			continue
 		# Some release actions begin before the frame counter increments. Their
 		# first observation is already at age two and still owns the opening cues.
 		var start: int = unit.visual_started_frame

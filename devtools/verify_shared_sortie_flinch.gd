@@ -78,11 +78,16 @@ func exercise(_handoff: Dictionary) -> void:
 	var s=view.session
 	if s.scene_id!=2:return
 	var u: Dictionary=s.find_unit(4)
-	for clock in range(2,1117,2):
+	var stopped_foot:=Vector2i.ZERO
+	var cues: Array=[]
+	view.effects_audio.sound_started.connect(func(slot):
+		if slot==67:cues.append(s.elapsed))
+	# nativeExchange first sees the request at 130, on the second clock.
+	for clock in range(2,1305,2):
 		if clock==102:
 			for id in [3,4,9]:check(s.command_student_ai(id,3),"standby")
-		if clock==134:
-			for id in [3,4,9]:check(s.command_move(id,Vector2i(32,118)),"exit")
+		if clock==130:
+			for id in [3,4,9]:check(s.move_on_second_clock(id,Vector2i(32,118)),"exit")
 		s.tick()
 		if clock==1054:
 			if not check(u.get("flinch_clock")==1051 and u.flinch_action==8 and u.flinch_facing=="W" and u.limits.hp==62,"real interruption"):return
@@ -91,4 +96,18 @@ func exercise(_handoff: Dictionary) -> void:
 		if clock==1098:
 			var hit:=view.field.flinch_pose(u,s.catalog.skins[u.skin_key],clock)
 			check(hit.action=="basic_recover" and hit.ticks==1,"recovery at 1097")
-	check(not u.has("flinch_clock") and u.visual=="move","resume interrupted order")
+		if clock==1114:stopped_foot=u.native_pixel_fp
+		if clock==1116:
+			var hit:=view.field.flinch_pose(u,s.catalog.skins[u.skin_key],clock)
+			check(u.native_pixel_fp!=stopped_foot and u.visual=="move" and hit.is_empty(),"moving foot replaces the held pose")
+		if clock==1118:check(not u.has("flinch_clock"),"next controller pass clears the stopped pose")
+		if clock==1256:
+			var guard: Dictionary=s.find_unit(1207)
+			check(view.field.patrol_attack_start(guard)==1255,"odd attack start")
+			var skin: Dictionary=s.catalog.skins[guard.skin_key]
+			var pose: Dictionary=skin.actions.attack[view.field.pose_slot(guard,guard.facing)]
+			for pair in [[4,[63]],[5,[64]],[22,[66]],[23,[2,67]],[26,[3,67]],[30,[68]],[47,[6]]]:
+				var layers: Array=view.field.patrol_layers(pose,pair[0])
+				check(layers.map(func(layer):return layer.frame)==pair[1],"attack layers at %d"%pair[0])
+	print("Guard WAV 67 at ",cues)
+	check(cues.count(1050)==1 and cues.count(1278)==1 and 1048 not in cues,"strike sounds on first completed update")
