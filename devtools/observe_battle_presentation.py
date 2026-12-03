@@ -8,19 +8,22 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from compare_sortie_native import ROOT, observe, screenshot
 
 
-def barrier(game, folder):
-    game.click((26,56))
+def cast(game, folder, skill):
+    slot=0 if skill==57 else 2
+    record=game.ctrl+0xd0c2c+slot*176
+    initial=struct.unpack("<H",game.read(record+0x1c,2))[0]
+    game.click((26,56+58*slot))
     time.sleep(.7)
     for i in range(3):
-        game.click((480,626))
-        if game.read(game.ctrl+0xd0c2c+0x9d,2)==bytes([1,0]):
+        game.click((518 if skill==31 else 480,626))
+        if game.read(record+0x9d,2)==bytes([1,int(skill==31)]):
             break
-    if game.read(game.ctrl+0xd0c2c+0x9d,2)!=bytes([1,0]):
+    if game.read(record+0x9d,2)!=bytes([1,int(skill==31)]):
         game.click((431,626))
     time.sleep(.35)
     screenshot(folder/"hud.png",(0,600,1024,168))
-    assert game.read(game.ctrl+0xd0c2c+0x9d,2)==bytes([1,0])
-    x,y=game.screen(game.unit(0)["feet"])
+    assert game.read(record+0x9d,2)==bytes([1,int(skill==31)])
+    x,y=game.screen(game.unit(slot)["feet"])
     rect=(x-80,y-96,160,140)
     assert 0<=rect[0]<=864 and 0<=rect[1]<=628
     screenshot(folder/"before.png",rect)
@@ -36,16 +39,17 @@ def barrier(game, folder):
     changes=[]
     statuses=[]
     draws=[]
-    work=game.ctrl+0x80aec
-    deadline=time.monotonic()+9
-    while time.monotonic()<deadline and game.clock()-start<180:
+    base=game.ctrl+0x80aec
+    work=base+slot*0x520
+    deadline=time.monotonic()+15
+    while time.monotonic()<deadline and game.clock()-start<(180 if skill==57 else 250):
         clock=game.clock()
         raw=game.read(work,0x520)
         state_word,count=struct.unpack("<II",game.read(game.ctrl+0x2e70c,8))
         if not draws or count!=draws[-1][1]:draws.append([clock,count,state_word])
         slots=[]
         for i in range(3):
-            status=game.read(work+i*0x520+0x34,16)
+            status=game.read(base+i*0x520+0x34,16)
             if status[0]==50 and status[4]==57:
                 slots.append([i,status.hex(),game.unit(i)["cell"]])
         if not statuses or [v[0] for v in slots]!=[v[0] for v in statuses[-1][1]]:
@@ -53,15 +57,15 @@ def barrier(game, folder):
         state=[raw[0x290],raw[0x293],raw[4],*struct.unpack_from("<6h",raw,6)]
         if not changes or state!=changes[-1][1:]:
             changes.append([clock,*state])
-        unit=game.unit(0)
-        mp=struct.unpack("<H",game.read(game.ctrl+0xd0c2c+0x1c,2))[0]
+        unit=game.unit(slot)
+        mp=struct.unpack("<H",game.read(record+0x1c,2))[0]
         if not rows or clock-rows[-1][0]>=5:
             assert game.foreground()
             screenshot(folder/f"{clock}.png",rect)
             rows.append([clock,game.clock(),unit["action"],mp])
         time.sleep(.002)
-    assert rows[-1][-1]==430,rows
-    return dict(start=start,rect=rect,frames=rows,changes=changes,statuses=statuses,draws=draws)
+    assert rows[-1][-1]<=initial-{57:15,29:25,31:30}[skill],rows
+    return dict(skill=skill,start=start,rect=rect,frames=rows,changes=changes,statuses=statuses,draws=draws)
 
 
 def strikes(game, folder):
@@ -107,7 +111,8 @@ if __name__=="__main__":
     folder=stage/label
     folder.mkdir()
     try:
-        observe(stage,folder,False,field_probe=lambda game:(strikes if label.startswith("strike") else barrier)(game,folder))
+        skill=29 if label.startswith("restore") else 31 if label.startswith("heal") else 57
+        observe(stage,folder,False,field_probe=lambda game:strikes(game,folder) if label.startswith("strike") else cast(game,folder,skill))
     except Exception:
         (folder/"error.txt").write_text(traceback.format_exc(),encoding="utf8")
         raise

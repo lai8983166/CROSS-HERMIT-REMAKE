@@ -27,8 +27,9 @@ def build():
     # The area spell dispatches its impact directly, outside the physical table.
     hits[59] = (0, rows[59]["impact_fx"], rows[59]["impact_fx"])
     hit_ids = {k for triple in hits.values() for k in triple if k}
+    heals = {i: rows[i]["impact_fx"] for i in (29, 31, 48)}
     clips = {}
-    for key in sorted(hit_ids | {1030,3069} | {k for pair in skills.values() for k in pair if k}):
+    for key in sorted(set(heals.values()) | hit_ids | {1030,3069} | {k for pair in skills.values() for k in pair if k}):
         raw = dx.interpret_animation(data, *split_global_id(key), offs=offsets)
         steps = []
         for step in raw["steps"]:
@@ -39,8 +40,8 @@ def build():
                 layers.append([frame, x-w//2+layer["x"], y-h//2+layer["y"],
                                layer["flip_x"], layer["flip_y"], layer["draw_group"]])
             steps.append(dict(duration_ticks=step["duration_ticks"], layers=layers))
-        clips[key] = dict(loop_from=raw["loop_from"], steps=steps)
-    return dict(skills=skills, hits=hits, clips=clips)
+        clips[key] = dict(loop_from=raw["loop_from"], duration=raw["duration_ticks"], steps=steps)
+    return dict(skills=skills, hits=hits, heals=heals, clips=clips)
 
 
 if __name__ == "__main__":

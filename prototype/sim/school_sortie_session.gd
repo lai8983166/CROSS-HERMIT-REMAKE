@@ -86,6 +86,7 @@ var field_spell: Dictionary = {}
 var healing_spell: Dictionary = {}
 var other_field_casts: Dictionary = {}
 var healing_impacts: Array = []
+var healing_visuals:Array[Dictionary]=[]
 var castle: Castle
 var prayer: Prayer
 var escort_route: TenEscort
@@ -1421,8 +1422,10 @@ func _update_field_spell(cast: Dictionary = field_spell) -> void:
 			var delay:=10+int(rng.randi()%50) if skill==29 else 20+int(rng.randi()%40)
 			if target.instance_id==cast.target:delay=0
 			# 4843A0 also draws two visual offsets. Effect 2034 sends its HP event at tick 19.
-			rng.randi()
-			rng.randi()
+			var y:=int(rng.randi()%20)-10
+			var x:=int(rng.randi()%20)-10
+			healing_visuals.append({"id":target.instance_id,"skill":skill,"start":elapsed+delay,"offset":Vector2(x,y)})
+			if healing_visuals.size()>64:healing_visuals.pop_front()
 			var impact:={"id":target.instance_id,"amount":amount,"due":elapsed+delay+(23 if skill==29 else 19)}
 			if skill==29:impact.restore=true
 			healing_impacts.append(impact)
@@ -2198,5 +2201,6 @@ func close() -> void:
 	opening_patrol=null
 	map44_attack=null
 	january_strike_impacts.clear()
+	healing_visuals.clear()
 	pending_wards.clear()
 	super.close();january_active=false;january_deep=null;completed_floor_traces.clear();completed_floor_facts.clear();eleven_mission=null;one_mission=null;two_mission=null;native_score.clear();three_held.clear();winter_attack_paths.clear();aimed_skills.clear();poisoned_statues.clear();siege=null;weapon_masks.clear();weapon_distances.clear();dungeon=null;knight_released=false;castle=null;prayer=null;escort_route=null;field_spell.clear();healing_spell.clear();other_field_casts.clear();healing_impacts.clear();recurring_events.clear();rendezvous=false;attack_paths=null;scene_id=0;elapsed=0;departure.clear();scene_scripts.clear();timers.clear();ambushed.clear();spawn_points.clear();ending_sub=-1

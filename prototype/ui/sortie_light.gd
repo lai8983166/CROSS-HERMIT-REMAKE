@@ -67,6 +67,13 @@ func refresh(field, visible_units:Array) -> void:
 			var index:=0 if reaction==4 else 2 if reaction==3 else 1
 			var clip:=str(int(table.hits[key][index]))
 			append_clip(clip,field.animation_clock()-2*event.frame,(field.origin+s.position(target)).floor())
+		for impact in s.healing_visuals:
+			var key:=str(int(table.heals[str(impact.skill)]))
+			var age:int=clock-impact.start
+			if age<0 or age>=table.clips[key].duration:continue
+			var recipient:Dictionary=s.find_unit(impact.id)
+			if recipient in visible_units:
+				append_clip(key,age,(field.origin+s.position(recipient)).floor()+impact.offset)
 		for impact in s.pending_wards:
 			var recipient:Dictionary=s.find_unit(impact.id)
 			if recipient in visible_units:
