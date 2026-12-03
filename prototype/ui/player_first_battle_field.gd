@@ -138,11 +138,19 @@ static func pose_slot(unit: Dictionary, facing: String) -> String:
 	return preload("res://sim/sortie_sync_effects.gd").WALKER_SLOT[facing]
 
 
+static func pose_step(pose: Dictionary, action: String, ticks: int) -> Dictionary:
+	if action == "basic_recover" and pose.loop_from == null and ticks >= 0:
+		# 46B760 updates the newly selected action before the world is drawn.
+		# The main DxAnim owner keeps its displayed descriptor after completion.
+		return Anim.step_at(pose,mini(ticks+1,Anim.total_ticks(pose)-1))
+	return Anim.step_at(pose,ticks,true)
+
+
 func draw_unit_pose(canvas: CanvasItem, unit: Dictionary, ground: Vector2,
 		action: String, facing: String, ticks: int, wall_light := false) -> void:
 	var skin: Dictionary = skin_overrides.get(unit.skin_key,session.catalog.skins[unit.skin_key])
 	var pose: Dictionary = skin.actions[action][pose_slot(unit,facing)]
-	var picked := Anim.step_at(pose,ticks,true)
+	var picked := pose_step(pose,action,ticks)
 	if picked.is_empty(): return
 	for layer in picked.step.layers:
 		var entry: Dictionary = skin.frames[str(layer.frame)]
