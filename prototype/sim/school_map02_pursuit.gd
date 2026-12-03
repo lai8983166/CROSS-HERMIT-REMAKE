@@ -1,5 +1,5 @@
 extends RefCounted
-## Action 6 for MAP02's roaming job 301. The controller runs in work-slot order.
+## MAP02 action 6. The controller runs in work-slot order.
 const Inputs := preload("res://sim/school_attack_inputs.gd")
 var active := {}
 var stagger := {}
@@ -67,13 +67,22 @@ func _leave(s,u: Dictionary) -> void:
 	u.target=-1
 	s._visual(u,"idle")
 
-func _strike(s,u: Dictionary,target: Dictionary,clock: int) -> void:
-	if not s._admitted(u,target) or s._distance(u,target)>u.combat.attack_range:return
+static func sentry_hit(attack: Dictionary,defense: Dictionary,rolls) -> Vector2i:
+	# 4826F0 uses one spread draw, no accuracy draw, and strict thresholds.
+	var damage:=Inputs.damage(attack,defense,rolls,true)
+	return Vector2i(damage,3 if damage>3*defense.mental else 2 if damage>defense.mental else 1)
+
+func _strike(s,u: Dictionary,target: Dictionary,clock: int,phase: Dictionary) -> void:
+	var sentry: bool=s.two_mission.patrol.sentries.has(u.instance_id)
+	if not s._admitted(u,target) or (not sentry and s._distance(u,target)>u.combat.attack_range):return
 	var rolls=s.two_mission.patrol.rolls
-	var hit:=Inputs.physical_hit(s._packet(u),s._packet(target),rolls)
+	if sentry and not phase.has("packet"):return
+	var hit: Vector2i=phase.packet if sentry else Inputs.physical_hit(s._packet(u),s._packet(target),rolls)
 	s._apply_damage(u,target,hit.x,hit.y)
 	s.combat_feedback.back().frame=s.frame+1
-	if hit.y!=0:s.combat_feedback.back().variant=rolls.randi()%5
+	# 483 uses effect 2013, outside the variant cases at 482E2A.
+	if sentry:s.combat_feedback.back().variant=0
+	elif hit.y!=0:s.combat_feedback.back().variant=rolls.randi()%5
 	if hit.y==2 and target.limits.hp>0 and not stagger.has(target.instance_id):
 		s.unit_voice_event.emit(target,108)
 		# 478850 turns toward the attacker's projected foot via 46C120.
@@ -93,12 +102,13 @@ func _attack(s,u: Dictionary,target: Dictionary,clock: int) -> void:
 	else:
 		s._face(u,target)
 		facing=u.facing
-	# 01e.bin block 0 sets owner+9 at age 23. The controller reads
-	# the signal on its following logic pass.
+	# 01E signals at age 23 and 50E at age 11. The controller reads
+	# owner+9 on its following logic pass.
+	var sentry: bool=s.two_mission.patrol.sentries.has(u.instance_id)
 	var start:=clock+1
-	var end:=start+(48 if facing in ["E","W"] else 53)
+	var end:=start+(41 if sentry else 48 if facing in ["E","W"] else 53)
 	s.phases[u.instance_id]={"stage":"cast","target":u.target,"start":start,
-		"hit":start+24,"end":end,"finish":end+row.decode_s16(52)}
+		"hit":start+(12 if sentry else 24),"end":end,"finish":end+row.decode_s16(52)}
 	# Phase 20 still shows the previous direction until the attack starts.
 	if s.departure.get("map02_lost_sight",false):s.phases[u.instance_id].facing=facing
 	else:u.facing=facing
@@ -116,7 +126,11 @@ func advance(s,u: Dictionary,clock: int) -> void:
 			if phase.has("facing"):u.facing=phase.facing
 			s._visual(u,"attack")
 			u.visual_started_frame=s.frame+1
-		if clock==phase.hit:_strike(s,u,target,clock)
+		# 46B760 resolves the signal in 482A30 on this slot's pass. The
+		# earlier student slot applies its queued packet on the next pass.
+		if clock==phase.hit-1 and s.two_mission.patrol.sentries.has(id) and s._admitted(u,target):
+			phase.packet=sentry_hit(s._packet(u),s._packet(target),s.two_mission.patrol.rolls)
+		if clock==phase.hit:_strike(s,u,target,clock,phase)
 		if clock==phase.end:
 			phase.stage="recover"
 			s._visual(u,"recover")

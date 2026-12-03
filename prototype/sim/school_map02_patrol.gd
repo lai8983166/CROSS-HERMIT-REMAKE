@@ -6,6 +6,7 @@ var rolls := Turns.Rolls.new()
 var members := []
 var waiting := {}
 var lost_sight := {}
+var sentries := {}
 var periods := {}
 var homes := {}
 var due := {}
@@ -27,6 +28,12 @@ func start(s) -> void:
 			if unit.character_id in [405,406,412]: continue
 			waiting[id] = 1
 			var slot := str(s.reserves[id].work_index)
+			if s.departure.get("map02_sentry",false) and s.two_mission.roam.has(slot) and unit.job==383 and unit.combat.attack_id==483 and unit.combat.movement_rate==0:
+				# The immobile guard shares the action 2 wake-up stream, then
+				# enters action 19. Keep the generic two-clock AI off this slot.
+				sentries[id]=true
+				pursuit.active[id]=0
+				unit.guard_search_count=0
 			if s.two_mission.roam.has(slot) and unit.combat.movement_rate > 0:
 				var timing: Array = s.two_mission.roam[slot]
 				periods[id] = Vector2i(timing[0],timing[1])
@@ -75,6 +82,36 @@ func _return_home(s, u: Dictionary) -> void:
 	s.player_ground_orders.orders[id]=order
 
 
+func _sentry(s,u: Dictionary,clock: int) -> void:
+	var id: int=u.instance_id
+	if s.phases.has(id):
+		pursuit.advance(s,u,clock)
+		if not s.phases.has(id):pursuit.active[id]=0
+		return
+	if clock<due[id]:return
+	if pursuit.active[id]>0:
+		var target: Dictionary=s.find_unit(u.target)
+		if clock==pursuit.active[id] and s._admitted(u,target):
+			# Action 6 snapshots the foot, then uses phase 18 for mode 2.
+			pursuit.requests[id]=s.two_mission._fixed_foot(s,target)/65536
+			return
+		if s._admitted(u,target) and s.student_orders._in_mask(s,u.cell,target.cell,u.combat.attack_range):
+			pursuit._attack(s,u,target,clock)
+			return
+		# Outside reach, phase 18 advances the scan and requests action 15.
+		# Keep +4EE, but action 19 searches afresh after the transition.
+		u.guard_search_count=(u.guard_search_count+1)%s.two_mission.interval(s,id)
+		pursuit.requests.erase(id)
+		pursuit.active[id]=0
+		due[id]=clock+2
+		return
+	if clock==due[id]:u.sentry_idle_clock=clock
+	var found: int=s.two_mission.guard_target(s,u,1,null,true)
+	if found>=0:
+		u.target=found
+		pursuit.begin(u,clock)
+
+
 func advance(s) -> void:
 	handled.clear()
 	scanned.clear()
@@ -90,13 +127,18 @@ func advance(s) -> void:
 			# After losing sight, +4EE still contains the old target. Keep
 			# ownership of the slot until action 23 finds a new target.
 			var lost:=lost_sight.has(id)
-			if pursuit and pursuit.active.has(id) and not lost:
+			if sentries.has(id) and not waiting.has(id):
+				handled[id]=true
+				scanned[id]=true
+				_sentry(s,u,clock)
+				continue
+			if pursuit and pursuit.active.has(id) and not lost and not sentries.has(id):
 				handled[id]=true
 				scanned[id]=true
 				pursuit.advance(s,u,clock)
 				continue
 			if waiting.has(id):
-				if periods.has(id): scanned[id]=true
+				if periods.has(id) or sentries.has(id): scanned[id]=true
 				var age: int=clock-waiting[id]
 				if age<=0:
 					if lost:s._visual(u,"idle")
@@ -104,7 +146,7 @@ func advance(s) -> void:
 				var threshold: int = 60 if u.side<4 else 30+20*(rolls.randi()%10)
 				if age>threshold:
 					waiting.erase(id)
-					if periods.has(id): due[id]=clock+2
+					if periods.has(id) or sentries.has(id): due[id]=clock+2
 				continue
 			if not periods.has(id) or (u.target>=0 and not lost) or s.phases.has(id): continue
 			scanned[id]=true
