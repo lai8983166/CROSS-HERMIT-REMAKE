@@ -69,7 +69,7 @@ func controls() -> bool:
 		if not advance_frames(1):return false
 	var mp:int=party[0].limits.mp
 	if not advance_frames(1):return false
-	if not require(mp-party[0].limits.mp==15 and party[0].get("barrier_until",0)>s.elapsed and not battle.skill_modes.get(3,false),"15 MP charged on release"):return false
+	if not require(mp-party[0].limits.mp==15 and party[0].get("barrier_until",0)<=s.elapsed and not s.pending_wards.is_empty() and not battle.skill_modes.get(3,false),"15 MP charged on release"):return false
 	note("barrier",{"role":3,"skill":57,"target":xy(at),"issued":issued,"before":mp,"after":party[0].limits.mp})
 	var old:Vector2=battle.camera
 	motion_to(Vector2(0,400) if old.x>0 else Vector2(1023,400))
@@ -79,6 +79,7 @@ func controls() -> bool:
 	var finish:int=cast.finish
 	while s.elapsed<finish:
 		if not advance_frames(1):return false
+	if not require(party[0].get("barrier_until",0)>s.elapsed,"barrier applied after impact"):return false
 	return require(s.field_spell.is_empty(),"caster recovered")
 
 func wait_for_goal(goal: Vector2i, objective: int) -> bool:

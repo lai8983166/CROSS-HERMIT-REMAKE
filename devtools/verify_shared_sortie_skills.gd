@@ -57,7 +57,10 @@ func cast_field(role: int, skill: int, cost: int) -> void:
 	check(commands.back().slice(1)==[{57:8,59:7,29:17,31:9}[skill],role,cell.x,cell.y],"field command and target")
 	var cast:Dictionary=view.session.healing_spell if skill in [29,31] else view.session.field_spell
 	verify_release(member,cast,cost)
-	if skill==57:check(member.get("barrier_until",0)>view.session.elapsed,"barrier did not release")
+	if skill==57:
+		check(member.get("barrier_until",0)<=view.session.elapsed,"barrier before impact")
+		while not view.session.pending_wards.is_empty() and view.stage=="active":ticks(1)
+		check(member.get("barrier_until",0)>view.session.elapsed,"barrier did not land")
 
 func approach_enemy() -> Dictionary:
 	var member:=view.session.find_unit(4)

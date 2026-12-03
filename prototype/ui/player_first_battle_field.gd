@@ -7,6 +7,10 @@ var visible_cells := PackedByteArray()
 var observers := []
 var miniature: ImageTexture
 var light:=preload("res://ui/sortie_light.gd").new()
+var low_light:=Node2D.new()
+var actors:=Node2D.new()
+var feedback:=Node2D.new()
+var ordered:Array=[]
 var combat_sheet: Texture2D
 var show_selection := false
 var selection_ids: Array[int] = []
@@ -161,7 +165,13 @@ func draw_unit_pose(canvas: CanvasItem, unit: Dictionary, ground: Vector2,
 
 
 func _ready() -> void:
+	add_child(low_light)
+	add_child(actors)
 	add_child(light)
+	add_child(feedback)
+	low_light.draw.connect(func():light.paint(low_light,true))
+	actors.draw.connect(_draw_actors)
+	feedback.draw.connect(_draw_feedback)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
 	zoom = 1.0
@@ -243,7 +253,7 @@ func _draw() -> void:
 				if mask[(dy+reach)*(2*reach+1)+dx+reach]!=0:
 					var position_: Vector2=Vector2(selected.cell+Vector2i(dx,dy))*Vector2(32,16)
 					draw_rect(Rect2(origin+position_,Vector2(32,16)),Color(0.04,0.3,0.57,0.17))
-	var ordered := []
+	ordered.clear()
 	for unit in session.units:
 		if unit.source_state!=1 or unit.limits.hp<=0:continue
 		if visible_cells[unit.cell.y*session.field_width+unit.cell.x]==0:continue
@@ -251,34 +261,53 @@ func _draw() -> void:
 		ordered.append(unit)
 	ordered.sort_custom(_drawn_before)
 	light.refresh(self,ordered)
+	low_light.material=light.material
+	low_light.queue_redraw()
+	actors.queue_redraw()
+	feedback.queue_redraw()
+
+
+func _draw_actors() -> void:
 	for unit: Dictionary in ordered:
 		var ground: Vector2=origin+session.position(unit)
 		var skin: Dictionary=skin_overrides.get(unit.skin_key,session.catalog.skins[unit.skin_key])
 		var action: String=unit.visual
 		var specific: String=unit.get("presentation_skill","basic")+"_"+action
 		if skin.actions.has(specific):action=specific
-		draw_unit_pose(self,unit,ground,action,unit.facing,animation_clock()-unit.visual_started_frame*2)
-		var feet := ground.floor()
-		draw_vitals(self,feet,unit.limits)
+		draw_unit_pose(actors,unit,ground,action,unit.facing,animation_clock()-unit.visual_started_frame*2)
+
+
+func _draw_feedback() -> void:
+	for unit:Dictionary in ordered:
+		var feet:Vector2=(origin+session.position(unit)).floor()
+		draw_vitals(feedback,feet,unit.limits)
 		if session.has_method("cast_width"):
 			var width: int=session.cast_width(unit.instance_id,animation_clock()%2)
-			if width>0:draw_rect(Rect2(feet+Vector2(-20,7),Vector2(width,1)),Color.CYAN)
+			if width>0:feedback.draw_rect(Rect2(feet+Vector2(-20,7),Vector2(width,1)),Color.CYAN)
 		if unit.character_id in range(387,407) and unit.side!=7:
 			var cap: int = session.Progression.capture_hold_limit(unit.side)
 			var gauge := feet+Vector2(-32,-50 if unit.character_id in range(393,399) or unit.character_id in [405,406] else -88)
-			draw_rect(Rect2(gauge,Vector2(64,9)),Color8(32,32,32))
+			feedback.draw_rect(Rect2(gauge,Vector2(64,9)),Color8(32,32,32))
 			var width := 60*clampi(unit.capture_hold,0,cap)/maxi(1,cap)
-			draw_rect(Rect2(gauge+Vector2(2,1),Vector2(width,7)),Color8(128,255,0))
+			feedback.draw_rect(Rect2(gauge+Vector2(2,1),Vector2(width,7)),Color8(128,255,0))
 	# 46B6DF submits the ground effect at 0x320, below selected-unit markers.
 	if ground_frame>=0:
-		draw_texture(ground_frames[ground_frame],origin+Vector2(ground_center)+ground_offsets[ground_frame])
+		feedback.draw_texture(ground_frames[ground_frame],origin+Vector2(ground_center)+ground_offsets[ground_frame])
 	_draw_results()
+	if session.has_method("cast_width") and combat_sheet!=null:
+		for unit:Dictionary in ordered:
+			if not unit.has("barrier_started"):continue
+			var age:int=session.elapsed+animation_clock()%2-unit.barrier_started
+			if age<0 or age>=41:continue
+			var shift:=Vector2(8,-6) if age in range(6,13) else Vector2(2,0) if age in range(19,25) else Vector2(0,-1) if age>=25 else Vector2.ZERO
+			var at:Vector2=(origin+session.position(unit)).floor()+Vector2(-32,-52)+shift
+			feedback.draw_texture_rect_region(combat_sheet,Rect2(at,Vector2(64,16)),Rect2(0,240,64,16))
 	# Native draw order 0x352 places every selected marker above the scene.
 	if show_selection and not selection_frames.is_empty():
 		var marker: int = selection_frame()
 		for unit: Dictionary in ordered:
 			if unit.instance_id in selection_ids:
-				draw_texture(selection_frames[marker],origin+session.position(unit).floor()+selection_offsets[marker])
+				feedback.draw_texture(selection_frames[marker],origin+session.position(unit).floor()+selection_offsets[marker])
 
 
 # COMMON 180, descriptor table 619748. The native renderer follows the
@@ -307,13 +336,13 @@ func _draw_results() -> void:
 		# Centre the native scatter range without advancing the gameplay RNG.
 		var point:Vector2=(origin+session.position(target)).floor()+pose.offset
 		if event.damage<0:
-			draw_texture_rect_region(combat_sheet,Rect2(point+Vector2(-17,-51),Vector2(35,14)),Rect2(55,9,35,14))
+			feedback.draw_texture_rect_region(combat_sheet,Rect2(point+Vector2(-17,-51),Vector2(35,14)),Rect2(55,9,35,14))
 			continue
 		var digits:=str(mini(event.damage,999999))
 		point+=Vector2(-3-5*digits.length()-7,-58)
 		for digit in digits:
 			var source:=Rect2(1+16*int(digit),81 if target.controllable else 33,14,22)
-			draw_texture_rect_region(combat_sheet,Rect2(point,source.size),source,Color(1,1,1,pose.alpha))
+			feedback.draw_texture_rect_region(combat_sheet,Rect2(point,source.size),source,Color(1,1,1,pose.alpha))
 			point.x+=10
 
 

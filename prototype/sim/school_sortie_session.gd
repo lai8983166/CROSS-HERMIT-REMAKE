@@ -115,6 +115,8 @@ const PERSONAL_SKILLS := [11,20,29,31,57,59]
 const RESTORE_ROW := "1d000600050201011900780000005a000000050c0000010504030000000000000500050005000500000000000000000000000000000000000721000001000000803e000088130000"
 const AIMED_SKILLS := [2,11,20,75]
 const TRACE_SKILLS := {7:59,8:57,9:31,10:11,11:20,12:75,13:55,14:48,15:2,17:29}
+var ward_impacts := false
+var pending_wards: Array[Dictionary]=[]
 var student_attack_timeline := false
 var cast_timeline := false
 var shared_skills := false
@@ -300,6 +302,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	close()
 	january_active=january
 	shared_skills=personal_orders
+	ward_impacts=personal_orders and handoff.get("ward_impacts",false)
 	student_attack_timeline=early and handoff.get("student_attack_timeline",false)
 	cast_timeline=personal_orders and handoff.get("cast_timeline",false)
 	if native_january and handoff.get("native_movement_version",1)>=3:
@@ -987,6 +990,7 @@ func _update_summoning() -> void:
 		for id in other_field_casts.keys():
 			_update_field_spell(other_field_casts[id])
 			if other_field_casts[id].is_empty():other_field_casts.erase(id)
+		if not pending_wards.is_empty():_advance_wards()
 		if not healing_impacts.is_empty():_apply_healing_impacts()
 		if scene_id in [22,24,29,31,32,33,35,41,44,45]:
 			_update_aimed_skills()
@@ -1434,6 +1438,16 @@ func _update_field_spell(cast: Dictionary = field_spell) -> void:
 		if delta.x>radius or delta.y>radius or mask[(radius+delta.y)*(2*radius+1)+radius+delta.x]==0:continue
 		if skill in [55,57]:
 			if target["limits"]["hp"]>0:
+				if ward_impacts and skill==57:
+					# 485ED0 consumes delay, vertical and horizontal draws per recipient.
+					var rolls=rng
+					if one_mission and one_mission.route_patrol:rolls=one_mission.route_patrol.rolls
+					var delay:=10+int(rolls.randi()%50)
+					var y:=int(rolls.randi()%20)-10
+					var x:=int(rolls.randi()%20)-10
+					pending_wards.append({"id":target.instance_id,"start":elapsed+delay,
+						"offset":Vector2(x,y),"duration":row.decode_u16(28)+int(attr[4]*row.decode_u16(30)/100)})
+					continue
 				# 490180 stores effects 50 and 51 in the same kind-2 slot.
 				# 48FE50 admits replacement when both priorities are 1.
 				if january_active:target.erase("barrier_until" if skill==55 else "magic_ward_until")
@@ -1448,6 +1462,20 @@ func _update_field_spell(cast: Dictionary = field_spell) -> void:
 			target["path"]=[]
 			target["target"]=-1
 			target["dead_at"]=frame
+
+
+func _advance_wards() -> void:
+	for impact in pending_wards:
+		# EFCT 3069 sends flag 8 at clock 23, independently of the caster.
+		var due:int=impact.start+23
+		if elapsed<due or impact.has("applied"):continue
+		impact.applied=true
+		var target:=find_unit(impact.id)
+		if target.is_empty() or target.source_state!=1 or target.limits.hp<=0:continue
+		target.erase("magic_ward_until")
+		target.barrier_started=due
+		target.barrier_until=due+impact.duration
+	pending_wards=pending_wards.filter(func(item):return elapsed<item.start+48)
 
 
 func _apply_healing_impacts() -> void:
@@ -2167,4 +2195,5 @@ func close() -> void:
 	opening_patrol=null
 	map44_attack=null
 	january_strike_impacts.clear()
+	pending_wards.clear()
 	super.close();january_active=false;january_deep=null;completed_floor_traces.clear();completed_floor_facts.clear();eleven_mission=null;one_mission=null;two_mission=null;native_score.clear();three_held.clear();winter_attack_paths.clear();aimed_skills.clear();poisoned_statues.clear();siege=null;weapon_masks.clear();weapon_distances.clear();dungeon=null;knight_released=false;castle=null;prayer=null;escort_route=null;field_spell.clear();healing_spell.clear();other_field_casts.clear();healing_impacts.clear();recurring_events.clear();rendezvous=false;attack_paths=null;scene_id=0;elapsed=0;departure.clear();scene_scripts.clear();timers.clear();ambushed.clear();spawn_points.clear();ending_sub=-1

@@ -34,11 +34,22 @@ def barrier(game, folder):
     game.move((720,400))
     rows=[]
     changes=[]
+    statuses=[]
+    draws=[]
     work=game.ctrl+0x80aec
     deadline=time.monotonic()+9
     while time.monotonic()<deadline and game.clock()-start<180:
         clock=game.clock()
-        raw=game.read(work,0x294)
+        raw=game.read(work,0x520)
+        state_word,count=struct.unpack("<II",game.read(game.ctrl+0x2e70c,8))
+        if not draws or count!=draws[-1][1]:draws.append([clock,count,state_word])
+        slots=[]
+        for i in range(3):
+            status=game.read(work+i*0x520+0x34,16)
+            if status[0]==50 and status[4]==57:
+                slots.append([i,status.hex(),game.unit(i)["cell"]])
+        if not statuses or [v[0] for v in slots]!=[v[0] for v in statuses[-1][1]]:
+            statuses.append([clock,slots])
         state=[raw[0x290],raw[0x293],raw[4],*struct.unpack_from("<6h",raw,6)]
         if not changes or state!=changes[-1][1:]:
             changes.append([clock,*state])
@@ -50,7 +61,7 @@ def barrier(game, folder):
             rows.append([clock,game.clock(),unit["action"],mp])
         time.sleep(.002)
     assert rows[-1][-1]==430,rows
-    return dict(start=start,rect=rect,frames=rows,changes=changes)
+    return dict(start=start,rect=rect,frames=rows,changes=changes,statuses=statuses,draws=draws)
 
 
 def strikes(game, folder):

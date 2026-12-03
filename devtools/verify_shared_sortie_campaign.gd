@@ -154,7 +154,7 @@ func controls() -> bool:
 		if not advance_frames(1):return false
 	var before:int=party[0].limits.mp
 	if not advance_frames(1):return false
-	if not require(before-party[0].limits.mp==15 and party[0].get("barrier_until",0)>s.elapsed and not battle.skill_modes.get(3,false),"barrier release and 15 MP fee"):return false
+	if not require(before-party[0].limits.mp==15 and party[0].get("barrier_until",0)<=s.elapsed and not s.pending_wards.is_empty() and not battle.skill_modes.get(3,false),"barrier release and 15 MP fee"):return false
 	note("barrier",{"role":3,"skill":57,"target":xy(at),"issued":issued,"before":before,"after":party[0].limits.mp})
 	var old:Vector2=battle.camera
 	var edge:=Vector2(1023,400) if old.x<battle.session.field_width*32-1024 else Vector2(0,400)
@@ -166,6 +166,7 @@ func controls() -> bool:
 	var finish:int=cast.finish
 	while s.elapsed<finish:
 		if not advance_frames(1):return false
+	if not require(party[0].get("barrier_until",0)>s.elapsed,"barrier applied after impact"):return false
 	if not require(s.field_spell.is_empty(),"barrier recovery completed"):return false
 	for row in [[0,Vector2i(15,38)],[1,Vector2i(47,38)],[2,Vector2i(31,27)]]:
 		if not portrait(row[0]) or not ground(row[1],"defend"):return false

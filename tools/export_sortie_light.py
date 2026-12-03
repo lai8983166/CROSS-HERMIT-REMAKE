@@ -16,7 +16,7 @@ def build():
     skills = {i: [rows[i]["cast_fx"], rows[i]["release_fx"]]
               for i in (2, 11, 20, 29, 31, 48, 55, 57, 59, 75)}
     clips = {}
-    for key in sorted({k for pair in skills.values() for k in pair if k}):
+    for key in sorted({1030,3069} | {k for pair in skills.values() for k in pair if k}):
         raw = dx.interpret_animation(data, *split_global_id(key), offs=offsets)
         steps = []
         for step in raw["steps"]:
