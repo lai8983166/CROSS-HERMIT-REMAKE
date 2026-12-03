@@ -10,10 +10,13 @@ func exercise(_handoff: Dictionary) -> void:
 	var cast:Dictionary=s.field_spell
 	if not check(cast.has("recovery"),"missing timed cast"):return
 	check([cast.release-cast.start,cast.recovery-cast.start,cast.finish-cast.start]==[60,107,167],"native phase boundaries "+str(cast))
+	# Direct cyan pixel counts from barrier3, sampled every five native clocks.
+	var widths:=[0,3,6,10,13,16,20,23,26,30,33,36,40,40,40,40,40,40,40,40,40,40,38,35,32,28,25,22,18,15,12,8,5,2]
 	for clock in 169:
 		if clock>0 and clock%2==0:ticks(1)
-		var expected:int=(100*clock/60)*40/100 if clock<60 else 40 if clock<107 else maxi(0,40-(100*(clock-107)/60)*40/100)
-		check(s.cast_width(3,clock%2)==expected,"width at %d"%clock)
+		var expected:int=s.cast_width(3,clock%2)
+		if clock%5==0:check(expected==widths[clock/5],"native pixels at %d"%clock)
+		if clock>=167:check(expected==0,"clear at completion")
 		check(member.limits.mp==mp-(15 if clock>=60 else 0),"MP at %d"%clock)
 		if clock in [30,80,138,168] and DisplayServer.get_name()!="headless":
 			view.field.queue_redraw()

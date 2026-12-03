@@ -605,6 +605,7 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 			attack.committed_action=true
 			# Enter the action and initialise its counters before releasing.
 			var prepare:=row.decode_s16(10)
+			attack.gauge_prepare=prepare
 			attack.deadline=frame+2+ceili(prepare/2.0)
 			if prepare==0:unit.visual="idle"
 			attack.release_frames=ceili(duration/2.0)
@@ -1208,17 +1209,33 @@ static func _release_duration(poses: Dictionary, facing: String) -> int:
 	return maxi(0,visible_end-1)
 
 
+# 46D340 draws the remaining counters before their next decrement.
+static func _counter_pixels(left: int, total: int) -> int:
+	return (100*clampi(left,0,total)/maxi(1,total))*40/100
+
+
 func cast_width(id: int, fraction: int) -> int:
 	if not cast_timeline:return 0
 	var cast: Dictionary=aimed_skills.get(id,other_field_casts.get(id,{}))
 	if field_spell.get("caster",-1)==id:cast=field_spell
 	elif healing_spell.get("caster",-1)==id:cast=healing_spell
-	if not cast.has("recovery"):return 0
+	if not cast.has("recovery"):
+		var attack: Dictionary=phases.get(id,{})
+		if not attack.has("gauge_prepare"):return 0
+		var left:int=(attack.deadline-frame)*2-fraction
+		match attack.stage:
+			"cast":
+				if attack.gauge_prepare==0:return 0
+				return 40-_counter_pixels(left,attack.gauge_prepare)
+			"attack":return 40
+			"recover":return _counter_pixels(left+1,attack.recover_frames*2)
+		return 0
 	var now:=elapsed+fraction
 	if now<cast.release:
-		return clampi((100*(now-cast.start)/maxi(1,cast.release-cast.start))*40/100,0,40)
+		return 40-_counter_pixels(cast.release-now+1,cast.release-cast.start)
 	if now<cast.recovery:return 40
-	return clampi(40-(100*(now-cast.recovery)/maxi(1,cast.finish-cast.recovery))*40/100,0,40)
+	if now>=cast.finish:return 0
+	return _counter_pixels(cast.finish-now+1,cast.finish-cast.recovery)
 
 
 func cast_field_spell(id: int, cell: Vector2i, skill: int) -> bool:
