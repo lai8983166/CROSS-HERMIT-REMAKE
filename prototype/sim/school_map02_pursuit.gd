@@ -121,6 +121,11 @@ func advance(s,u: Dictionary,clock: int) -> void:
 		# 477980 calls 47A920 even after the attack commits. Its result
 		# cannot replace the committed target from phase 20 onwards.
 		u.guard_search_count=(u.guard_search_count+1)%s.two_mission.interval(s,id)
+		if u.has("sentry_action"):
+			if clock==phase.start:u.sentry_action=7
+			elif clock==phase.end:u.sentry_action=15
+			elif clock==phase.finish:u.sentry_action=2
+			if clock in [phase.start,phase.end,phase.finish]:u.sentry_started=clock
 		if clock==phase.start:
 			phase.stage="attack"
 			if phase.has("facing"):u.facing=phase.facing

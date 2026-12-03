@@ -71,6 +71,12 @@ func _advance() -> void:
 	for unit in battle.units:
 		if unit.source_state != 1 or unit.limits.hp <= 0:
 			continue
+		if unit.has("sentry_action"):
+			# The picture loops, but 50E requests the idle sound only on entry.
+			var sentry_age: int=battle.elapsed-unit.sentry_started
+			for event in field.sentry.track(unit).events:
+				if event[0] in [sentry_age-1,sentry_age]:_play(event[1])
+			continue
 		var skin: Dictionary = field.skin_overrides.get(unit.skin_key, battle.catalog.skins[unit.skin_key])
 		var action: String = unit.get("presentation_skill", "basic") + "_" + unit.visual
 		if not skin.actions.has(action):

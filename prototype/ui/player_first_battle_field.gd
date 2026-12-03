@@ -5,6 +5,7 @@ const Anim := preload("res://sim/anim_timeline.gd")
 const Flinch := preload("res://ui/sortie_flinch.gd")
 static var patrol_draws: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/map02_attack_draws.json"))
 var flinch:=Flinch.new()
+var sentry:=preload("res://ui/sortie_sentry.gd").new()
 var seen := PackedByteArray()
 var visible_cells := PackedByteArray()
 var observers := []
@@ -321,10 +322,14 @@ func _refresh_actor_layers() -> Dictionary:
 		actors.add_child(layer)
 	for index in actors.get_child_count():
 		var layer := actors.get_child(index) as Node2D
+		if layer.has_meta("sentry"):layer.get_meta("sentry").hide()
 		layer.visible = index < paint_units.size()
 		if layer.visible:
 			hosts[paint_units[index].instance_id] = layer
 			layer.material = wall_material if paint_units[index].character_id in range(411,415) else null
+			var unit: Dictionary=paint_units[index]
+			if unit.has("sentry_action") and unit.limits.hp>0 and unit in ordered:
+				sentry.present(layer,unit,session.catalog.skins[unit.skin_key],origin+session.position(unit),animation_clock(),wall_material)
 			layer.queue_redraw()
 	return hosts
 
@@ -347,6 +352,7 @@ func flinch_pose(unit: Dictionary, skin: Dictionary, clock: int) -> Dictionary:
 
 func _draw_actor(layer: Node2D, index: int) -> void:
 	if index >= paint_units.size() or paint_units[index] not in ordered: return
+	if layer.has_meta("sentry") and layer.get_meta("sentry").visible:return
 	var unit: Dictionary = paint_units[index]
 	var ground: Vector2 = origin+session.position(unit)
 	var skin: Dictionary = skin_overrides.get(unit.skin_key,session.catalog.skins[unit.skin_key])

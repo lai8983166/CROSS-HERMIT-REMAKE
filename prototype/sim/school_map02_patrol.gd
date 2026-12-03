@@ -34,6 +34,8 @@ func start(s) -> void:
 				sentries[id]=true
 				pursuit.active[id]=0
 				unit.guard_search_count=0
+				unit.sentry_action=1
+				unit.sentry_started=1
 			if s.two_mission.roam.has(slot) and unit.combat.movement_rate > 0:
 				var timing: Array = s.two_mission.roam[slot]
 				periods[id] = Vector2i(timing[0],timing[1])
@@ -105,7 +107,14 @@ func _sentry(s,u: Dictionary,clock: int) -> void:
 		pursuit.active[id]=0
 		due[id]=clock+2
 		return
-	if clock==due[id]:u.sentry_idle_clock=clock
+	# 4776E7 selects action 1 on entry. 47770A switches once after
+	# 180 clocks in action 19, including its first animation update.
+	if clock==due[id]:
+		u.sentry_action=1
+		u.sentry_started=clock
+	elif u.sentry_action==1 and clock-u.sentry_started>=180:
+		u.sentry_action=24
+		u.sentry_started=clock
 	var found: int=s.two_mission.guard_target(s,u,1,null,true)
 	if found>=0:
 		u.target=found
