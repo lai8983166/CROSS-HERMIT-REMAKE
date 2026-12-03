@@ -16,6 +16,7 @@ const CONTINUE := Rect2(360,707,326,39)
 const ATTACK_MODE := Rect2(413,608,36,36)
 const SLOT_X := [462,500,538,576,628,666,704,742]
 static var battle_help: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sortie_help.json"))
+var time_budget := -1
 var command_member := -1
 var selected_members: Array[int] = []
 var selecting := false
@@ -142,7 +143,11 @@ func _mount_field(next: Combat) -> bool:
 		session.personal_skill_released.disconnect(_on_skill_released)
 	effects_audio.close()
 	session = next
+	time_budget = session.remaining_ticks
 	if session is Sortie:
+		var config := String(session.catalog.get("configuration_hex","")).hex_decode()
+		if config.size() > 16:
+			time_budget = -1 if config[16] == 255 else config[16] * 3600
 		session.personal_skill_released.connect(_on_skill_released)
 	common = sheets
 	field.combat_sheet=sheets[180]
@@ -641,6 +646,12 @@ func _selected_skill(member: Dictionary) -> int:
 	return slots[slot] if slot < slots.size() else 0
 
 
+func battle_ticks() -> int:
+	# The simulation advances two original ticks per step. Include the
+	# intervening display tick so the countdown changes on the first tick.
+	return session.elapsed + (field.animation_clock() % 2)
+
+
 func _roster_position(index: int) -> Vector2:
 	return Vector2(100*(index/10),30+57*(index%10))
 
@@ -667,9 +678,11 @@ func _draw() -> void:
 			if member.source_state != 1 or member.limits.hp <= 0: continue
 			draw_rect(Rect2(mini_point(member.cell)-Vector2.ONE,Vector2(3,3)),Color.GREEN)
 		draw_rect(Rect2(MINI.position+camera/map_dims*MINI.size,BATTLEFIELD.size/map_dims*MINI.size),Color.WHITE,false,1)
-		var clock: int=session.elapsed/60
-		write_text(Vector2(327,20),"--:--:-- / --:--:--",15)
-		write_text(Vector2(558,20),"%02d:%02d:%02d" % [clock/3600,clock/60%60,clock%60],15)
+		var ticks := battle_ticks()
+		UnitPanel.battle_clock(self,328,-1 if time_budget < 0 else maxi(0,time_budget-ticks))
+		draw_piece(common[20],Vector2(388,6),Rect2(48,24,8,14))
+		UnitPanel.battle_clock(self,398,time_budget)
+		UnitPanel.battle_clock(self,560,ticks)
 		_draw_roster()
 		if stage=="active" and session.paused: write_text(Vector2(456,55),"暫停",20,HORIZONTAL_ALIGNMENT_CENTER,112)
 		if stage=="active" and selecting and drag_start!=drag_end:

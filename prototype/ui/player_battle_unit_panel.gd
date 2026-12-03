@@ -54,6 +54,17 @@ static func _digits(view, at: Vector2, value: int, width: int, padded := false, 
 		pos.x += 7
 
 
+static func battle_clock(view, x: int, ticks: int) -> void:
+	# 467C20 divides each clock separately, then 472F40 uses COMMON image 20.
+	var seconds := maxi(0,ticks) / 60
+	var digits := "--:--:--" if ticks < 0 else "%02d:%02d:%02d" % [mini(99,seconds/3600),seconds/60%60,seconds%60]
+	for ch in digits:
+		var tile := 10 if ch == ":" else 11 if ch == "-" else ch.unicode_at(0)-48
+		var source := Vector2(40,24+16*(tile-10)) if tile >= 10 else Vector2(8*(tile%5),24+16*(tile/5))
+		view.draw_piece(view.common[20],Vector2(x,6),Rect2(source,Vector2(8,14)))
+		x += 7
+
+
 static func clock(view, at: Vector2, member: Dictionary) -> void:
 	var level := clampi(member.input.level,0,50)
 	var seconds := maxi(0,(Limits.MINUTES[level]*60-view.session.elapsed)/60)
