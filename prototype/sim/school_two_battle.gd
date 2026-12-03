@@ -2,7 +2,10 @@ extends RefCounted
 ## T0002 block 1 uses the numbered MAP02 event cells; 433040 samples bit 0.
 var searched_first_region := false
 
-const SEARCH_SHA := "d76953505d89bd18eb709e1af9c8faa69db14f0d5c0d2f191db74185dbe03b86"
+const SEARCH_SHA := "3c339f65898a193151db3540d81a6c1cb6d4b95131411222bf1c9bec0ab25639"
+const Patrol := preload("res://sim/school_map02_patrol.gd")
+var patrol: Patrol
+var roam: Dictionary
 var guard_profiles: Array[PackedByteArray] = []
 var slot_profiles: Array = []
 var first_slot := 0
@@ -14,6 +17,7 @@ func load_guard_search() -> bool:
 	first_slot=int(data.first_slot)
 	for hex: String in data.profiles:guard_profiles.append(hex.hex_decode())
 	slot_profiles=data.slots
+	roam=data.roam
 	return true
 
 func _fixed_foot(s, unit: Dictionary) -> Vector2i:
@@ -26,7 +30,7 @@ func _fixed_foot(s, unit: Dictionary) -> Vector2i:
 	var delta: Vector2i=(unit.cell-unit.from_cell)*Vector2i(32,16)*65536
 	return start+Vector2i(int(delta.x)*age/frames,int(delta.y)*age/frames)
 
-func guard_target(s, unit: Dictionary) -> int:
+func guard_target(s, unit: Dictionary, clocks := 2) -> int:
 	var slot: int=s.reserves[unit.instance_id].work_index
 	var ai: PackedByteArray=guard_profiles[slot_profiles[first_slot-slot]]
 	# MAP02's ordinary hostile skills use the distance priority, and its gates have no attack.
@@ -44,8 +48,8 @@ func guard_target(s, unit: Dictionary) -> int:
 			unit.destination=Vector2i(-1,-1)
 	var existing: int=previous.get("instance_id",-1)
 	if existing>=0 and ai[15]!=1:return existing
-	# One simulation update consumes two original active logic clocks.
-	var count: int=unit.get("guard_search_count",0)+2
+	# The patrol checks once per original clock. Older campaigns batch pairs.
+	var count: int=unit.get("guard_search_count",0)+clocks
 	if count<ai.decode_s32(0):
 		unit.guard_search_count=count
 		return existing

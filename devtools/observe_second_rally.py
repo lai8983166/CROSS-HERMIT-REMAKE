@@ -16,7 +16,7 @@ from compare_sortie_native import GAME, ROOT, Game, screenshot, wait_for
 RETURNED = "a013b440046834c6693c8cb5be0217359da1a2558a7e7751e8da9bbdacbd4c7d"
 
 
-def enter(game, report):
+def enter(game, report, *, early=False):
     wait_for(lambda: game.foreground() and game.selector() == 0, 55)
     time.sleep(2)
     for old,new,points in ((0,1,[(502,378)]),(1,13,[(313,539)]),(13,9,[(283,196),(400,640)]),(9,16,[(374,57),(456,404)])):
@@ -38,6 +38,14 @@ def enter(game, report):
             game.ctrl=task+0x190
             return game.read(0x7f4488,2)==b'\x02\x00'
     wait_for(ready,25)
+    if early:
+        # Uninitialized clocks can still contain the debug fill CDCDCDCD.
+        for _ in range(120):
+            for point in ((702,487),(512,336)):
+                if 0 < game.clock() < 1600: return
+                game.click(point)
+                time.sleep(.12)
+        raise TimeoutError("opening clock")
     def active():
         clock=game.clock()
         time.sleep(.14)

@@ -38,7 +38,7 @@ def observe_strategies(game,report):
     report["group"] = modes()
 
 
-def observe(stage, run, exercise=observe_strategies):
+def observe(stage, run, exercise=observe_strategies, *, early=False):
     sys.path[:0] = [str(stage), str(ROOT / "project")]
     from capture_player_april import installation
     from devtools.native_input_isolation import require_qualified_guest
@@ -57,7 +57,7 @@ def observe(stage, run, exercise=observe_strategies):
     with slot.open("xb") as dest, save.open("rb") as src: shutil.copyfileobj(src,dest)
     try:
         proc = subprocess.Popen([exe],cwd=source)
-        enter(game,report)
+        enter(game,report,early=early)
         exercise(game,report)
         report["completed"] = True
     except Exception:

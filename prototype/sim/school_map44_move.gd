@@ -156,6 +156,11 @@ func _replacement_ground_order(s, unit: Dictionary, order: Dictionary) -> Dictio
 		replacement.patrol_timing=order.patrol_timing
 		replacement.walked=order.walked
 		replacement.delay+=30
+		if order.has("roaming"):
+			# A blocked last waypoint resumes from phase 4 (476B40)
+			# after its wait, skipping the first two setup clocks.
+			replacement.roaming=true
+			replacement.delay=31
 	if keep_coarse_replacement and not order.get("ground_legs",[]).is_empty():
 		# 470840 changes the working goal, leaving the coarse packet intact.
 		_ground_packet(replacement,free,order.ground_legs)
@@ -221,6 +226,7 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 		if order.delay>0:
 			order.delay-=1
 			waypoint_check=check_entered_waypoints and order.delay==0 and unit.controllable and order.has("requested_cell")
+			if order.has("roaming") and order.delay==0:waypoint_check=true
 			if not waypoint_check:continue
 		var goals:Array=[]
 		if order.has("detour_goal"):
@@ -339,7 +345,12 @@ func _advance(s,unit:Dictionary,active_orders:Dictionary,clocks:int) -> bool:
 		var vy:=direction.y*speed
 		if version>=37:
 			# 470250 stores speed, angle, direction and scaled components as floats.
-			speed=PackedFloat32Array([unit.combat.movement_rate*(rate if rate else 50)*SOURCE_PERCENT*SOURCE_PERCENT])[0]
+			if order.has("roaming"):
+				# 470397 rounds the actor component before scaling it by terrain.
+				var base := PackedFloat32Array([unit.combat.movement_rate*SOURCE_PERCENT])[0]
+				speed=PackedFloat32Array([base*(rate if rate else 50)*SOURCE_PERCENT])[0]
+			else:
+				speed=PackedFloat32Array([unit.combat.movement_rate*(rate if rate else 50)*SOURCE_PERCENT*SOURCE_PERCENT])[0]
 			var angle:float=PackedFloat32Array([atan2(remaining.y,remaining.x)])[0]
 			var velocity:=Vector2(cos(angle),sin(angle))*speed
 			vx=velocity.x

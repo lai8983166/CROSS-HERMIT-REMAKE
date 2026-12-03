@@ -374,6 +374,9 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	if one_mission and one_mission.student_ai and player_ground_orders and handoff.get("map01_route_patrol",false):
 		one_mission.route_patrol=preload("res://sim/school_map01_patrol.gd").new()
 		one_mission.route_patrol.start(self)
+	if two_mission and handoff.get("map02_roam",false):
+		two_mission.patrol=two_mission.Patrol.new()
+		two_mission.patrol.start(self)
 	if opening_patrol and handoff.native_movement_version>=11:
 		rng=opening_patrol.rolls
 	else:
@@ -797,6 +800,7 @@ func advance_opening(confirmed := false) -> bool:
 
 
 func _guard_target(unit: Dictionary) -> int:
+	if two_mission and two_mission.patrol and two_mission.patrol.scanned.has(unit.instance_id):return unit.target
 	if two_mission and not two_mission.guard_profiles.is_empty():return two_mission.guard_target(self,unit)
 	if opening_patrol and departure.native_movement_version>=15 and unit.side==5 and opening_patrol.waits_after_target_loss(self,unit):return -1
 	if opening_patrol and departure.native_movement_version>=49 and (unit.character_id==304 or opening_patrol.is_wave_patrol(unit.instance_id)) and unit.instance_id in opening_patrol.ordered:
@@ -985,6 +989,7 @@ func _update_summoning() -> void:
 	# Elapsed source units advance by two at the explicitly local 30Hz scheduler.
 	if opening_patrol:opening_patrol.advance(self)
 	elapsed+=2
+	if two_mission and two_mission.patrol:two_mission.patrol.advance(self)
 	if scene_id!=1 and student_orders and (student_orders.use_default or student_orders.has_individual_order):student_orders.advance(self)
 	if (january_active or scene_id in [1,2,3,4,6,9,10,11,13,14,15,16,18,20,21,22,24,29,31,32,33,35,41,44,45]):
 		_update_recovery()
@@ -1678,6 +1683,7 @@ func position(unit:Dictionary) -> Vector2:
 
 
 func _advance_manual_move(unit:Dictionary) -> bool:
+	if two_mission and two_mission.patrol and two_mission.patrol.handled.has(unit.instance_id):return true
 	if one_mission and one_mission.route_patrol and not one_mission.gate_breached and not one_mission.retreating and one_mission.route_patrol.handled.has(unit.instance_id):return true
 	if not player_ground_orders:return false
 	if not map44_movement and not player_ground_orders.orders.has(unit.instance_id):

@@ -18,17 +18,22 @@ def extract(image):
     records = json.loads(CATALOG.read_bytes())["scenes"]["2"]["actors"]
     profiles = []
     slots = []
+    roam = {}
     for index, actor in enumerate(records):
         if actor["work_index"] != 249 - index:
             raise ValueError("Unexpected MAP02 slot order")
         ai = table - 0x400000 + index * 0x54 + 0x14
+        mode, walk, rest = struct.unpack_from("<iii", image, ai)
+        if mode == 2:
+            roam[str(actor["work_index"])] = [walk, rest]
         # 4750B0/4DA710 copy the template to work+2AC. Keep the source
         # bytes from the scan interval through the base acquisition flag.
         profile = image[ai + 0x0C:ai + 0x1D].hex()
         if profile not in profiles:
             profiles.append(profile)
         slots.append(profiles.index(profile))
-    return {"table": hex(table), "first_slot": 249, "profiles": profiles, "slots": slots}
+    return {"table": hex(table), "first_slot": 249, "profiles": profiles, "slots": slots,
+            "roam": roam}
 
 
 def main():

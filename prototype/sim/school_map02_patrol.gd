@@ -1,0 +1,119 @@
+extends RefCounted
+## MAP02 opening action 2 and free patrols (action 23).
+const Turns := preload("res://sim/school_map44_patrol.gd")
+const Move := preload("res://sim/school_map44_move.gd")
+var rolls := Turns.Rolls.new()
+var members := []
+var waiting := {}
+var periods := {}
+var homes := {}
+var due := {}
+var finishing := {}
+var scanned := {}
+var handled := {}
+
+
+func start(s) -> void:
+	for unit in s.units:
+		var id: int = unit.instance_id
+		if unit.source_state != 1: continue
+		if not unit.controllable:
+			# Chests and walls open in action 28. Other active slots,
+			# including neutral occupants, share the action 2 draw stream.
+			if unit.character_id in [405,406,412]: continue
+			waiting[id] = true
+			var slot := str(s.reserves[id].work_index)
+			if s.two_mission.roam.has(slot) and unit.combat.movement_rate > 0:
+				var timing: Array = s.two_mission.roam[slot]
+				periods[id] = Vector2i(timing[0],timing[1])
+				if String(s.reserves[id].record_hex).hex_decode()[0x9f]==1: homes[id]=unit.cell
+		members.append(id)
+	members.sort()
+
+
+func _turn(s, unit: Dictionary, clock: int) -> void:
+	var id: int = unit.instance_id
+	var facing := Turns.FACINGS.find(unit.facing)
+	var step: Vector2i = Turns.STEPS[Turns.TURNS[rolls.randi()%3][facing]]
+	var goal := Move.patrol_goal(s,unit,step)
+	if goal == unit.cell:
+		# 4773A4 draws again, clears the timer, then waits for age > 180.
+		rolls.randi()
+		s._visual(unit,"idle")
+		due[id] = clock+182
+		return
+	due.erase(id)
+	unit.destination = goal
+	unit.path = Move.Fine.raster(unit.cell,goal)
+	s.player_ground_orders.orders[id] = {"path":unit.path,"length":unit.path.size(),
+		"switches":{},"delay":2,"patrol_timing":periods[id],"walked":0,"patrol_facing":step,"roaming":true}
+
+
+func _outside_home(s, u: Dictionary, order: Dictionary) -> bool:
+	var id: int = u.instance_id
+	if not homes.has(id) or order.delay>0 or order.get("rest",0)>0 or u.destination==homes[id]: return false
+	return not s.student_orders._in_mask(s,u.cell,homes[id],u.combat.attack_rate)
+
+
+func _return_home(s, u: Dictionary) -> void:
+	# 47E0F4 checks the opening sight mask before a step. 476BF3
+	# reinstalls movement after sixty clocks without drawing another turn.
+	var id: int = u.instance_id
+	var goal: Vector2i = homes[id]
+	var order: Dictionary = s.player_ground_orders.plan(s,u,goal,s._blocked(id),[goal])
+	if order.is_empty() or order.path.is_empty():
+		s.player_ground_orders.orders[id].delay=60
+		return
+	order.merge({"roaming":true,"patrol_timing":periods[id],"walked":0})
+	order.delay=62
+	u.destination=goal
+	u.path=order.path
+	s.player_ground_orders.orders[id]=order
+
+
+func advance(s) -> void:
+	handled.clear()
+	scanned.clear()
+	var move: Move = s.player_ground_orders
+	for clock in range(s.elapsed-1,s.elapsed+1):
+		for id: int in members:
+			var u: Dictionary = s.find_unit(id)
+			if u.get("source_state",0)!=1 or u.limits.hp<=0: continue
+			if u.controllable:
+				if move.orders.has(id) and move._advance(s,u,move.orders,1): handled[id]=true
+				continue
+			if waiting.has(id):
+				if periods.has(id): scanned[id]=true
+				if clock<=1: continue
+				var threshold: int = 60 if u.side<4 else 30+20*(rolls.randi()%10)
+				if clock-1>threshold:
+					waiting.erase(id)
+					if periods.has(id): due[id]=clock+2
+				continue
+			if not periods.has(id) or u.target>=0 or s.phases.has(id): continue
+			scanned[id]=true
+			if not move.orders.has(id) and not finishing.has(id):
+				if clock>=due.get(id,0): _turn(s,u,clock)
+				# 47765C enters phase 2 on the successful turn itself.
+				if not move.orders.has(id): continue
+			# 477494 checks sight before taking this clock's movement step.
+			u.target=s.two_mission.guard_target(s,u,1)
+			if u.target>=0:
+				handled[id]=true
+				finishing.erase(id)
+				move.orders.erase(id)
+				u.path=[]
+				u.destination=Vector2i(-1,-1)
+				continue
+			# 47DBD0 returns 1 at the foot. 476C55 switches to phase 3,
+			# so one more search precedes 47D830 reporting completion.
+			if finishing.erase(id):
+				due[id]=clock+1
+				continue
+			handled[id]=true
+			if _outside_home(s,u,move.orders[id]):
+				_return_home(s,u)
+				continue
+			move._advance(s,u,move.orders,1)
+			if u.path.is_empty(): finishing[id]=true
+			elif move.orders[id].get("rest",0)>0: s._visual(u,"idle")
