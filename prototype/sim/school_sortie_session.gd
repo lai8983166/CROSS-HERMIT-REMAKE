@@ -115,6 +115,7 @@ const PERSONAL_SKILLS := [11,20,29,31,57,59]
 const RESTORE_ROW := "1d000600050201011900780000005a000000050c0000010504030000000000000500050005000500000000000000000000000000000000000721000001000000803e000088130000"
 const AIMED_SKILLS := [2,11,20,75]
 const TRACE_SKILLS := {7:59,8:57,9:31,10:11,11:20,12:75,13:55,14:48,15:2,17:29}
+var student_attack_timeline := false
 var cast_timeline := false
 var shared_skills := false
 var one_mission: OneBattle
@@ -299,6 +300,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	close()
 	january_active=january
 	shared_skills=personal_orders
+	student_attack_timeline=early and handoff.get("student_attack_timeline",false)
 	cast_timeline=personal_orders and handoff.get("cast_timeline",false)
 	if native_january and handoff.get("native_movement_version",1)>=3:
 		map44_movement=Map44Move.new()
@@ -586,10 +588,27 @@ static func _attach_personal_actions(skin: Dictionary,unit: Dictionary) -> bool:
 	return true
 
 
+# Original phase 22 completes before the trailing bow frames (attack 106).
+const BOW_RELEASE_CLOCKS := 12
+
 func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 	if opening_patrol:opening_patrol.locked.erase(unit.instance_id)
 	if opening_patrol and departure.native_movement_version>=69 and unit.controllable:unit.attacked_enemy=target.instance_id
 	super._start_attack(unit,target)
+	if student_attack_timeline and unit.controllable:
+		var actions: Dictionary=catalog.skins[unit.skin_key].actions
+		var duration:=_release_duration(actions.get("basic_attack",{}),unit.facing)
+		if unit.combat.attack_id==106:duration=BOW_RELEASE_CLOCKS
+		if duration>0:
+			var row:=String(combat_rules.jobs[str(unit.job)].attack_hex).hex_decode()
+			var attack: Dictionary=phases[unit.instance_id]
+			attack.committed_action=true
+			# Enter the action and initialise its counters before releasing.
+			var prepare:=row.decode_s16(10)
+			attack.deadline=frame+2+ceili(prepare/2.0)
+			if prepare==0:unit.visual="idle"
+			attack.release_frames=ceili(duration/2.0)
+			attack.recover_frames=maxi(1,ceili(row.decode_s16(14)/2.0))
 	if not january_active and scene_id not in Winter.DATES:return
 	# 477980 phase 20 gets preparation and recovery from record +32h/+34h.
 	# Phase 22 waits for the release clip before phase 23 counts down recovery.
@@ -607,7 +626,7 @@ func _start_attack(unit: Dictionary,target: Dictionary) -> void:
 	if opening_patrol and departure.native_movement_version>=34 and unit.controllable and unit.combat.attack_id==105:
 		phase.release_frames=ceili(53/2.0)
 	if opening_patrol and departure.native_movement_version>=80 and unit.controllable and unit.combat.attack_id==106:
-		phase.release_frames=6 # Phase 22 lasts twelve native clocks.
+		phase.release_frames=ceili(BOW_RELEASE_CLOCKS/2.0)
 	phase.committed_action=true
 	phase.deadline=frame+maxi(1,ceili(prepare/2.0))
 	if unit.has("notification_clock"):
@@ -1172,18 +1191,21 @@ func _walk_patrol(u: Dictionary, goal: Vector2i, mask: PackedByteArray) -> void:
 func _time_cast(unit: Dictionary, cast: Dictionary) -> void:
 	if not cast_timeline:return
 	var actions: Dictionary=catalog.skins[unit.skin_key].actions
-	var poses: Dictionary=actions.get(unit.presentation_skill+"_attack",{})
-	var pose: Dictionary=poses.get(unit.facing,{})
+	var hold:=_release_duration(actions.get(unit.presentation_skill+"_attack",{}),unit.facing)
+	cast.start=elapsed
+	cast.recovery=cast.release+hold
+	cast.finish+=hold
+
+
+static func _release_duration(poses: Dictionary, facing: String) -> int:
+	var pose: Dictionary=poses.get(facing,{})
 	var duration:=0
 	var visible_end:=0
 	for step in pose.get("steps",[]):
 		duration+=int(step.duration_ticks)
 		if not step.layers.is_empty():visible_end=duration
 	# The first pose is already displayed on the release clock.
-	var hold:=maxi(0,visible_end-1)
-	cast.start=elapsed
-	cast.recovery=cast.release+hold
-	cast.finish+=hold
+	return maxi(0,visible_end-1)
 
 
 func cast_width(id: int, fraction: int) -> int:

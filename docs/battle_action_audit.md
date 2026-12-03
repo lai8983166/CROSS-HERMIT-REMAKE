@@ -28,3 +28,11 @@
 V98 按释放动作最后可见步的结束拍推算恢复起点，技能 57 得到 47 拍。旧版本沿用原命令时序。模拟每次推进两拍，奇数边界的控制权在下一次模拟更新返回。其他动作的结束信号、打断和特效仍需分别对照。verify_shared_sortie_cast.gd 在两场检查 169 拍及客体窗口四个时点的实际像素，verify_shared_sortie_skills.gd 两场五技能及回放通过。
 
 本地目录 .venv-audit/native-worker/battle-presentation 下，observe_battle_presentation.py 对应 barrier3.zip SHA256 4c092cfb23d2d59191d1074b855aa53fce264924b11477f674fdd34acc0dc322，REA gauges/queries.jsonl.gz SHA256 02d1e8d35204341ce9c245c5e167937b4aa4ed45d3c0f299ff7ae8b5a39bf281。
+
+## 弓手把收招时间用作起手
+
+首战框三人前往 (31,66)，推进途中对话，观察 4 号自动交战。原版职业攻击 106 无蓄力，三次阶段 22 分别为 1661–1672、1895–1906、2016–2027。477980 读取准备和恢复两项，恢复初值 100。此前正式战斗在第一次进入攻击时便错用了 100 拍准备，射箭只显示两拍，恢复六拍。V99 四月前三场学生按职业记录区分准备和恢复，沿用已验证的 106 完成时间，其余按动作估算。旧回放保持旧时序。
+
+verify_shared_sortie_strikes.gd 在两场实际选敌，客体窗口及无界面都检查两次出手和收招。未受干扰的模拟间隔为 116 拍。原版样本两轮均被动作 8 打断，不能据此声称连续间隔已对齐。另见命中闪光、伤害数字、MISS、选中变蓝和脚下恢复条。命中时点、受击插入及敌方时序仍待修复。两场五技能回放及施法条回归通过。
+
+同目录 strike3.zip SHA256 243a89dcc70ede3a0939f118127fca9bad9377a7dd6c4a66d8e8313363f0d31f。客体运行 observe_battle_presentation.py，标签以 strike 开头。原存档及选项校验通过。

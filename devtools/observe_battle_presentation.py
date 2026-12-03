@@ -53,6 +53,42 @@ def barrier(game, folder):
     return dict(start=start,rect=rect,frames=rows,changes=changes)
 
 
+def strikes(game, folder):
+    game.drag_party()
+    left,top,width,height=struct.unpack("<4i",game.read(0x7a2970,16))
+    game.click((left+int(31.5*width/64),top+int(66.5*height/96)))
+    time.sleep(.8)
+    point=game.screen((31*32+16,66*16+8))
+    assert 0<point[0]<1023 and 30<point[1]<590
+    game.click(point,True)
+    rows=[[],[],[]]
+    last=time.monotonic()
+    clock=game.clock()
+    end=last+95
+    while time.monotonic()<end:
+        now=game.clock()
+        if now!=clock:
+            last=time.monotonic()
+            clock=now
+        elif time.monotonic()-last>.35:
+            info=game.read(0x7d7c28,36)
+            if info[4] and struct.unpack_from("<HH",info,32)==(1,51):
+                game.click((702,487))
+            else:game.click((512,336))
+            last=time.monotonic()
+        for i,series in enumerate(rows):
+            raw=game.read(game.ctrl+0x80aec+i*0x520,0x294)
+            state=[raw[0x290],raw[0x293]]
+            if not series or series[-1][1:3]!=state:
+                series.append([now,*state,*struct.unpack_from("<6h",raw,6),game.unit(i)["cell"]])
+                if i==1 and state[0] in (6,8) and state[1] in (1,22,23):
+                    x,y=game.screen(game.unit(i)["feet"])
+                    if 80<=x<=944 and 96<=y<=546:screenshot(folder/f"{now}.png",(x-80,y-96,160,140))
+        if any(sum(r[1:3]==[6,23] for r in series)>=5 for series in rows):break
+        time.sleep(.004)
+    return rows
+
+
 if __name__=="__main__":
     stage=Path(__file__).resolve().parent
     label=sys.argv[1]
@@ -60,7 +96,7 @@ if __name__=="__main__":
     folder=stage/label
     folder.mkdir()
     try:
-        observe(stage,folder,False,field_probe=lambda game:barrier(game,folder))
+        observe(stage,folder,False,field_probe=lambda game:(strikes if label.startswith("strike") else barrier)(game,folder))
     except Exception:
         (folder/"error.txt").write_text(traceback.format_exc(),encoding="utf8")
         raise
