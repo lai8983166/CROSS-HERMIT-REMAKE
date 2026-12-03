@@ -189,3 +189,9 @@ REA 482D60 对八组基础受击程序按一次随机值取余 5。以前普通�
 
 本机 battle-presentation/basic-recovery/queries.jsonl.gz 共 41768 字节，SHA-256 为 2dec50fb79cd68aacd3b6cd10b8f0ca95690340d8d024a8768a6aa45e222aaae。两场无窗口正式入口日志 actor-clocks/strikes.log 共 352 字节，SHA-256 为 a695ac14dbd4b9b6fd70fb96c0a680695c17d4365b8d867f71631d01fd366d48。
 隔离客体窗口复验两场均通过。第二次射击收招第 38 拍的身体区域与末图逐像素一致，两场各有 756 个可见人物像素。窗口日志 sortie-visual-survey/bow-window.log 为 604 字节，SHA-256 为 c05c5e8c01862245d80f494f44671962ad65bb8d27fa02ca16de7d483e5608e4。
+
+## 向空地施法时身体仍朝旧方向
+
+3 号学生对横向四格空地放风暴。首战命令朝东，旧画面一直朝南；次战命令朝西，旧画面一直朝北。原版 47BC90 读取地面目标格中心，4782AA 在准备动作前调用 46C120，按施法者整数像素足点与目标之差查 618768 的方向表。对技能 29、31、57、59 执行原机码，两个施法者各 4225 组偏移的朝向摘要一致，132 次准备、释放、收招选图及 44 次准备首图的位置与图号核对通过。同格时原函数朝东。运行时在地面目标施法期间保存这个画面朝向，收招结束后交回常规动作。指定单位、自身专用技能和施法结束后的待机转向仍待核对。[原版选图检查](../devtools/verify_sortie_cast_facing.py)
+
+两场从学校档经正式入口下令，风暴蓄力和释放均已转向。隔离窗口冻结同一拍只切换人物朝向，首战两阶段分别改变 895、1259 个像素，次战分别改变 834、1208 个像素。两场五技能重新执行和独立命令回放均通过。REA 6.4.0 原查询 battle-presentation/cast-facing/queries.jsonl.gz 为 37637 字节，SHA-256 为 a224c6585856775bc45d9dde70d815e03ed8ed19268b907e344f1dec14b0bca2。客体日志 sortie-visual-survey/storm-window.log 为 588 字节。[正式窗口复验](../devtools/verify_shared_sortie_storm.gd)

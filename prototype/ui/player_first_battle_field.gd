@@ -304,7 +304,7 @@ func _draw_actor(layer: Node2D, index: int) -> void:
 	var action: String = unit.visual
 	var specific: String = unit.get("presentation_skill","basic")+"_"+action
 	if skin.actions.has(specific): action=specific
-	draw_unit_pose(layer,unit,ground,action,unit.facing,animation_clock()-unit.visual_started_frame*2,layer.material!=null)
+	draw_unit_pose(layer,unit,ground,action,unit.get("field_cast_facing",unit.facing),animation_clock()-unit.visual_started_frame*2,layer.material!=null)
 
 
 func _draw_feedback() -> void:

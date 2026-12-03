@@ -1246,6 +1246,15 @@ func cast_width(id: int, fraction: int) -> int:
 	return _counter_pixels(cast.finish-now+1,cast.finish-cast.recovery)
 
 
+static func ground_cast_facing(delta: Vector2i) -> String:
+	# 46C120 uses projected pixels, the original single-precision degrees and
+	# the 23-degree sectors at 618768, including east for a zero displacement.
+	var degrees := PackedFloat32Array([atan2(delta.y,delta.x)/0.017453288659453392])
+	if degrees[0]<0: degrees[0]+=360
+	const SECTORS := ["E","SE","SE","S","S","SW","SW","W","W","NW","NW","N","N","NE","NE","E"]
+	return SECTORS[(int(degrees[0])%360)/23]
+
+
 func cast_field_spell(id: int, cell: Vector2i, skill: int) -> bool:
 	if not can_cast_spell(id,skill) or not inside(cell):return false
 	if skill_targets_unit(skill):return cast_aimed_skill(id,at_cell(cell).get("instance_id",-1),skill)
@@ -1257,6 +1266,9 @@ func cast_field_spell(id: int, cell: Vector2i, skill: int) -> bool:
 		var delta:Vector2i=(unit.cell-cell).abs()
 		if delta.x>reach or delta.y>reach or weapon_masks[reach][(reach+delta.y)*(2*reach+1)+reach+delta.x]==0:return false
 	elif absi(cell.x-unit["cell"].x)+absi(cell.y-unit["cell"].y)>skill_reach(id,skill):return false
+	if row[24]==4:
+		# 47BC90 targets this tile's center, even when a character occupies it.
+		unit.field_cast_facing=ground_cast_facing(cell*Vector2i(32,16)+Vector2i(16,8)-Vector2i(position(unit).floor()))
 	unit["path"]=[]
 	unit["destination"]=Vector2i(-1,-1)
 	unit["target"]=-1
@@ -1452,6 +1464,7 @@ func _update_field_spell(cast: Dictionary = field_spell) -> void:
 	if caster["limits"]["hp"]<=0 or (shared_skills and caster.source_state!=1) or elapsed>=cast["finish"]:
 		caster["summon_phase"]=""
 		caster.erase("presentation_skill")
+		caster.erase("field_cast_facing")
 		if cast_timeline:_visual(caster,"idle")
 		cast.clear()
 		return
