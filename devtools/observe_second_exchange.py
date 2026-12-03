@@ -32,7 +32,7 @@ def samples(archive):
             yield (*HEADER.unpack(header), rows)
 
 
-def capture(game, report, stream, confirm_strategy, later=False):
+def capture(game, report, stream, confirm_strategy, later=False, press_at=None):
     from observe_second_chase import march
     if later:
         report["survey"] = []
@@ -45,7 +45,7 @@ def capture(game, report, stream, confirm_strategy, later=False):
             future = pool.submit(record, game, report, stream, stop, later)
 
         try:
-            march(game, report, start, confirm_strategy)
+            march(game, report, start, confirm_strategy, press_at)
             future.result()
         finally:
             stop.set()
@@ -79,7 +79,7 @@ def record(game, report, stream, stop, later):
         through = game.clock()
         for slot in range(194, 250):
             j = (slot-194)*0x520
-            if report.get("survey") is not None and 1450 <= now <= 1750:
+            if report.get("survey") is not None and 1450 <= now <= 2100:
                 # Keep changes only. Record both read clocks, since an update
                 # can be in progress when a direction or destination changes.
                 state = [enemy[j+0x290], enemy[j+0x293], enemy[j+0x28A],
@@ -110,7 +110,12 @@ if __name__ == "__main__":
     with ZipFile(stage / (label+".zip"), "x", ZIP_DEFLATED) as z:
         try:
             with z.open("changes.bin", "w") as stream:
-                observe(stage, run, lambda game, report: capture(game, report, stream, label.startswith("confirmed"), label.endswith("Later")))
+                # The timed case leaves strategy untouched and schedules only
+                # the mouse press. Always use the observed request for replay.
+                def exercise(game, report):
+                    capture(game, report, stream, label.startswith("confirmed"),
+                            label.endswith("Later"), 121 if label.startswith("timed") else None)
+                observe(stage, run, exercise)
         finally:
             for path in run.iterdir():
                 z.write(path, path.name)

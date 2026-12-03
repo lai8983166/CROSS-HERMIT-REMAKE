@@ -9,21 +9,22 @@ from observe_second_strategies import ROOT, observe
 from compare_sortie_native import screenshot
 
 
-def march(game, report, on_selected=None, confirm_strategy=False):
+def march(game, report, on_selected=None, confirm_strategy=False, press_at=None):
     assert game.k.GetACP() == 950
     left, top, width, height = struct.unpack("<4i", game.read(0x7A2970, 16))
 
     def center(cell):
         x, y = cell
         game.click((left + int((x+.5)*width/96), top + int((y+.5)*height/144)))
-        time.sleep(.32)
+        time.sleep(.32 if press_at is None else .18)
 
     center(game.unit(0)["cell"])
     game.drag_party()
     if on_selected is not None:
         on_selected()
     report["standby_before"] = game.clock()
-    game.click((594, 667))
+    if press_at is None:
+        game.click((594, 667))
     if confirm_strategy:
         # Hold the pointer over the released button until the game consumes it.
         for attempt in range(3):
@@ -40,6 +41,12 @@ def march(game, report, on_selected=None, confirm_strategy=False):
     game.move(game.screen((1040, 1896)))
     time.sleep(.1)
     assert game.foreground()
+    if press_at is not None:
+        deadline = time.monotonic() + 5
+        while game.clock() < press_at and time.monotonic() < deadline:
+            time.sleep(.001)
+        if not game.foreground() or game.clock() < press_at:
+            raise TimeoutError("Scheduled march")
     report["press_clock"] = game.clock()
     game.u.mouse_event(8, 0, 0, 0, 0)
     try:
