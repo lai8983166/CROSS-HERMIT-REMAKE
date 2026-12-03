@@ -169,7 +169,6 @@ func _ready() -> void:
 	add_child(actors)
 	add_child(light)
 	add_child(feedback)
-	low_light.draw.connect(func():light.paint(low_light,true))
 	actors.draw.connect(_draw_actors)
 	feedback.draw.connect(_draw_feedback)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -261,8 +260,6 @@ func _draw() -> void:
 		ordered.append(unit)
 	ordered.sort_custom(_drawn_before)
 	light.refresh(self,ordered)
-	low_light.material=light.material
-	low_light.queue_redraw()
 	actors.queue_redraw()
 	feedback.queue_redraw()
 
