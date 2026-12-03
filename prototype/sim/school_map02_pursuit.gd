@@ -74,15 +74,22 @@ static func sentry_hit(attack: Dictionary,defense: Dictionary,rolls) -> Vector2i
 
 func _strike(s,u: Dictionary,target: Dictionary,clock: int,phase: Dictionary) -> void:
 	var sentry: bool=s.two_mission.patrol.sentries.has(u.instance_id)
-	if not s._admitted(u,target) or (not sentry and s._distance(u,target)>u.combat.attack_range):return
+	if not s._admitted(u,target):return
 	var rolls=s.two_mission.patrol.rolls
-	if sentry and not phase.has("packet"):return
-	var hit: Vector2i=phase.packet if sentry else Inputs.physical_hit(s._packet(u),s._packet(target),rolls)
+	var queued: bool=sentry or s.departure.get("map02_committed_hit",false)
+	var hit: Vector2i
+	if queued:
+		if not phase.has("packet"):return
+		hit=phase.packet
+	else:
+		# Older records checked range again on the recipient's pass.
+		if s._distance(u,target)>u.combat.attack_range:return
+		hit=Inputs.physical_hit(s._packet(u),s._packet(target),rolls)
 	s._apply_damage(u,target,hit.x,hit.y)
 	s.combat_feedback.back().frame=s.frame+1
 	# 483 uses effect 2013, outside the variant cases at 482E2A.
 	if sentry:s.combat_feedback.back().variant=0
-	elif hit.y!=0:s.combat_feedback.back().variant=rolls.randi()%5
+	elif hit.y!=0:s.combat_feedback.back().variant=phase.variant if queued else rolls.randi()%5
 	if hit.y==2 and target.limits.hp>0 and not stagger.has(target.instance_id):
 		s.unit_voice_event.emit(target,108)
 		# 478850 turns toward the attacker's projected foot via 46C120.
@@ -133,8 +140,13 @@ func advance(s,u: Dictionary,clock: int) -> void:
 			u.visual_started_frame=s.frame+1
 		# 46B760 resolves the signal in 482A30 on this slot's pass. The
 		# earlier student slot applies its queued packet on the next pass.
-		if clock==phase.hit-1 and s.two_mission.patrol.sentries.has(id) and s._admitted(u,target):
-			phase.packet=sentry_hit(s._packet(u),s._packet(target),s.two_mission.patrol.rolls)
+		if clock==phase.hit-1 and s._admitted(u,target):
+			var rolls=s.two_mission.patrol.rolls
+			if s.two_mission.patrol.sentries.has(id):
+				phase.packet=sentry_hit(s._packet(u),s._packet(target),rolls)
+			elif s.departure.get("map02_committed_hit",false):
+				phase.packet=Inputs.physical_hit(s._packet(u),s._packet(target),rolls)
+				if phase.packet.y!=0:phase.variant=rolls.randi()%5
 		if clock==phase.hit:_strike(s,u,target,clock,phase)
 		if clock==phase.end:
 			phase.stage="recover"
