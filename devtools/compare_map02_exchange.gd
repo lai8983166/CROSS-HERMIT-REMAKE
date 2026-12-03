@@ -2,13 +2,24 @@ extends "verify_map02_patrol.gd"
 ## Report first differences in a live original capture without using it to drive actors.
 const ROLES := [3,4,9]
 
+var previous_difference := {}
+
 func note(first: Dictionary, key: String, observed: Variant, local: Variant, row: Array, clock: int) -> void:
-	if observed==local:return
-	if first.has(key):
-		first[key].samples+=1
-		first[key].last=clock
+	if observed==local:
+		previous_difference.erase(key)
 		return
-	first[key]={"samples":1,"last":clock,"read":[row[0],row[1]],"simulation":clock,"original":observed,"remake":local}
+	var sample:={"read":[row[0],row[1]],"simulation":clock,"original":observed,"remake":local}
+	if not first.has(key):
+		first[key]=sample.duplicate()
+		first[key].samples=0
+	var entry: Dictionary=first[key]
+	entry.samples+=1
+	entry.last=clock
+	var prior: Dictionary=previous_difference.get(key,{})
+	# Never bridge a missing update or count two reads of one clock as a pair.
+	if not entry.has("adjacent") and prior.get("simulation",-1)==clock-2 and not prior.is_empty():
+		entry.adjacent=[prior,sample]
+	previous_difference[key]=sample
 
 
 # observe_second_exchange writes a clock pair and RNG followed by XOR
@@ -24,12 +35,12 @@ func exchange_rows(data: PackedByteArray, slots: Array) -> Array:
 		var actors:=[]
 		for i in slots.size():
 			var base:=i*SIZE
-			for field in [0x290,0x293,0x4e7,0x4e8,0x4ee,0x4ef,0x522,0x523]:
+			for field in [0x290,0x293,0x2ec,0x2ed,0x2ee,0x2ef,0x2f0,0x2f1,0x2f2,0x2f3,0x4e7,0x4e8,0x4ee,0x4ef,0x522,0x523]:
 				var index:int=base+field
 				previous[index]=previous[index]^data[offset+16+index]
 			actors.append([slots[i],previous[base+0x4e7],previous[base+0x4e8],
 				previous.decode_s16(base+0x4ee),previous[base+0x290],previous[base+0x293],
-				previous.decode_s16(base+0x522)])
+				previous.decode_s16(base+0x522),[previous.decode_s32(base+0x2ec),previous.decode_s32(base+0x2f0)]])
 		result.append([data.decode_u32(offset),data.decode_u32(offset+4),
 			data.decode_u32(offset+8),data.decode_u32(offset+12),actors])
 	return result
@@ -43,7 +54,8 @@ func _initialize() -> void:
 		quit(2)
 		return
 	var report: Dictionary=Record.Roles._integers(JSON.parse_string(source.read_file("report.json").get_string_from_utf8()))
-	if source.file_exists("changes.bin"):
+	var fixed_feet:=source.file_exists("changes.bin")
+	if fixed_feet:
 		report.next=exchange_rows(source.read_file("changes.bin"),report.get("slots",[]))
 	source.close()
 	if not report.get("completed",false) or report.before!=report.after or report.save_sha256!=SOURCE or report.get("next",[]).is_empty():
@@ -97,6 +109,9 @@ func _initialize() -> void:
 			var u:=s.find_unit(id)
 			var target:int=ROLES.find(u.target) if u.target in ROLES else u.target-1000 if u.target>=1000 else -1
 			note(first,"cell/%d"%slot,actor.slice(1,3),[u.cell.x,u.cell.y],row,s.elapsed)
+			if fixed_feet:
+				var foot: Vector2i=s.two_mission._fixed_foot(s,u)
+				note(first,"foot/%d"%slot,actor[7],[foot.x,foot.y],row,s.elapsed)
 			if slot>=3:note(first,"target/%d"%slot,actor[3],target,row,s.elapsed)
 			note(first,"hp/%d"%slot,actor[6],u.limits.hp,row,s.elapsed)
 	print(JSON.stringify({"version":campaign.save_version,"modes":modes,"strategy_estimated":estimated,"order":order,"compared":compared,"first":first}))
