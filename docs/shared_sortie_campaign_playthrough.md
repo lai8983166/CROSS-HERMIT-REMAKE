@@ -70,3 +70,13 @@ V105 的连续路线预跑在第 11334 拍夺取南部目标。旧测试仍要�
 - campaign-complete-new.zip，1360973 B，56338b4d2dfa4e9f3e1ea79f7feb78eeb4a963f5fd4733e3573ee41f2464668d
 - campaign-complete-resume.zip，1541174 B，e0dde2490dba606a39397bb2a4742f2dbe96c8b1c782100841fdcd166fe24636
 - sync-739acadb.json，1721 B，4a58b667bcdd124dba9f7ca736a3463f1fa86050e8e10b6affbeb572915a3305
+
+## V107 正式窗口
+
+以 bfd5e992 的运行文件重开空白目录，18 个变更文件逐个读回。进程 6076 从标题新开，25538 拍完成首战，评价 1，返校保存退出。进程 4500 从标题加载这次生成的 198356 字节档，SHA-256 为 72fa911a736be227179832dd6904c61e409daf420dfb3cb4f33efe4f5abe7c76。两场各自核对框选、分兵、途中改令、重新集合、策略、屏障和边缘滚屏。
+
+第二场三人到南门，9690 拍已破门，11250 拍占领东南据点，13074 拍清掉守军。15916 拍完成出口，三人 HP 为 115、17、0，评价 3，累计 42447。确认战果、返校到四月第三周，另从磁盘恢复，状态和指令记录核对通过。原版存档及选项未改变。此路线与[不夺点直走](map02_exchange.md)分开验收。
+
+本地 sortie-visual-survey 下保留以下文件。
+- campaign-v107-new.zip，1362584 B，400388d595d0476e553bfecbdcd73bda7bf4bab7b274bdd30b3cdee0118e7792
+- campaign-v107-resume.zip，1541664 B，1137d5f40fb4fcdf6737d000b2b3e9cedab0671001841397966b714741fc61aa
