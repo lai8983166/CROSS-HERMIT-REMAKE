@@ -256,6 +256,9 @@ func _draw() -> void:
 		draw_unit_pose(self,unit,ground,action,unit.facing,animation_clock()-unit.visual_started_frame*2)
 		var feet := ground.floor()
 		draw_vitals(self,feet,unit.limits)
+		if session.has_method("cast_width"):
+			var width: int=session.cast_width(unit.instance_id,animation_clock()%2)
+			if width>0:draw_rect(Rect2(feet+Vector2(-20,7),Vector2(width,1)),Color.CYAN)
 		if unit.character_id in range(387,407) and unit.side!=7:
 			var cap: int = session.Progression.capture_hold_limit(unit.side)
 			var gauge := feet+Vector2(-32,-50 if unit.character_id in range(393,399) or unit.character_id in [405,406] else -88)

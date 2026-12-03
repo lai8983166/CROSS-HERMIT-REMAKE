@@ -115,6 +115,7 @@ const PERSONAL_SKILLS := [11,20,29,31,57,59]
 const RESTORE_ROW := "1d000600050201011900780000005a000000050c0000010504030000000000000500050005000500000000000000000000000000000000000721000001000000803e000088130000"
 const AIMED_SKILLS := [2,11,20,75]
 const TRACE_SKILLS := {7:59,8:57,9:31,10:11,11:20,12:75,13:55,14:48,15:2,17:29}
+var cast_timeline := false
 var shared_skills := false
 var one_mission: OneBattle
 var eleven_mission: ElevenBattle
@@ -298,6 +299,7 @@ func _open_scene(handoff: Dictionary, raw: String, floor_id: int) -> bool:
 	close()
 	january_active=january
 	shared_skills=personal_orders
+	cast_timeline=personal_orders and handoff.get("cast_timeline",false)
 	if native_january and handoff.get("native_movement_version",1)>=3:
 		map44_movement=Map44Move.new()
 		player_ground_orders=map44_movement
@@ -1166,6 +1168,37 @@ func _walk_patrol(u: Dictionary, goal: Vector2i, mask: PackedByteArray) -> void:
 	if not u.path.is_empty():u.destination=u.path.back()
 
 
+# The release occupies its own animation before the recovery counter runs.
+func _time_cast(unit: Dictionary, cast: Dictionary) -> void:
+	if not cast_timeline:return
+	var actions: Dictionary=catalog.skins[unit.skin_key].actions
+	var poses: Dictionary=actions.get(unit.presentation_skill+"_attack",{})
+	var pose: Dictionary=poses.get(unit.facing,{})
+	var duration:=0
+	var visible_end:=0
+	for step in pose.get("steps",[]):
+		duration+=int(step.duration_ticks)
+		if not step.layers.is_empty():visible_end=duration
+	# The first pose is already displayed on the release clock.
+	var hold:=maxi(0,visible_end-1)
+	cast.start=elapsed
+	cast.recovery=cast.release+hold
+	cast.finish+=hold
+
+
+func cast_width(id: int, fraction: int) -> int:
+	if not cast_timeline:return 0
+	var cast: Dictionary=aimed_skills.get(id,other_field_casts.get(id,{}))
+	if field_spell.get("caster",-1)==id:cast=field_spell
+	elif healing_spell.get("caster",-1)==id:cast=healing_spell
+	if not cast.has("recovery"):return 0
+	var now:=elapsed+fraction
+	if now<cast.release:
+		return clampi((100*(now-cast.start)/maxi(1,cast.release-cast.start))*40/100,0,40)
+	if now<cast.recovery:return 40
+	return clampi(40-(100*(now-cast.recovery)/maxi(1,cast.finish-cast.recovery))*40/100,0,40)
+
+
 func cast_field_spell(id: int, cell: Vector2i, skill: int) -> bool:
 	if not can_cast_spell(id,skill) or not inside(cell):return false
 	if skill_targets_unit(skill):return cast_aimed_skill(id,at_cell(cell).get("instance_id",-1),skill)
@@ -1188,6 +1221,7 @@ func cast_field_spell(id: int, cell: Vector2i, skill: int) -> bool:
 	unit["visual"]="cast"
 	unit["visual_started_frame"]=frame
 	var cast := {"skill":skill,"caster":id,"cell":cell,"release":elapsed+row.decode_u16(10),"finish":elapsed+row.decode_u16(10)+row.decode_u16(14),"released":false}
+	_time_cast(unit,cast)
 	if skill in [29,31,48]:
 		cast.target=at_cell(cell).get("instance_id",-1)
 		if healing_spell.is_empty():healing_spell=cast
@@ -1217,6 +1251,7 @@ func cast_aimed_skill(id: int, target_id: int, skill: int) -> bool:
 	_visual(caster,"cast")
 	var release:=elapsed+row.decode_u16(10)
 	aimed_skills[id]={"skill":skill,"target":target_id,"release":release,"finish":release+row.decode_u16(14),"released":false}
+	_time_cast(caster,aimed_skills[id])
 	_record_command([15 if skill==2 else 12 if skill==75 else 10 if skill==11 else 11,id,target_id])
 	return true
 
@@ -1255,6 +1290,7 @@ func _update_aimed_skills() -> void:
 			_visual(caster,"idle")
 			aimed_skills.erase(id)
 			continue
+		if cast.released and elapsed>=cast.get("recovery",cast.finish):_visual(caster,"recover")
 		if cast.released or elapsed<cast.release:continue
 		cast.released=true
 		_visual(caster,"attack")
@@ -1309,8 +1345,10 @@ func _update_field_spell(cast: Dictionary = field_spell) -> void:
 	if caster["limits"]["hp"]<=0 or (shared_skills and caster.source_state!=1) or elapsed>=cast["finish"]:
 		caster["summon_phase"]=""
 		caster.erase("presentation_skill")
+		if cast_timeline:_visual(caster,"idle")
 		cast.clear()
 		return
+	if cast.released and elapsed>=cast.get("recovery",cast.finish):_visual(caster,"recover")
 	if cast["released"] or elapsed<cast["release"]:return
 	cast["released"]=true
 	caster["visual"]="attack"

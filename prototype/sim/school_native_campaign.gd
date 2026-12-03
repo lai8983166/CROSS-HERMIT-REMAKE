@@ -8,7 +8,7 @@ var origin_path := ""
 var state := {}
 var rounds: Array = []
 var save_path := ""
-const CURRENT_VERSION := 97
+const CURRENT_VERSION := 98
 var save_version := CURRENT_VERSION
 var weapon_subtypes := {}
 
@@ -38,6 +38,7 @@ func departure() -> Dictionary:
 	if save_version>=90 and Sortie.Map44Move.Regions.GRAPHS.has(handoff.get("prepared",{}).get("adventure_id",0)):
 		handoff["native_ground_orders"]=true
 		if save_version>=91:handoff["native_student_strategy"]=true
+		if save_version>=98:handoff["cast_timeline"]=true
 		if save_version>=92:handoff["native_equipped_skills"]=true
 	if save_version>=97 and handoff.get("date")==[4,2] and handoff.prepared.adventure_id==2:
 		handoff["map02_guard_search"]=true
