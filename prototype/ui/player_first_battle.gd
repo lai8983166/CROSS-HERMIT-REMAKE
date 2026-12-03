@@ -32,12 +32,6 @@ func _load_mission(next: Combat) -> bool:
 	return not results.is_empty()
 
 
-func _start_mission_audio() -> void:
-	audio.stop_all()
-	var tracks: Array = audio.catalog.scenes.get(str(session.scene_id),[])
-	if not tracks.is_empty(): audio.request_music(int(tracks.pick_random()))
-
-
 func _initial_camera() -> Vector2:
 	return Vector2(496,0)
 
