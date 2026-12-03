@@ -175,6 +175,16 @@ func advance(s) -> void:
 			if _outside_home(s,u,move.orders[id]):
 				_return_home(s,u)
 				continue
+			var order: Dictionary=move.orders[id]
+			# A hostile entering the next cell during a patrol step makes
+			# 47DEC0 return 4. Action 23 chooses another ray next clock.
+			if s.departure.get("map02_blocked_turn",false) and order.has("patrol_facing") and order.delay==0 and order.get("rest",0)==0 and not u.path.is_empty():
+				var occupant: Dictionary=s.at_cell(u.path[0])
+				if not occupant.is_empty() and occupant.side!=u.side and s._blocked(id).has(u.path[0]):
+					move.orders.erase(id)
+					u.path=[]
+					due[id]=clock+1
+					continue
 			move._advance(s,u,move.orders,1)
 			if u.path.is_empty(): finishing[id]=true
 			elif move.orders[id].get("rest",0)>0: s._visual(u,"idle")
