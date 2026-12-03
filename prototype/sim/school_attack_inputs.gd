@@ -52,7 +52,7 @@ static func snapshot(fields: Dictionary, terrain: int, mode: int, rules: Diction
 	return result
 
 
-static func damage(attack: Dictionary, defense: Dictionary, rng, magic: bool) -> int:
+static func damage(attack: Dictionary, defense: Dictionary, rng, magic: bool, presentation: Dictionary={}) -> int:
 	if magic:
 		var power: int = attack["power"]
 		if attack["power_range"]: power += rng.randi()%attack["power_range"]
@@ -68,6 +68,9 @@ static func damage(attack: Dictionary, defense: Dictionary, rng, magic: bool) ->
 	var power: int = attack["power"]
 	if attack["power_range"]: power += rng.randi()%attack["power_range"]
 	var damage: int = int(power*multiplier/100)-int(defense["armor"]*defense["armor_coefficient"]/100)
+	if multiplier!=100 or damage>3*int(defense.get("mental",999)):presentation.reaction=3
+	elif damage<=0:presentation.reaction=4
+	else:presentation.reaction=1
 	return maxi(damage,0) if multiplier == 100 else (1 if damage < 0 else damage)
 
 

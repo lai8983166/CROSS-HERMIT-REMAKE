@@ -9,7 +9,7 @@ func exercise(_handoff: Dictionary) -> void:
 	motion(Vector2(710,400))
 	# Exercise the same combat event producer for a hit and a miss.
 	var opponent:=enemy
-	for damage in [16,-1,15]:
+	for damage in [16,-1,0,15]:
 		var attacker:Dictionary=s.find_unit(4)
 		if damage==15:
 			enemy=attacker
@@ -25,10 +25,28 @@ func exercise(_handoff: Dictionary) -> void:
 			field.queue_redraw()
 			await process_frame
 			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
 			var image:=root.get_texture().get_image()
 			var feet:=Vector2i((field.global_position+field.origin+s.position(enemy)).floor())
 			var source:=Rect2i(55,9,35,14) if damage<0 else Rect2i(17,81 if damage==15 else 33,10,22)
 			var start:=feet+(Vector2i(-17,-51) if damage<0 else Vector2i(-20,-58))
+			if damage==0:
+				source=Rect2i(2,7,46,16)
+				start=feet+Vector2i(-23,-52)
+			var light=field.light
+			if damage<0:check(light.layers.is_empty(),"miss should not flash")
+			else:
+				check(not light.layers.is_empty(),"hit effect")
+				light.hide()
+				await RenderingServer.frame_post_draw
+				var plain:=root.get_texture().get_image()
+				light.show()
+				var changed:=0
+				for y in range(-90,5):
+					for x in range(-55,55):
+						var at:=feet+Vector2i(x,y)
+						if image.get_pixelv(at)!=plain.get_pixelv(at):changed+=1
+				check(changed>0,"rendered impact %d"%damage)
 			var sheet:Image=field.combat_sheet.get_image()
 			var opaque:=0
 			var matches:=0

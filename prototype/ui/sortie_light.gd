@@ -57,6 +57,16 @@ func refresh(field, visible_units:Array) -> void:
 	var s=field.session
 	if s.has_method("cast_width"):
 		var clock:int=s.elapsed+field.animation_clock()%2
+		for event in s.events:
+			var reaction:int=event.get("reaction",0)
+			var key:=str(event.get("attack",0))
+			if reaction==0 or not table.hits.has(key):continue
+			var target:Dictionary=s.find_unit(event.target)
+			if target.is_empty() or not s.inside(target.cell):continue
+			if field.visible_cells[target.cell.y*s.field_width+target.cell.x]==0:continue
+			var index:=0 if reaction==4 else 2 if reaction==3 else 1
+			var clip:=str(int(table.hits[key][index]))
+			append_clip(clip,field.animation_clock()-2*event.frame,(field.origin+s.position(target)).floor())
 		for impact in s.pending_wards:
 			var recipient:Dictionary=s.find_unit(impact.id)
 			if recipient in visible_units:

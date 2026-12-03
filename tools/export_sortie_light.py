@@ -1,6 +1,9 @@
 """Keep EFCT timing and placement only. The runtime reads original pixels."""
 import hashlib
 import json
+import struct
+
+import pefile
 
 import dxanim_lib as dx
 from fx_export import ROOT, SOURCE, split_global_id
@@ -15,8 +18,15 @@ def build():
     rows = json.loads((ROOT / "prototype/data/skill_visuals.json").read_bytes())["rows"]
     skills = {i: [rows[i]["cast_fx"], rows[i]["release_fx"]]
               for i in (2, 11, 20, 29, 31, 48, 55, 57, 59, 75)}
+    exe = (ROOT / "analysis/hermit_game.exe").read_bytes()
+    assert hashlib.sha256(exe).hexdigest() == "588b4288e4c737dc489d2b9bc0652cca85e3d668b1784942ef4b4bda916f1005"
+    pe = pefile.PE(data=exe, fast_load=True)
+    # 482D60 uses three signed shorts per attack, guard / normal / heavy.
+    hits = {i: struct.unpack("<3h", pe.get_data(0x213B78 + 6*i, 6)) for i in range(len(rows))}
+    hits = {i: v for i, v in hits.items() if any(v)}
+    hit_ids = {k for triple in hits.values() for k in triple if k}
     clips = {}
-    for key in sorted({1030,3069} | {k for pair in skills.values() for k in pair if k}):
+    for key in sorted(hit_ids | {1030,3069} | {k for pair in skills.values() for k in pair if k}):
         raw = dx.interpret_animation(data, *split_global_id(key), offs=offsets)
         steps = []
         for step in raw["steps"]:
@@ -28,7 +38,7 @@ def build():
                                layer["flip_x"], layer["flip_y"], layer["draw_group"]])
             steps.append(dict(duration_ticks=step["duration_ticks"], layers=layers))
         clips[key] = dict(loop_from=raw["loop_from"], steps=steps)
-    return dict(skills=skills, clips=clips)
+    return dict(skills=skills, hits=hits, clips=clips)
 
 
 if __name__ == "__main__":

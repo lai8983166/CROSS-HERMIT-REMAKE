@@ -2055,7 +2055,7 @@ func _apply_attack_hit(unit:Dictionary,target:Dictionary) -> void:
 		if not _admitted(unit,target) or _distance(unit,target)>unit.combat.attack_range:return
 		var hit:=Inputs.physical_hit(_packet(unit),_packet(target),rng)
 		physical_reaction=hit.y
-		_apply_damage(unit,target,hit.x)
+		_apply_damage(unit,target,hit.x,hit.y)
 	else:
 		super._hit(unit,target)
 	if opening_patrol and departure.native_movement_version>=11 and (unit.combat.attack_id==489 or (departure.native_movement_version>=56 and unit.combat.attack_id==495) or phases.get(unit.instance_id,{}).get("notified_attack",false)) and not events.is_empty():

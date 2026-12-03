@@ -303,14 +303,16 @@ func _packet(unit: Dictionary) -> Dictionary:
 
 func _hit(unit: Dictionary, target: Dictionary) -> void:
 	if not _admitted(unit,target) or _distance(unit,target) > unit["combat"]["attack_range"]: return
-	var value := Inputs.damage(_packet(unit),_packet(target),rng,unit["combat"]["attack_class"] == 2)
-	_apply_damage(unit,target,value)
+	var presentation:Dictionary={}
+	var value := Inputs.damage(_packet(unit),_packet(target),rng,unit["combat"]["attack_class"] == 2,presentation)
+	_apply_damage(unit,target,value,presentation.get("reaction",-1))
 
 
-func _apply_damage(unit:Dictionary,target:Dictionary,value:int) -> void:
+func _apply_damage(unit:Dictionary,target:Dictionary,value:int,reaction:int=-1) -> void:
 	var before: int = target["limits"]["hp"]
 	if value >= 0: target["limits"]["hp"] = maxi(0,before-value)
-	events.append({"frame":frame,"attacker":unit_key(unit),"target":unit_key(target),"damage":value,
+	if reaction<0:reaction=0 if value<0 else 4 if value==0 else 1
+	events.append({"attack":unit.combat.attack_id,"reaction":reaction,"frame":frame,"attacker":unit_key(unit),"target":unit_key(target),"damage":value,
 		"before_hp":before,"after_hp":target["limits"]["hp"]})
 	if events.size() > 64: events.pop_front()
 	if target["limits"]["hp"] <= 0:

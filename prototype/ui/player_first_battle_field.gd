@@ -328,13 +328,20 @@ func _draw_results() -> void:
 	var now:=animation_clock()
 	for event in session.events:
 		if not event.has("damage"):continue
-		var pose:=result_pose(event.damage,now-2*event.frame)
+		var age:int=now-2*event.frame
+		var guard:bool=event.get("reaction",0)==4
+		var pose:=result_pose(event.damage,age)
 		if pose.is_empty():continue
 		var target:Dictionary=session.find_unit(event.target)
 		if target.is_empty() or not session.inside(target.cell):continue
 		if visible_cells[target.cell.y*session.field_width+target.cell.x]==0:continue
 		# Centre the native scatter range without advancing the gameplay RNG.
 		var point:Vector2=(origin+session.position(target)).floor()+pose.offset
+		if guard:
+			if age<27:
+				var shift:=Vector2(8,-6) if age in range(4,9) else Vector2(2,0) if age in range(13,17) else Vector2(0,-1) if age>=17 else Vector2.ZERO
+				feedback.draw_texture_rect_region(combat_sheet,Rect2((origin+session.position(target)).floor()+Vector2(-23,-52)+shift,Vector2(46,16)),Rect2(2,7,46,16))
+			continue
 		if event.damage<0:
 			feedback.draw_texture_rect_region(combat_sheet,Rect2(point+Vector2(-17,-51),Vector2(35,14)),Rect2(55,9,35,14))
 			continue
