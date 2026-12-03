@@ -128,7 +128,7 @@ func _mount_field(next: Combat) -> bool:
 		dialogue.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(dialogue)
 		dialogue.hide()
-	var ids := [0,1,2,3,4,7,11,12,13,14,15,16,17,18,20,195,196,197,198,205,235,550,566,567,568,569,570]
+	var ids := [0,1,2,3,4,7,11,12,13,14,15,16,17,18,20,180,195,196,197,198,205,235,550,566,567,568,569,570]
 	for member in next.units + next.reserves.values():
 		if member.character_id in range(1,46) and 30+member.character_id not in ids:
 			ids.append(30+member.character_id)
@@ -144,6 +144,7 @@ func _mount_field(next: Combat) -> bool:
 	if session is Sortie:
 		session.personal_skill_released.connect(_on_skill_released)
 	common = sheets
+	field.combat_sheet=sheets[180]
 	notice = card[0]
 	field.clear_ground_feedback()
 	field.session = next

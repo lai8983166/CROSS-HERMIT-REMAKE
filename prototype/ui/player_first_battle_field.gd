@@ -6,6 +6,7 @@ var seen := PackedByteArray()
 var visible_cells := PackedByteArray()
 var observers := []
 var miniature: ImageTexture
+var combat_sheet: Texture2D
 var show_selection := false
 var selection_ids: Array[int] = []
 var skill_reach := -1
@@ -268,12 +269,49 @@ func _draw() -> void:
 	# 46B6DF submits the ground effect at 0x320, below selected-unit markers.
 	if ground_frame>=0:
 		draw_texture(ground_frames[ground_frame],origin+Vector2(ground_center)+ground_offsets[ground_frame])
+	_draw_results()
 	# Native draw order 0x352 places every selected marker above the scene.
 	if show_selection and not selection_frames.is_empty():
 		var marker: int = selection_frame()
 		for unit: Dictionary in ordered:
 			if unit.instance_id in selection_ids:
 				draw_texture(selection_frames[marker],origin+session.position(unit).floor()+selection_offsets[marker])
+
+
+# COMMON 180, descriptor table 619748. The native renderer follows the
+# target, even when the lethal hit has removed its normal field pose.
+static func result_pose(damage: int, age: int) -> Dictionary:
+	var miss:=damage<0
+	if age<0 or age>=(41 if miss else 48):return {}
+	var ends: Array=[6,13,19,25] if miss else [4,9,13,17]
+	var step:=0
+	while step<4 and age>=ends[step]:step+=1
+	var offset:Vector2=[Vector2.ZERO,Vector2(8,-6),Vector2.ZERO,Vector2(2,0),Vector2(0,-1)][step]
+	var rise:=0 if miss else maxi(0,age-16)
+	return {"offset":offset+Vector2(0,-2*rise),"alpha":1.0-4*rise/255.0}
+
+
+func _draw_results() -> void:
+	if combat_sheet==null or not "events" in session:return
+	var now:=animation_clock()
+	for event in session.events:
+		if not event.has("damage"):continue
+		var pose:=result_pose(event.damage,now-2*event.frame)
+		if pose.is_empty():continue
+		var target:Dictionary=session.find_unit(event.target)
+		if target.is_empty() or not session.inside(target.cell):continue
+		if visible_cells[target.cell.y*session.field_width+target.cell.x]==0:continue
+		# Centre the native scatter range without advancing the gameplay RNG.
+		var point:Vector2=(origin+session.position(target)).floor()+pose.offset
+		if event.damage<0:
+			draw_texture_rect_region(combat_sheet,Rect2(point+Vector2(-17,-51),Vector2(35,14)),Rect2(55,9,35,14))
+			continue
+		var digits:=str(mini(event.damage,999999))
+		point+=Vector2(-3-5*digits.length()-7,-58)
+		for digit in digits:
+			var source:=Rect2(1+16*int(digit),81 if target.controllable else 33,14,22)
+			draw_texture_rect_region(combat_sheet,Rect2(point,source.size),source,Color(1,1,1,pose.alpha))
+			point.x+=10
 
 
 static func draw_vitals(canvas: CanvasItem, feet: Vector2, limits: Dictionary) -> void:
