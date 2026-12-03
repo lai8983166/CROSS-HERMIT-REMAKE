@@ -7,7 +7,8 @@ import struct
 import pefile
 
 import dxanim_lib as dx
-from fx_export import ROOT, SOURCE, split_global_id
+from sortie_effect_clock import AttachedEffectClock
+from fx_export import ROOT, SOURCE
 from skill_visual_export import DETAIL_COUNT, DETAIL_STRIDE, DETAIL_VA, EXE, IMAGE_BASE, NEXT_TABLE_VA
 
 
@@ -26,7 +27,8 @@ def checked_bytes(path, digest):
 
 
 def build():
-    pe = pefile.PE(data=checked_bytes(EXE, EXE_SHA256), fast_load=True)
+    image = checked_bytes(EXE, EXE_SHA256)
+    pe = pefile.PE(data=image, fast_load=True)
     detail = pe.get_data(DETAIL_VA - IMAGE_BASE, DETAIL_COUNT * DETAIL_STRIDE)
     # Keep zero rows. Columns 0/1 are the established caster-side lookup.
     # Columns 2/3 resolve the target sync/impact independently from physical hits.
@@ -51,9 +53,10 @@ def build():
     offsets = dx.parse_dxanim(data)
     _, count, _ = dx.parse_container(data, offsets[6])
     rects = dx.parse_block5_rects(data, offsets[5], count)
+    clock = AttachedEffectClock(image, data, offsets)
     clips = {}
     for key in sorted(effects):
-        raw = dx.interpret_animation(data, *split_global_id(key), offs=offsets)
+        raw = clock.timeline(key)
         steps = []
         for step in raw["steps"]:
             layers = []
@@ -64,7 +67,10 @@ def build():
                 # and +7 as opacity. Mode zero resets opacity to 255.
                 mode = layer["flags"] & 3
                 alpha = layer["palette"] if mode else 255
-                layers.append([frame, x - w // 2 + layer["x"], y - h // 2 + layer["y"],
+                # 40B0F0 zero-extends the rectangle coordinates, including the
+                # original (-1,-1) offscreen position of the one-pixel frames.
+                layers.append([frame, (x & 0xffff) - w // 2 + layer["x"],
+                               (y & 0xffff) - h // 2 + layer["y"],
                                layer["flip_x"], layer["flip_y"], layer["draw_group"], mode, alpha])
             steps.append(dict(duration_ticks=step["duration_ticks"], layers=layers))
         clips[key] = dict(loop_from=raw["loop_from"], duration=raw["duration_ticks"], steps=steps)

@@ -131,9 +131,17 @@ func refresh(field, visible_units:Array) -> void:
 	present(field.low_light)
 
 
+# 40B0F0 uses a single foot-depth bucket for groups 1..12.
+# Group 0 goes below it and groups 13+ go above it.
+static func _draw_bucket(group: int) -> int:
+	return 0 if group == 0 else 2 if group >= 13 else 1
+
+
 func present(below_actors: Node2D) -> void:
-	# Equal groups keep descriptor order even when adjacent layers use different materials.
-	layers.sort_custom(func(a,b):return a[1]<b[1] if a[0]==b[0] else a[0]<b[0])
+	layers.sort_custom(func(a,b):
+		var a_bucket := _draw_bucket(a[0])
+		var b_bucket := _draw_bucket(b[0])
+		return a[1] < b[1] if a_bucket == b_bucket else a_bucket < b_bucket)
 	var lower_count := 0
 	var upper_count := 0
 	for layer in layers:

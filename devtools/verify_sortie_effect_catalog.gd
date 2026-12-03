@@ -30,9 +30,11 @@ func check_catalog() -> bool:
 			light.present(low)
 			if light.layers.size() != step.layers.size():return fail("layer count in " + key)
 			var indices := [0, 0]
-			for group in 15:
+			for bucket in 3:
 				for row: Array in step.layers:
-					if int(row[5]) != group:continue
+					var group := int(row[5])
+					var depth := 0 if group == 0 else 2 if group > 12 else 1
+					if depth != bucket:continue
 					var band := 0 if group < 7 else 1
 					var parent: Node2D = low if band == 0 else light
 					var sprite := parent.get_child(indices[band]) as Sprite2D
@@ -56,17 +58,15 @@ func check_catalog() -> bool:
 		if tick != int(light.table.clips[key].duration):return fail("duration in " + key)
 	print("EFCT programs ", light.loaded.size(), ", source frames ", light.textures.size(),
 		", steps ", steps, ", layer appearances ", layers)
-	return [light.table.skills.size(), light.loaded.size(), light.textures.size(), steps, layers] == [612, 143, 1434, 1971, 3692]
+	return [light.table.skills.size(), light.loaded.size(), light.textures.size(), steps, layers] == [612, 143, 1433, 2089, 4078]
 
 
-func check_pixels() -> bool:
-	# 3059 tick 44 includes an opaque sprite, upper additive sprite at 127/255,
-	# and lower additive sprite at 178/255. The expected stack is in source group order.
-	var rows := [[291, -45, -24, 2, 178], [1197, 6, -36, 0, 255], [146, -9, -43, 2, 127]]
+func check_pixels(key: String, tick: int, rows: Array) -> bool:
 	var archive := FileAccess.open(light.archive, FileAccess.READ)
 	archive.seek(8 + 4 * 6)
-	var images := Atlas.load_images(light.archive, [291, 1197, 146], archive.get_32())
-	if images.size() != 3:return fail("missing pixel reference")
+	var ids := rows.map(func(row): return row[0])
+	var images := Atlas.load_images(light.archive, ids, archive.get_32())
+	if images.size() != ids.size():return fail("missing pixel reference")
 	var expected := Image.create_empty(view.size.x, view.size.y, false, Image.FORMAT_RGBA8)
 	expected.fill(BACKGROUND)
 	for row: Array in rows:
@@ -84,7 +84,7 @@ func check_pixels() -> bool:
 				filled += 1
 		if filled == 0:return fail("empty pixel witness for frame %s" % row[0])
 	light.layers.clear()
-	light.append_clip("3059", 44, CENTER)
+	light.append_clip(key, tick, CENTER)
 	light.present(low)
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
@@ -97,9 +97,9 @@ func check_pixels() -> bool:
 			var b := expected.get_pixel(x, y)
 			if b != BACKGROUND:changed += 1
 			if maxi(absi(a.r8-b.r8), maxi(absi(a.g8-b.g8), absi(a.b8-b.b8))) > 2:
-				return fail("EFCT 3059 pixel %d,%d expected %s got %s" % [x, y, b.to_html(), a.to_html()])
-	print("EFCT 3059 mixed-mode readback: ", changed, " painted pixels on opaque background")
-	return changed > 0
+				return fail("EFCT %s tick %d pixel %d,%d expected %s got %s" % [key,tick,x,y, b.to_html(), a.to_html()])
+	print("EFCT ",key," tick ",tick," readback: ",changed," painted pixels")
+	return (changed == 0) == rows.is_empty()
 
 
 func run() -> void:
@@ -119,5 +119,11 @@ func run() -> void:
 	var ok := light.configure(data) and check_catalog()
 	if ok and "--pixels" in OS.get_cmdline_user_args():
 		if DisplayServer.get_name() == "headless":ok = fail("--pixels requires a rendered viewport")
-		else:ok = await check_pixels()
+		else:
+			ok = await check_pixels("3059",42,[[291,-45,-24,2,178],[1197,6,-36,0,255],[146,-9,-43,2,127]])
+			if ok:
+				# Group 11's opaque figure precedes group 7's overlapping light.
+				ok = await check_pixels("3108",22,[[236,-37,-19,2,255],[9,-39,-22,2,51],
+					[1038,6,-45,0,255],[10,3,-47,2,51]])
+			if ok:ok = await check_pixels("3073",49,[])
 	quit(0 if ok else 1)
