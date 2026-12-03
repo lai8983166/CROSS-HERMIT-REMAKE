@@ -9,12 +9,20 @@ func begin(u: Dictionary, clock: int) -> void:
 
 func stopped(s,u: Dictionary,clock: int) -> bool:
 	var id: int=u.instance_id
-	if not stagger.has(id):return false
+	if not stagger.has(id):
+		if u.has("flinch_clock") and (u.visual!="idle" or not s.player_ground_orders.orders.has(id)):
+			u.erase("flinch_action")
+			u.erase("flinch_clock")
+			u.erase("flinch_facing")
+		return false
 	var age: int=clock-stagger[id]
 	# Action 8 chooses its flinch on entry, holds the current foot and
 	# restores the interrupted ground request after the 61-clock action.
 	if age==1:
-		s.two_mission.patrol.rolls.randi()
+		# 478850 chooses action 8 or 9 with the existing entry draw.
+		u.flinch_action=8 if s.two_mission.patrol.rolls.randi()%2 else 9
+		u.flinch_clock=clock
+		u.flinch_facing=u.facing
 		if u.visual=="move":s._visual(u,"idle")
 	if age<62:return true
 	stagger.erase(id)

@@ -2,6 +2,8 @@ extends "res://ui/school_field_trial.gd".FieldCanvas
 ## Field coordinates exclude the 30-pixel header and use the original 32×16 cell.
 const Atlas := preload("res://ui/original_ui_atlas.gd")
 const Anim := preload("res://sim/anim_timeline.gd")
+const Flinch := preload("res://ui/sortie_flinch.gd")
+var flinch:=Flinch.new()
 var seen := PackedByteArray()
 var visible_cells := PackedByteArray()
 var observers := []
@@ -58,6 +60,7 @@ static var selection_offsets: Array[Vector2] = []
 
 
 static func load_selection_frames(root: String) -> bool:
+	Flinch.root=root
 	if not selection_frames.is_empty(): return true
 	var path := root.path_join("DXANIM/EFCT.BIN")
 	if FileAccess.get_sha256(path) != "9c0a8896610e8168f324bc0ca91bc7e860024a8e54cf713db8ad33c2f8906106": return false
@@ -139,7 +142,7 @@ static func pose_slot(unit: Dictionary, facing: String) -> String:
 
 
 static func pose_step(pose: Dictionary, action: String, ticks: int) -> Dictionary:
-	if action == "basic_recover" and pose.loop_from == null and ticks >= 0:
+	if action in ["basic_recover","flinch"] and pose.loop_from == null and ticks >= 0:
 		# 46B760 updates the newly selected action before the world is drawn.
 		# The main DxAnim owner keeps its displayed descriptor after completion.
 		return Anim.step_at(pose,mini(ticks+1,Anim.total_ticks(pose)-1))
@@ -150,10 +153,17 @@ func draw_unit_pose(canvas: CanvasItem, unit: Dictionary, ground: Vector2,
 		action: String, facing: String, ticks: int, wall_light := false) -> void:
 	var skin: Dictionary = skin_overrides.get(unit.skin_key,session.catalog.skins[unit.skin_key])
 	var pose: Dictionary = skin.actions[action][pose_slot(unit,facing)]
+	_draw_pose(canvas,ground,skin,pose,action,ticks,wall_light)
+
+
+func _draw_pose(canvas: CanvasItem, ground: Vector2, skin: Dictionary, pose: Dictionary,
+		action: String, ticks: int, wall_light: bool) -> void:
 	var picked := pose_step(pose,action,ticks)
 	if picked.is_empty(): return
 	for layer in picked.step.layers:
 		var entry: Dictionary = skin.frames[str(layer.frame)]
+		if not sprites.has(entry.file) and skin.get("textures",{}).has(entry.file):
+			sprites[entry.file]=skin.textures[entry.file]
 		if not sprites.has(entry.file):
 			var path := String(entry.file)
 			if not path.begins_with("res://"): path="res://assets/school_field/"+path
@@ -296,11 +306,32 @@ func _refresh_actor_layers() -> Dictionary:
 	return hosts
 
 
+func flinch_pose(unit: Dictionary, skin: Dictionary, clock: int) -> Dictionary:
+	if not unit.has("flinch_clock") or unit.limits.hp<=0:return {}
+	var age: int=clock-unit.flinch_clock
+	if age<0 or (age>=60 and unit.visual!="idle"):return {}
+	# 478850 changes to the job's normal recovery after timer > 45.
+	if age>=46 and age<60 and skin.actions.has("basic_recover"):
+		var pose: Dictionary=skin.actions.basic_recover[pose_slot(unit,unit.flinch_facing)]
+		return {"skin":skin,"pose":pose,"action":"basic_recover","ticks":age-46}
+	# The final action 2 is distinct from the field's ordinary idle action 1.
+	var hit:=flinch.pose(skin,2 if age>=60 else unit.flinch_action,unit.flinch_facing)
+	if not hit.is_empty():
+		hit.action="flinch"
+		hit.ticks=age-60 if age>=60 else age
+	return hit
+
+
 func _draw_actor(layer: Node2D, index: int) -> void:
 	if index >= paint_units.size() or paint_units[index] not in ordered: return
 	var unit: Dictionary = paint_units[index]
 	var ground: Vector2 = origin+session.position(unit)
 	var skin: Dictionary = skin_overrides.get(unit.skin_key,session.catalog.skins[unit.skin_key])
+	if unit.has("flinch_clock"):
+		var hit:=flinch_pose(unit,skin,animation_clock())
+		if not hit.is_empty():
+			_draw_pose(layer,ground,hit.skin,hit.pose,hit.action,hit.ticks,false)
+			return
 	var action: String = unit.visual
 	var specific: String = unit.get("presentation_skill","basic")+"_"+action
 	if skin.actions.has(specific): action=specific
