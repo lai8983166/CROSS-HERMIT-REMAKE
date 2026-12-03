@@ -8,6 +8,7 @@ var observers := []
 var miniature: ImageTexture
 var light:=preload("res://ui/sortie_light.gd").new()
 var low_light:=Node2D.new()
+var wall_material := CanvasItemMaterial.new()
 var actors:=Node2D.new()
 var feedback:=Node2D.new()
 var ordered:Array=[]
@@ -141,7 +142,7 @@ static func pose_slot(unit: Dictionary, facing: String) -> String:
 
 
 func draw_unit_pose(canvas: CanvasItem, unit: Dictionary, ground: Vector2,
-		action: String, facing: String, ticks: int) -> void:
+		action: String, facing: String, ticks: int, wall_light := false) -> void:
 	var skin: Dictionary = skin_overrides.get(unit.skin_key,session.catalog.skins[unit.skin_key])
 	var pose: Dictionary = skin.actions[action][pose_slot(unit,facing)]
 	var picked := Anim.step_at(pose,ticks,true)
@@ -161,15 +162,19 @@ func draw_unit_pose(canvas: CanvasItem, unit: Dictionary, ground: Vector2,
 			rect.position.y = -rect.end.y
 			rect.size.y = -rect.size.y
 		rect.position += ground
-		canvas.draw_texture_rect(sprites[entry.file],rect,false)
+		# 40B0F0 reads descriptor byte 7 as the intensity of blend mode 2.
+		var tint := Color.WHITE
+		if wall_light:
+			tint.a = int(layer.palette) / 255.0
+		canvas.draw_texture_rect(sprites[entry.file],rect,false,tint)
 
 
 func _ready() -> void:
+	wall_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	add_child(low_light)
 	add_child(actors)
 	add_child(light)
 	add_child(feedback)
-	actors.draw.connect(_draw_actors)
 	feedback.draw.connect(_draw_feedback)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
@@ -260,18 +265,34 @@ func _draw() -> void:
 		ordered.append(unit)
 	ordered.sort_custom(_drawn_before)
 	light.refresh(self,ordered)
-	actors.queue_redraw()
+	_refresh_actor_layers()
 	feedback.queue_redraw()
 
 
-func _draw_actors() -> void:
-	for unit: Dictionary in ordered:
-		var ground: Vector2=origin+session.position(unit)
-		var skin: Dictionary=skin_overrides.get(unit.skin_key,session.catalog.skins[unit.skin_key])
-		var action: String=unit.visual
-		var specific: String=unit.get("presentation_skill","basic")+"_"+action
-		if skin.actions.has(specific):action=specific
-		draw_unit_pose(actors,unit,ground,action,unit.facing,animation_clock()-unit.visual_started_frame*2)
+# Each visible pose has its own material and keeps its place in foot-depth order.
+func _refresh_actor_layers() -> void:
+	while actors.get_child_count() < ordered.size():
+		var layer := Node2D.new()
+		var index := actors.get_child_count()
+		layer.draw.connect(_draw_actor.bind(layer,index))
+		actors.add_child(layer)
+	for index in actors.get_child_count():
+		var layer := actors.get_child(index) as Node2D
+		layer.visible = index < ordered.size()
+		if layer.visible:
+			layer.material = wall_material if ordered[index].character_id in range(411,415) else null
+			layer.queue_redraw()
+
+
+func _draw_actor(layer: Node2D, index: int) -> void:
+	if index >= ordered.size(): return
+	var unit: Dictionary = ordered[index]
+	var ground: Vector2 = origin+session.position(unit)
+	var skin: Dictionary = skin_overrides.get(unit.skin_key,session.catalog.skins[unit.skin_key])
+	var action: String = unit.visual
+	var specific: String = unit.get("presentation_skill","basic")+"_"+action
+	if skin.actions.has(specific): action=specific
+	draw_unit_pose(layer,unit,ground,action,unit.facing,animation_clock()-unit.visual_started_frame*2,layer.material!=null)
 
 
 func _draw_feedback() -> void:
