@@ -1,4 +1,4 @@
-"""Execute the original skill 2/75 delay and effect selection on controlled RNG results."""
+"""Execute original aimed-effect selection and the condition-51 installation callback."""
 import hashlib
 import struct
 from pathlib import Path
@@ -37,16 +37,42 @@ def dispatch(image, skill, reaction, primary, rolls):
         pc, = struct.unpack("<I", cpu.mem_read(sp, 4))
         cpu.reg_write(UC_X86_REG_EAX, roll)
         cpu.reg_write(UC_X86_REG_ESP, sp + 12)
-    end = 0x4950C0 if reaction == 0 else 0x46BEB0
+    physical_miss = skill == 2 and reaction == 0
+    end = 0x4950C0 if physical_miss else 0x46BEB0
     cpu.emu_start(pc, end, count=500)
     assert cpu.reg_read(UC_X86_REG_EIP) == end
-    if reaction == 0:
+    if physical_miss:
         return None
     args = struct.unpack("<IiiiII", cpu.mem_read(cpu.reg_read(UC_X86_REG_ESP) + 4, 24))
     target, effect, x, y, slot, packet = args
     assert (target, slot, packet) == (recipient, 0, frame - 0x14)
     delay, = struct.unpack("<h", cpu.mem_read(packet, 2))
     return effect, x, y, delay
+
+
+def verify_ward(image):
+    callback, = struct.unpack_from("<I", image, 0x218FB8 + 4 * 51)
+    assert callback == 0x48FCA0
+    cpu = Uc(UC_ARCH_X86, UC_MODE_32)
+    cpu.mem_map(0x400000, (len(image) + 4095) & ~4095)
+    cpu.mem_write(0x400000, image)
+    cpu.mem_map(0x10000, 0x10000)
+    sp, condition, recipient, params = 0x1F000, 0x12000, 0x13000, 0x14000
+    cpu.reg_write(UC_X86_REG_ESP, sp)
+    cpu.mem_write(sp, struct.pack("<5I", 0, 0, condition, recipient, params))
+    record = struct.pack("<4xH2xI2xH", 55, 12345, 77)
+    cpu.mem_write(params, record)
+    cpu.emu_start(callback, 0x46BEB0, count=200)
+    assert cpu.reg_read(UC_X86_REG_EIP) == 0x46BEB0
+    assert bytes(cpu.mem_read(condition, 16)) == b"\x33" + record[1:]
+    sp = cpu.reg_read(UC_X86_REG_ESP)
+    resume, *args = struct.unpack("<7I", cpu.mem_read(sp, 28))
+    assert args == [recipient, 1026, 0, 0, 4, 0]
+    cpu.reg_write(UC_X86_REG_ESP, sp + 28)
+    cpu.emu_start(resume, 0x495130, count=50)
+    assert cpu.reg_read(UC_X86_REG_EIP) == 0x495130
+    sp = cpu.reg_read(UC_X86_REG_ESP)
+    assert struct.unpack("<2I", cpu.mem_read(sp + 4, 8)) == (recipient, 14)
 
 
 if __name__ == "__main__":
@@ -58,4 +84,9 @@ if __name__ == "__main__":
         for variant in range(5):
             assert dispatch(image, 2, reaction, True, [37, 50 + variant]) == (base + variant, 0, 0, 0)
     assert dispatch(image, 2, 3, False, [37, 51]) == (2008, 0, 0, 47)
-    print("23 original x86 dispatch cases matched target, effect, offset, delay and RNG order")
+    for skill, effect in [(11, 3011), (20, 3020)]:
+        for reaction in range(5):
+            assert dispatch(image, skill, reaction, True, [37, 15, 11]) == (effect, 1, 5, 0)
+    verify_ward(image)
+    print("33 original aimed-effect cases matched target, effect, offset, delay and RNG order")
+    print("Original condition 51 stored its parameters, spawned 1026 in slot 4 and requested notice 14")

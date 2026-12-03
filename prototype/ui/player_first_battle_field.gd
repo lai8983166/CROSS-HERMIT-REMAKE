@@ -314,8 +314,9 @@ func _draw_feedback() -> void:
 	_draw_results()
 	if session.has_method("cast_width") and combat_sheet!=null:
 		for unit:Dictionary in ordered:
-			if not unit.has("barrier_started"):continue
-			var age:int=session.elapsed+animation_clock()%2-unit.barrier_started
+			var started := maxi(unit.get("barrier_started",-1), unit.get("magic_ward_started",-1))
+			if started < 0:continue
+			var age:int=session.elapsed+animation_clock()%2-started
 			if age<0 or age>=41:continue
 			var shift:=Vector2(8,-6) if age in range(6,13) else Vector2(2,0) if age in range(19,25) else Vector2(0,-1) if age>=25 else Vector2.ZERO
 			var at:Vector2=(origin+session.position(unit)).floor()+Vector2(-32,-52)+shift

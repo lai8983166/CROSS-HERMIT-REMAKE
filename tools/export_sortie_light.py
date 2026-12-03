@@ -42,8 +42,10 @@ def build():
     hits[59] = (0, skills[59][3], skills[59][3])
     heals = {i: skills[i][3] for i in (29, 31, 48)}
     effects = {effect for row in skills.values() for effect in row if effect}
-    # 48FC10 attaches 1030 after applying barrier condition 50.
-    effects.update(hit_ids | variant_ids | {1030})
+    # 48FC10 and 48FCA0 attach these effects on condition 50/51 entering slot 4.
+    barrier, magic_ward = struct.unpack("<2h", pe.get_data(0x215E34, 4))
+    wards = {"barrier": barrier, "magic_ward": magic_ward}
+    effects.update(hit_ids | variant_ids | set(wards.values()))
 
     data = checked_bytes(SOURCE, EFCT_SHA256)
     offsets = dx.parse_dxanim(data)
@@ -66,7 +68,7 @@ def build():
                                layer["flip_x"], layer["flip_y"], layer["draw_group"], mode, alpha])
             steps.append(dict(duration_ticks=step["duration_ticks"], layers=layers))
         clips[key] = dict(loop_from=raw["loop_from"], duration=raw["duration_ticks"], steps=steps)
-    return dict(skills=skills, hits=hits, heals=heals, clips=clips)
+    return dict(skills=skills, hits=hits, heals=heals, wards=wards, clips=clips)
 
 
 if __name__ == "__main__":

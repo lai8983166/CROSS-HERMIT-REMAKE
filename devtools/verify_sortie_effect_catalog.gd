@@ -56,7 +56,7 @@ func check_catalog() -> bool:
 		if tick != int(light.table.clips[key].duration):return fail("duration in " + key)
 	print("EFCT programs ", light.loaded.size(), ", source frames ", light.textures.size(),
 		", steps ", steps, ", layer appearances ", layers)
-	return [light.table.skills.size(), light.loaded.size(), light.textures.size(), steps, layers] == [612, 142, 1422, 1949, 3669]
+	return [light.table.skills.size(), light.loaded.size(), light.textures.size(), steps, layers] == [612, 143, 1434, 1971, 3692]
 
 
 func check_pixels() -> bool:

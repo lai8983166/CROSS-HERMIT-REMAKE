@@ -56,7 +56,10 @@ def audit(show_rows):
     # 482D60 uses five consecutive programs for each of these eight reactions.
     variants = {base + index for base in (2001, 2007, 2012, 2018, 2023, 2029, 2052, 2057)
                 if base in reactions for index in range(5)}
-    expected_clips = effects | reactions | variants | {1030}
+    ward_effects = dict(zip(("barrier", "magic_ward"), struct.unpack_from("<2h", image, 0x215E34)))
+    if catalog["wards"] != ward_effects:
+        raise ValueError("condition 50/51 effects differ from 615E34/615E36")
+    expected_clips = effects | reactions | variants | set(ward_effects.values())
     if set(map(int, clips)) != expected_clips:
         raise ValueError("unexpected or missing EFCT program")
     if not show_rows:

@@ -65,6 +65,12 @@ func hit_program(event: Dictionary) -> int:
 	return base
 
 
+static func active_ward(unit: Dictionary, clock: int) -> String:
+	if unit.has("magic_ward_started") and unit.get("magic_ward_until",0) > clock:return "magic_ward"
+	if unit.has("barrier_started") and unit.get("barrier_until",0) > clock:return "barrier"
+	return ""
+
+
 func refresh(field, visible_units:Array) -> void:
 	layers.clear()
 	var s=field.session
@@ -104,8 +110,10 @@ func refresh(field, visible_units:Array) -> void:
 			if recipient in visible_units:
 				append_clip("3069",clock-impact.start,(field.origin+s.position(recipient)).floor()+impact.offset)
 		for recipient:Dictionary in visible_units:
-			if recipient.has("barrier_started") and recipient.get("barrier_until",0)>clock:
-				append_clip("1030",clock-recipient.barrier_started,(field.origin+s.position(recipient)).floor())
+			var ward := active_ward(recipient, clock)
+			if not ward.is_empty():
+				append_clip(str(int(table.wards[ward])), clock - int(recipient[ward + "_started"]),
+					(field.origin+s.position(recipient)).floor())
 		var casts:Array=[s.field_spell,s.healing_spell]
 		casts.append_array(s.other_field_casts.values())
 		for id in s.aimed_skills:
