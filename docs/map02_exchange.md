@@ -15,3 +15,5 @@ compare_map02_exchange.gd 接受 returned.sav 和这份 ZIP，也能读取原先
 - nativeExchange 的 326 次比较已无血量差，仍有三次随机状态差和一次敌人格位差。旧 viewRecovery 的 42 次比较中学生横格差一出现在 1540、1542 两个边界。
 
 本地同目录 confirmedMarch.zip 共 123164 B，SHA-256 f61be08dadf41955d5245c94a0139dc226c6ea0c54b314967c4d4fec7c211132。nativeMarch 来源见[巡逻记录](map02_patrol.md)。四份比较输出以包名加 -v106.log 保存。
+
+V107 已修正上述 1448 拍额外伤害，复查结果见[丢失视野后的等待](map02_patrol.md)。V106 南线窗口在 7746 拍只有两人接到攻击南门命令。以刚生成的第二周档复现，9 号在 (37,107) 已为零血。V107 预跑三人均抵达南门并接令，未更改通关测试条件。

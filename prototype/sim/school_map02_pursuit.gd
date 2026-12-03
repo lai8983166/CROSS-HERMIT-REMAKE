@@ -86,16 +86,22 @@ func _strike(s,u: Dictionary,target: Dictionary,clock: int) -> void:
 func _attack(s,u: Dictionary,target: Dictionary,clock: int) -> void:
 	_stop(s,u)
 	var row:=String(s.source_actors[u.instance_id].record_hex).hex_decode()
+	var facing: String
 	if requests.has(u.instance_id):
 		# 4782AA passes the stored local endpoint to 46C120.
-		u.facing=s.ground_cast_facing(requests[u.instance_id]-s.two_mission._fixed_foot(s,u)/65536)
-	else:s._face(u,target)
+		facing=s.ground_cast_facing(requests[u.instance_id]-s.two_mission._fixed_foot(s,u)/65536)
+	else:
+		s._face(u,target)
+		facing=u.facing
 	# 01e.bin block 0 sets owner+9 at age 23. The controller reads
 	# the signal on its following logic pass.
 	var start:=clock+1
-	var end:=start+(48 if u.facing in ["E","W"] else 53)
+	var end:=start+(48 if facing in ["E","W"] else 53)
 	s.phases[u.instance_id]={"stage":"cast","target":u.target,"start":start,
 		"hit":start+24,"end":end,"finish":end+row.decode_s16(52)}
+	# Phase 20 still shows the previous direction until the attack starts.
+	if s.departure.get("map02_lost_sight",false):s.phases[u.instance_id].facing=facing
+	else:u.facing=facing
 
 func advance(s,u: Dictionary,clock: int) -> void:
 	var id: int=u.instance_id
@@ -107,6 +113,7 @@ func advance(s,u: Dictionary,clock: int) -> void:
 		u.guard_search_count=(u.guard_search_count+1)%s.two_mission.interval(s,id)
 		if clock==phase.start:
 			phase.stage="attack"
+			if phase.has("facing"):u.facing=phase.facing
 			s._visual(u,"attack")
 			u.visual_started_frame=s.frame+1
 		if clock==phase.hit:_strike(s,u,target,clock)
@@ -124,6 +131,14 @@ func advance(s,u: Dictionary,clock: int) -> void:
 			s.two_mission.patrol.due[id]=clock+2
 		return
 	if not s._admitted(u,target) or not s.student_orders._in_mask(s,u.cell,target.cell,u.combat.attack_rate):
+		if s.departure.get("map02_lost_sight",false) and s._admitted(u,target) and s.two_mission.waits_after_loss(s,id):
+			# 477D55 requests action 2 without clearing the target or scan
+			# age. 476250 starts the wait counter on the following pass.
+			_stop(s,u)
+			requests.erase(id)
+			s.two_mission.patrol.lost_sight[id]=true
+			s.two_mission.patrol.waiting[id]=clock+1
+			return
 		_leave(s,u)
 		return
 	var entered: int=active[id]

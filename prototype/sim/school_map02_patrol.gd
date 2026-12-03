@@ -5,6 +5,7 @@ const Move := preload("res://sim/school_map44_move.gd")
 var rolls := Turns.Rolls.new()
 var members := []
 var waiting := {}
+var lost_sight := {}
 var periods := {}
 var homes := {}
 var due := {}
@@ -24,7 +25,7 @@ func start(s) -> void:
 			# Chests and walls open in action 28. Other active slots,
 			# including neutral occupants, share the action 2 draw stream.
 			if unit.character_id in [405,406,412]: continue
-			waiting[id] = true
+			waiting[id] = 1
 			var slot := str(s.reserves[id].work_index)
 			if s.two_mission.roam.has(slot) and unit.combat.movement_rate > 0:
 				var timing: Array = s.two_mission.roam[slot]
@@ -86,28 +87,36 @@ func advance(s) -> void:
 				if pursuit and pursuit.stopped(s,u,clock): continue
 				if move.orders.has(id) and move._advance(s,u,move.orders,1): handled[id]=true
 				continue
-			if pursuit and pursuit.active.has(id):
+			# After losing sight, +4EE still contains the old target. Keep
+			# ownership of the slot until action 23 finds a new target.
+			var lost:=lost_sight.has(id)
+			if pursuit and pursuit.active.has(id) and not lost:
 				handled[id]=true
 				scanned[id]=true
 				pursuit.advance(s,u,clock)
 				continue
 			if waiting.has(id):
 				if periods.has(id): scanned[id]=true
-				if clock<=1: continue
+				var age: int=clock-waiting[id]
+				if age<=0:
+					if lost:s._visual(u,"idle")
+					continue
 				var threshold: int = 60 if u.side<4 else 30+20*(rolls.randi()%10)
-				if clock-1>threshold:
+				if age>threshold:
 					waiting.erase(id)
 					if periods.has(id): due[id]=clock+2
 				continue
-			if not periods.has(id) or u.target>=0 or s.phases.has(id): continue
+			if not periods.has(id) or (u.target>=0 and not lost) or s.phases.has(id): continue
 			scanned[id]=true
 			if not move.orders.has(id) and not finishing.has(id):
 				if clock>=due.get(id,0): _turn(s,u,clock)
 				# 47765C enters phase 2 on the successful turn itself.
 				if not move.orders.has(id): continue
 			# 477494 checks sight before taking this clock's movement step.
-			u.target=s.two_mission.guard_target(s,u,1)
-			if u.target>=0:
+			var found: int=s.two_mission.guard_target(s,u,1,null,lost)
+			if found>=0:
+				u.target=found
+				lost_sight.erase(id)
 				handled[id]=true
 				finishing.erase(id)
 				move.orders.erase(id)

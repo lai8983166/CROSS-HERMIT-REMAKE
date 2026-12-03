@@ -134,3 +134,30 @@ verify_map02_pursuit.gd 对两个槽检查 +10h/+12h 计数换算的两种宽度
 - battle-presentation/map02-exchange-rea/queries.jsonl.gz，REA 6.4.0 定向复查，34958 B，3ceb396506cfbd1507d2b182d4dbf7803ef420bd5633ec758d31d64269fd58ed
 - sortie-visual-survey/nativeExchange.zip，59516 B，fc9a9a4bba2ca665f3b50c72d854df6370be95311b6e1dda4d08c1d4f7fd8a8d
 - sortie-visual-survey/nativeMarch.zip，130909 B，8c8cb62229186cfc8cc3276987d22727b8b88ad7347d01a3f7a242f55814a210
+
+## V107 追丢目标后重新候命
+
+confirmedMarch 的 136 拍已读到三人策略 3，212 拍出现行军请求。旧版
+1448 拍 3 号已损失 14 HP。往前查到 1416 拍，207 和弓手的定点脚都与原版
+相符。下一拍弓手进入 (56,52)，离开 (61,45) 的 207 的视野。原版 1418 拍
+已进入动作 2，旧版却立即开始下一次巡逻，1420 拍已改追 3 号。
+
+复用上文的 REA 6.4.0 查询 actions 和 map02-roam。477CC7 检查视野，
+此类模板 +14h 为 1、+15h 为 0，477D55 请求动作 2。+4EE 保留旧目标，
+搜索年龄停在 57。476250 进入时清零等待计时，之后每拍由 476314 抽取
+一次阈值，年龄严格超过 30 加 20 倍的除十余数才结束。复用开场等待逻辑，
+按实际进入时间起算。恢复巡逻时重新搜索，找到人再覆盖旧槽号。
+
+这次 1468 拍请求动作 15，1470 恢复巡逻，1472 找到 3 号。1474 原版仍朝
+西南，进入出手才经 4782AA 转东南。1448 仍为 115 HP，1499 才降至 106。
+时间、目标和伤害均由模拟产生。其它失去目标原因和模板分支未扩展。
+
+给 `devtools/verify_map02_lost_sight.gd` 传入 returned.sav、confirmedMarch.zip。
+检查 11 个边界的 207 定点脚、朝向、目标、搜索年龄、随机序列和 3 号 HP，
+并分别重放 V106 与 V107。全段比较 645 个同拍偶数样本，目标和 3 号 HP
+全部吻合。仍有 3 次敌格、9 次随机状态和 1540 拍弓手恢复 1 HP 的差异。
+另外复比 nativeExchange、nativeMarch 和 viewRecovery，未发现新的持续偏离。
+这些观测只到第二次交锋附近，不能推断其后路线胜负。
+
+本轮复用 `.venv-audit/native-worker/sortie-visual-survey/confirmedMarch.zip`，
+123164 B，f61be08dadf41955d5245c94a0139dc226c6ea0c54b314967c4d4fec7c211132。

@@ -34,13 +34,20 @@ func interval(s,id: int) -> int:
 	var slot: int=s.reserves[id].work_index
 	return guard_profiles[slot_profiles[first_slot-slot]].decode_s32(0)
 
-func guard_target(s, unit: Dictionary, clocks := 2, rolls=null) -> int:
+func waits_after_loss(s,id: int) -> bool:
+	var slot: int=s.reserves[id].work_index
+	var ai: PackedByteArray=guard_profiles[slot_profiles[first_slot-slot]]
+	# The extracted profile starts at +0C. 477CAE checks +14 and
+	# 477D32 dispatches +15 == 0 to action 2.
+	return ai[8]==1 and ai[9]==0
+
+func guard_target(s, unit: Dictionary, clocks := 2, rolls=null, fresh:=false) -> int:
 	var slot: int=s.reserves[unit.instance_id].work_index
 	var ai: PackedByteArray=guard_profiles[slot_profiles[first_slot-slot]]
 	# MAP02's ordinary hostile skills use the distance priority, and its gates have no attack.
 	if unit.side!=5 or ai[4]!=1 or unit.combat.attack_class==0:return -1
 	var sight: int=unit.combat.attack_rate
-	var previous: Dictionary=s.find_unit(unit.target)
+	var previous: Dictionary={} if fresh else s.find_unit(unit.target)
 	if not previous.is_empty():
 		if s._admitted(unit,previous):
 			# 477980 checks weapon reach before the pursuit sight test (47C210).
