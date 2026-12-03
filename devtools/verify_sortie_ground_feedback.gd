@@ -46,6 +46,12 @@ func _run() -> void:
 		mouse(Vector2(702,487),MOUSE_BUTTON_LEFT)
 	check(view.stage=="active","MAP01 did not open")
 	var field=view.field
+	# EFCT 1:41 advances every five clocks, including odd half-frames.
+	var start_clock: int=field.animation_clock()
+	for offset in 40:
+		check(field.animation_clock()==start_clock+offset,"Missing presentation clock %d"%offset)
+		check(field.selection_frame()==((start_clock+offset)/5)%8,"Selection marker phase")
+		view._process(1.0/60.0)
 	var center:=Vector2i(1008,360)
 	var target:=view.field_point(Vector2i(31,22))+Vector2(6,2)
 	var base: Array=view.session.battle_trace().commands

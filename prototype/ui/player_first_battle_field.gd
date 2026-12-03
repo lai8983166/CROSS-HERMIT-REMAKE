@@ -76,13 +76,17 @@ static func load_selection_frames(root: String) -> bool:
 	return true
 
 
-func _ground_clock() -> int:
-	return session.frame*2+int(session._accumulator*float(session.catalog.interaction.logic_hz)>=0.5)
+func animation_clock() -> int:
+	return session.frame*2+int(session._accumulator*float(session.catalog.interaction.logic_hz)+1e-8>=0.5)
+
+
+func selection_frame() -> int:
+	return (animation_clock()/MARKER_TICKS)%MARKER_FRAMES
 
 
 func start_ground_feedback(cell: Vector2i) -> void:
 	ground_center=cell*Vector2i(32,16)+Vector2i(16,8)
-	ground_started=_ground_clock()
+	ground_started=animation_clock()
 	ground_frame=0
 	queue_redraw()
 
@@ -95,7 +99,7 @@ func clear_ground_feedback() -> void:
 
 func advance_ground_feedback() -> void:
 	if ground_started<0:return
-	var age:=_ground_clock()-ground_started
+	var age:=animation_clock()-ground_started
 	if age>=GROUND_TOTAL_TICKS:
 		clear_ground_feedback()
 	else:
@@ -249,7 +253,7 @@ func _draw() -> void:
 		var action: String=unit.visual
 		var specific: String=unit.get("presentation_skill","basic")+"_"+action
 		if skin.actions.has(specific):action=specific
-		draw_unit_pose(self,unit,ground,action,unit.facing,(session.frame-unit.visual_started_frame)*2)
+		draw_unit_pose(self,unit,ground,action,unit.facing,animation_clock()-unit.visual_started_frame*2)
 		var feet := ground.floor()
 		draw_vitals(self,feet,unit.limits)
 		if unit.character_id in range(387,407) and unit.side!=7:
@@ -263,7 +267,7 @@ func _draw() -> void:
 		draw_texture(ground_frames[ground_frame],origin+Vector2(ground_center)+ground_offsets[ground_frame])
 	# Native draw order 0x352 places every selected marker above the scene.
 	if show_selection and not selection_frames.is_empty():
-		var marker: int = (session.frame*2/MARKER_TICKS)%MARKER_FRAMES
+		var marker: int = selection_frame()
 		for unit: Dictionary in ordered:
 			if unit.instance_id in selection_ids:
 				draw_texture(selection_frames[marker],origin+session.position(unit).floor()+selection_offsets[marker])

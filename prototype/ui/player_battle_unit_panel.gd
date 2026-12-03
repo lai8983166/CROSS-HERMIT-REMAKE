@@ -60,7 +60,7 @@ static func draw(view, member: Dictionary) -> void:
 	var limits: Dictionary = member.limits
 	if member.character_id in range(1,46) and view.common.has(30+member.character_id):
 		view.draw_texture(view.common[30+member.character_id],Vector2(13,626))
-	view.field.draw_unit_pose(view,member,Vector2(36,736),"idle","S",view.session.frame*2)
+	view.field.draw_unit_pose(view,member,Vector2(36,736),"idle","S",view.field.animation_clock())
 	view.field.draw_vitals(view,Vector2(36,736),limits)
 	for n in 2:
 		var key: String = ["hp","mp"][n]

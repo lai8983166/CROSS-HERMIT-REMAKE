@@ -700,7 +700,7 @@ func _draw_roster() -> void:
 			draw_texture(common[30+member.character_id],at)
 		else:
 			draw_rect(Rect2(at,Vector2(50,48)),Color(0.08,0.1,0.12,0.9))
-			field.draw_unit_pose(self,member,at+Vector2(25,47),"idle",member.facing,session.frame*2)
+			field.draw_unit_pose(self,member,at+Vector2(25,47),"idle",member.facing,field.animation_clock())
 		if selected_members.has(member.instance_id):
 			draw_rect(Rect2(at+Vector2.ONE,Vector2(48,46)),Color.YELLOW,false,2)
 		for n in 2:
