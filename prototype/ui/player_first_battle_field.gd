@@ -12,6 +12,7 @@ var wall_material := CanvasItemMaterial.new()
 var actors:=Node2D.new()
 var feedback:=Node2D.new()
 var ordered:Array=[]
+var paint_units: Array = []
 var combat_sheet: Texture2D
 var show_selection := false
 var selection_ids: Array[int] = []
@@ -261,28 +262,35 @@ func _draw() -> void:
 		ordered.append(unit)
 	ordered.sort_custom(_drawn_before)
 	light.refresh(self,ordered)
-	_refresh_actor_layers()
 	feedback.queue_redraw()
 
 
 # Each visible pose has its own material and keeps its place in foot-depth order.
-func _refresh_actor_layers() -> void:
-	while actors.get_child_count() < ordered.size():
+func _refresh_actor_layers() -> Dictionary:
+	paint_units = ordered.duplicate()
+	for effect: Dictionary in light.owners.values():
+		if effect.unit not in ordered:paint_units.append(effect.unit)
+	if paint_units.size() != ordered.size():paint_units.sort_custom(_drawn_before)
+	var hosts := {}
+	while actors.get_child_count() < paint_units.size():
 		var layer := Node2D.new()
 		var index := actors.get_child_count()
 		layer.draw.connect(_draw_actor.bind(layer,index))
+		light.add_foot_layers(layer)
 		actors.add_child(layer)
 	for index in actors.get_child_count():
 		var layer := actors.get_child(index) as Node2D
-		layer.visible = index < ordered.size()
+		layer.visible = index < paint_units.size()
 		if layer.visible:
-			layer.material = wall_material if ordered[index].character_id in range(411,415) else null
+			hosts[paint_units[index].instance_id] = layer
+			layer.material = wall_material if paint_units[index].character_id in range(411,415) else null
 			layer.queue_redraw()
+	return hosts
 
 
 func _draw_actor(layer: Node2D, index: int) -> void:
-	if index >= ordered.size(): return
-	var unit: Dictionary = ordered[index]
+	if index >= paint_units.size() or paint_units[index] not in ordered: return
+	var unit: Dictionary = paint_units[index]
 	var ground: Vector2 = origin+session.position(unit)
 	var skin: Dictionary = skin_overrides.get(unit.skin_key,session.catalog.skins[unit.skin_key])
 	var action: String = unit.visual

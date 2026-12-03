@@ -71,8 +71,8 @@ def build():
                 # original (-1,-1) offscreen position of the one-pixel frames.
                 layers.append([frame, (x & 0xffff) - w // 2 + layer["x"],
                                (y & 0xffff) - h // 2 + layer["y"],
-                               layer["flip_x"], layer["flip_y"], layer["draw_group"], mode, alpha])
-            steps.append(dict(duration_ticks=step["duration_ticks"], layers=layers))
+                               layer["flip_x"], layer["flip_y"], layer["draw_group"], mode, alpha, layer["work"]])
+            steps.append(dict(duration_ticks=step["duration_ticks"], layers=layers, work=step["work"]))
         clips[key] = dict(loop_from=raw["loop_from"], duration=raw["duration_ticks"], steps=steps)
     return dict(skills=skills, hits=hits, heals=heals, wards=wards, clips=clips)
 

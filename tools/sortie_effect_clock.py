@@ -77,13 +77,13 @@ class AttachedEffectClock:
     def visible(self, nodes):
         # 40B890 exchange-sorts the newest-first link list. 40A290 traverses it
         # backwards and 40DF20 prepends each draw command to its depth bucket.
-        ordered = list(nodes)
+        ordered = list(enumerate(nodes))
         for i in range(len(ordered)):
             for j in range(i + 1, len(ordered)):
-                if ordered[j].priority < ordered[i].priority:
+                if ordered[j][1].priority < ordered[i][1].priority:
                     ordered[i], ordered[j] = ordered[j], ordered[i]
         layers = []
-        for node in ordered:
+        for index, node in ordered:
             if not node.displayed:
                 continue
             if node.displayed not in self.opcodes:
@@ -93,7 +93,9 @@ class AttachedEffectClock:
                 self.opcodes[node.displayed], self.descriptors, x=node.x, y=node.y,
                 mirror_flags=node.flags & 3,
             )
-            layers.extend(reversed(submitted))
+            for layer in reversed(submitted):
+                layer["work"] = index
+                layers.append(layer)
         return layers
 
     def timeline(self, effect):
@@ -109,17 +111,17 @@ class AttachedEffectClock:
                 loop_tick = seen.get(nodes)
                 break
             seen[nodes] = tick
-            ticks.append(self.visible(nodes))
+            ticks.append((self.visible(nodes), [node.priority for node in nodes]))
             self.call(0x40A100, self.OWNER)
         else:
             raise ValueError(f"effect {effect} exceeded its clock budget")
         steps = []
         loop_from = None
-        for tick, layers in enumerate(ticks):
+        for tick, (layers, work) in enumerate(ticks):
             if tick == loop_tick:
                 loop_from = len(steps)
-            if steps and tick != loop_tick and layers == steps[-1]["layers"]:
+            if steps and tick != loop_tick and (layers, work) == (steps[-1]["layers"], steps[-1]["work"]):
                 steps[-1]["duration_ticks"] += 1
             else:
-                steps.append(dict(duration_ticks=1, layers=layers))
+                steps.append(dict(duration_ticks=1, layers=layers, work=work))
         return dict(steps=steps, loop_from=loop_from, duration_ticks=len(ticks))

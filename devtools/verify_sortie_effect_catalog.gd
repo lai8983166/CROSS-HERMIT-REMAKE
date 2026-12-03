@@ -4,8 +4,12 @@ const Light := preload("res://ui/sortie_light.gd")
 const Atlas := preload("res://ui/original_ui_atlas.gd")
 const BACKGROUND := Color8(37, 53, 71)
 const CENTER := Vector2i(100, 150)
-var low := Node2D.new()
-var light := Light.new()
+var field := preload("res://ui/player_first_battle_field.gd").new()
+var low := field.low_light
+var light := field.light
+var unit := {"instance_id":3, "character_id":3, "side":0, "skin_key":"job10_v3", "visual":"idle",
+	"visual_started_frame":0, "facing":"S", "from_cell":Vector2i.ZERO, "cell":Vector2i.ZERO, "move_started_frame":0}
+var front: Dictionary
 var view := SubViewport.new()
 
 
@@ -21,52 +25,64 @@ func fail(message: String) -> bool:
 func check_catalog() -> bool:
 	var steps := 0
 	var layers := 0
-	for key: String in light.table.clips:
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	var texture_ids := {}
+	var keys: Array = light.table.clips.keys().map(func(k):return int(k))
+	keys.sort()
+	for program: int in keys:
+		var key := str(program)
 		if not light._load_clip(key):return fail("could not decode EFCT " + key)
-		var tick := 0
-		for step: Dictionary in light.table.clips[key].steps:
-			light.layers.clear()
-			light.append_clip(key, tick, CENTER)
-			light.present(low)
-			if light.layers.size() != step.layers.size():return fail("layer count in " + key)
-			var indices := [0, 0]
-			for bucket in 3:
-				for row: Array in step.layers:
-					var group := int(row[5])
-					var depth := 0 if group == 0 else 2 if group > 12 else 1
-					if depth != bucket:continue
-					var band := 0 if group < 7 else 1
-					var parent: Node2D = low if band == 0 else light
-					var sprite := parent.get_child(indices[band]) as Sprite2D
-					if not sprite.visible or sprite.texture != light.textures[int(row[0])]:
-						return fail("sprite visibility or order in " + key)
-					var origin := Vector2(row[1], row[2])
-					if row[3]:origin.x = -origin.x - sprite.texture.get_width()
-					if row[4]:origin.y = -origin.y - sprite.texture.get_height()
-					if sprite.position != Vector2(CENTER) + origin or sprite.flip_h != bool(row[3]) or sprite.flip_v != bool(row[4]):
-						return fail("sprite placement in " + key)
-					if (sprite.material == light.material) != (int(row[6]) == 2) or sprite.self_modulate.a8 != int(row[7]):
-						return fail("blend or opacity in " + key)
-					indices[band] += 1
-			for band in 2:
-				var parent: Node2D = low if band == 0 else light
-				for index in range(indices[band], parent.get_child_count()):
-					if (parent.get_child(index) as Sprite2D).visible:return fail("stale sprite in " + key)
-			tick += int(step.duration_ticks)
-			steps += 1
-			layers += step.layers.size()
-		if tick != int(light.table.clips[key].duration):return fail("duration in " + key)
+		for slot in [0,1,4]:
+			var tick := 0
+			for step: Dictionary in light.table.clips[key].steps:
+				light.begin_frame()
+				light.append_clip(key, tick, CENTER, unit, slot)
+				var hosts := field._refresh_actor_layers()
+				light.present(low, hosts)
+				var actor: Node2D = hosts[3]
+				digest.update(PackedInt32Array([program,slot,tick]).to_byte_array())
+				for band in [low, actor.get_child(0), actor, actor.get_child(1), light]:
+					if band == actor:
+						digest.update(PackedInt32Array([2,1,12,-20,-55,0,255]).to_byte_array())
+						continue
+					var bucket := 3 if band == low else 1 if band == light else 2
+					for child in band.get_children():
+						var sprite := child as Sprite2D
+						if not sprite.visible:continue
+						if not texture_ids.has(sprite.texture):
+							texture_ids[sprite.texture] = light.textures.find_key(sprite.texture)
+						if sprite.flip_h or sprite.flip_v:return fail("unexpected sprite mirror")
+						var pos := Vector2i(sprite.position) - CENTER
+						var mode := 2 if sprite.material == light.material else 0
+						digest.update(PackedInt32Array([bucket,0,texture_ids[sprite.texture],pos.x,pos.y,
+							mode,sprite.self_modulate.a8]).to_byte_array())
+				if light.layers.size() != step.layers.size():return fail("layer count in " + key)
+				tick += int(step.duration_ticks)
+				if slot == 0:
+					steps += 1
+					layers += step.layers.size()
+			if tick != int(light.table.clips[key].duration):return fail("duration in " + key)
+	var actual := digest.finish().hex_encode()
+	if actual != "fffa4d137d6960d8e780656251505526d2e3fc94bd14fdeb662f32c9df7fee16":
+		return fail("actor/slot draw sequence differs from original, SHA-256 " + actual)
 	print("EFCT programs ", light.loaded.size(), ", source frames ", light.textures.size(),
-		", steps ", steps, ", layer appearances ", layers)
-	return [light.table.skills.size(), light.loaded.size(), light.textures.size(), steps, layers] == [612, 143, 1433, 2089, 4078]
+		", steps ", steps, ", layer appearances ", layers, ", 6609 body/slot lists matched")
+	return [light.table.skills.size(), light.loaded.size(), light.textures.size(), steps, layers] == [612, 143, 1433, 2203, 4209]
 
 
 func check_pixels(key: String, tick: int, rows: Array) -> bool:
 	var archive := FileAccess.open(light.archive, FileAccess.READ)
 	archive.seek(8 + 4 * 6)
-	var ids := rows.map(func(row): return row[0])
+	var ids := rows.filter(func(row): return row[0] >= 0).map(func(row): return row[0])
 	var images := Atlas.load_images(light.archive, ids, archive.get_32())
 	if images.size() != ids.size():return fail("missing pixel reference")
+	var body_present := rows.any(func(row): return row[0] == -1)
+	var front_present := rows.any(func(row): return row[0] == -2)
+	if body_present or front_present:
+		var character := Atlas.load_tile("res://assets/school_field/3/frame_012.png").get_image()
+		images[-1] = character
+		images[-2] = character
 	var expected := Image.create_empty(view.size.x, view.size.y, false, Image.FORMAT_RGBA8)
 	expected.fill(BACKGROUND)
 	for row: Array in rows:
@@ -83,9 +99,12 @@ func check_pixels(key: String, tick: int, rows: Array) -> bool:
 				expected.set_pixelv(p, color)
 				filled += 1
 		if filled == 0:return fail("empty pixel witness for frame %s" % row[0])
-	light.layers.clear()
-	light.append_clip(key, tick, CENTER)
-	light.present(low)
+	light.begin_frame()
+	field.ordered.clear()
+	if body_present:field.ordered.append(unit)
+	if front_present:field.ordered.append(front)
+	light.append_clip(key, tick, CENTER, unit)
+	light.present(low, field._refresh_actor_layers())
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var actual := view.get_texture().get_image()
@@ -112,8 +131,17 @@ func run() -> void:
 	backdrop.size = view.size
 	backdrop.color = BACKGROUND
 	view.add_child(backdrop)
-	view.add_child(low)
-	view.add_child(light)
+	field.size = view.size
+	view.add_child(field)
+	field.feedback.hide()
+	field.session = preload("res://sim/school_field_session.gd").new()
+	var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/school_one/catalog.json"))
+	field.session.catalog = {"skins":preload("res://sim/school_combat_limits.gd")._source_numbers(catalog.skins), "interaction":{"logic_hz":30, "move_interval":8}}
+	field.origin = Vector2(CENTER)-Vector2(16,8)
+	front = unit.duplicate()
+	front.instance_id = 4
+	front.cell = Vector2i(0,1)
+	front.from_cell = front.cell
 	var data := OS.get_environment("CROSS_HERMIT_DATA")
 	if data.is_empty():data = ProjectSettings.globalize_path("res://../CROSS HERMIT/CROSS HERMIT/DATA")
 	var ok := light.configure(data) and check_catalog()
@@ -126,4 +154,7 @@ func run() -> void:
 				ok = await check_pixels("3108",22,[[236,-37,-19,2,255],[9,-39,-22,2,51],
 					[1038,6,-45,0,255],[10,3,-47,2,51]])
 			if ok:ok = await check_pixels("3073",49,[])
+			if ok:ok = await check_pixels("2045",0,[[845,-1,-46,2,255],[-1,-20,-55,0,255],[857,-40,-28,2,255]])
+			if ok:ok = await check_pixels("2045",0,[[845,-1,-46,2,255],[-1,-20,-55,0,255],[857,-40,-28,2,255],
+				[-2,-20,-39,0,255]])
 	quit(0 if ok else 1)
