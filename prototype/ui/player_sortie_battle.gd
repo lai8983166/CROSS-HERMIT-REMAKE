@@ -39,6 +39,7 @@ var result_loot: Array=[]
 var field := Field.new()
 var objective_menu: MenuButton
 var dialogue: Control
+var effects_audio := preload("res://ui/sortie_sounds.gd").new()
 var audio := preload("res://ui/tactical_audio.gd").new()
 var common := {}
 var results := {}
@@ -54,6 +55,7 @@ var event_page := -1
 func _ready() -> void:
 	super()
 	add_child(audio)
+	add_child(effects_audio)
 	field.show_behind_parent=true
 	add_child(field)
 	objective_menu = _create_objective_menu()
@@ -140,6 +142,7 @@ func _mount_field(next: Combat) -> bool:
 	if session != next and session.ready: session.close()
 	if session is Sortie and session.personal_skill_released.is_connected(_on_skill_released):
 		session.personal_skill_released.disconnect(_on_skill_released)
+	effects_audio.close()
 	session = next
 	if session is Sortie:
 		session.personal_skill_released.connect(_on_skill_released)
@@ -172,6 +175,8 @@ func _mount_field(next: Combat) -> bool:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	Atlas.use_software_cursor(self)
 	audio.data_root = data_root
+	if session is Sortie:
+		effects_audio.mount(field, data_root)
 	_start_mission_audio()
 	if session._ending_phase == "opening":
 		_open_page()
@@ -608,6 +613,7 @@ func _leave() -> void:
 	if has_left: return
 	has_left = true
 	stage = "closed"
+	effects_audio.close()
 	cancel_pointer_gesture()
 	audio.stop_all()
 	if dialogue: dialogue.hide()

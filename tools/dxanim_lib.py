@@ -276,7 +276,7 @@ def _instance_key(instance):
     )
 
 
-def interpret_signals(programs, block, animation, *, max_ticks=10000):
+def interpret_signals(programs, block, animation, *, max_ticks=10000, sound_track=None):
     """40A400/40A520/40A800/40A100 signal clock, separate from render flattening.
 
     tick 0 is the first update after selection; an opcode0 selected by 40A400
@@ -333,6 +333,8 @@ def interpret_signals(programs, block, animation, *, max_ticks=10000):
                 if op['child_animation'] != -1 and node['depth'] < 8:
                     child = create(3, op['child_animation'], node['depth'] + 1, tick)
                     advance(child, tick)  # 40ADA0 calls 40A800 immediately.
+            elif opcode == 2 and sound_track is not None and op['sound'] != -1:
+                sound_track['events'].append([tick, op['sound']])
             elif opcode == 3:
                 remaining = node['loop_remaining']
                 if remaining == 0x7f or remaining > 1:
@@ -352,15 +354,17 @@ def interpret_signals(programs, block, animation, *, max_ticks=10000):
                 return
         raise SignalTimingError('signal control flow did not converge')
 
-    seen = set()
+    seen = {}
     for tick in range(max_ticks):
         state = tuple(tuple(node[key] for key in
                             ('block', 'animation', 'pc', 'wait', 'loop_remaining', 'depth'))
                       for node in nodes if not node['done'])
         if state in seen:
+            if sound_track is not None:
+                sound_track.update(loop=seen[state], period=tick-seen[state])
             return {'events': events, 'root_completion_ticks': root_completion,
                     'signal_looping': True, 'signal_supported': True}
-        seen.add(state)
+        seen[state] = tick
         current = [node for node in nodes if not node['done']]
         if not current:
             return {'events': events, 'root_completion_ticks': root_completion,

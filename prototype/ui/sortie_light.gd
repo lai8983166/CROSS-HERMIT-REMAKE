@@ -27,6 +27,7 @@ func _load_clip(key:String) -> bool:
 			if not textures.has(id) and id not in ids:ids.append(id)
 	if not ids.is_empty():
 		var file:=FileAccess.open(archive,FileAccess.READ)
+		if file == null:return false
 		file.seek(8+6*4)
 		var images:=Atlas.load_images(archive,ids,file.get_32())
 		if images.size()!=ids.size():return false
@@ -41,15 +42,21 @@ func append_clip(key:String, age:int, feet:Vector2) -> void:
 	if picked.is_empty() or not _load_clip(key):return
 	for layer in picked.step.layers:
 		var texture:Texture2D=textures[int(layer[0])]
-		var rect:=Rect2(Vector2(layer[1],layer[2]),texture.get_size())
+		var position_in_field := Vector2(layer[1],layer[2])
 		if layer[3]:
-			rect.position.x=-rect.end.x
-			rect.size.x=-rect.size.x
+			position_in_field.x = -position_in_field.x - texture.get_width()
 		if layer[4]:
-			rect.position.y=-rect.end.y
-			rect.size.y=-rect.size.y
-		rect.position+=feet
-		layers.append([int(layer[5]),texture,rect])
+			position_in_field.y = -position_in_field.y - texture.get_height()
+		layers.append([int(layer[5]), layers.size(), texture, position_in_field + feet,
+			bool(layer[3]), bool(layer[4]), int(layer[6]), int(layer[7])])
+
+
+func hit_program(event: Dictionary) -> int:
+	var variants: Array = table.hits.get(str(event.attack), [])
+	if event.reaction == 0 or variants.is_empty():
+		return 0
+	var index := 0 if event.reaction == 4 else 2 if event.reaction == 3 else 1
+	return int(variants[index])
 
 
 func refresh(field, visible_units:Array) -> void:
@@ -58,15 +65,12 @@ func refresh(field, visible_units:Array) -> void:
 	if s.has_method("cast_width"):
 		var clock:int=s.elapsed+field.animation_clock()%2
 		for event in s.combat_feedback:
-			var reaction:int=event.get("reaction",0)
-			var key:=str(event.get("attack",0))
-			if reaction==0 or not table.hits.has(key):continue
+			var program := hit_program(event)
+			if program == 0:continue
 			var target:Dictionary=s.find_unit(event.target)
 			if target.is_empty() or not s.inside(target.cell):continue
 			if field.visible_cells[target.cell.y*s.field_width+target.cell.x]==0:continue
-			var index:=0 if reaction==4 else 2 if reaction==3 else 1
-			var clip:=str(int(table.hits[key][index]))
-			append_clip(clip,field.animation_clock()-2*event.frame,(field.origin+s.position(target)).floor())
+			append_clip(str(program),field.animation_clock()-2*event.frame,(field.origin+s.position(target)).floor())
 		for impact in s.healing_visuals:
 			var key:=str(int(table.heals[str(impact.skill)]))
 			var age:int=clock-impact.start
@@ -95,14 +99,35 @@ func refresh(field, visible_units:Array) -> void:
 			var released:bool=now>=cast.release
 			var key:=str(int(table.skills[str(cast.skill)][int(released)]))
 			append_clip(key,now-int(cast.release if released else cast.start),(field.origin+s.position(unit)).floor())
-	layers.sort_custom(func(a,b):return a[0]<b[0])
-	queue_redraw()
+	present(field.low_light)
 
 
-func _draw() -> void:
-	paint(self,false)
-
-
-func paint(canvas:CanvasItem, below:bool) -> void:
+func present(below_actors: Node2D) -> void:
+	# Equal groups keep descriptor order even when adjacent layers use different materials.
+	layers.sort_custom(func(a,b):return a[1]<b[1] if a[0]==b[0] else a[0]<b[0])
+	var lower_count := 0
+	var upper_count := 0
 	for layer in layers:
-		if (layer[0]<7)==below:canvas.draw_texture_rect(layer[1],layer[2],false)
+		var below: bool = layer[0] < 7
+		var parent := below_actors if below else self
+		var index := lower_count if below else upper_count
+		var sprite: Sprite2D
+		if index == parent.get_child_count():
+			sprite = Sprite2D.new()
+			sprite.centered = false
+			parent.add_child(sprite)
+		else:
+			sprite = parent.get_child(index) as Sprite2D
+		sprite.texture = layer[2]
+		sprite.position = layer[3]
+		sprite.flip_h = layer[4]
+		sprite.flip_v = layer[5]
+		sprite.material = material if layer[6] == 2 else null
+		sprite.self_modulate = Color(1, 1, 1, layer[7] / 255.0)
+		sprite.show()
+		if below:lower_count += 1
+		else:upper_count += 1
+	for index in range(lower_count, below_actors.get_child_count()):
+		(below_actors.get_child(index) as Sprite2D).hide()
+	for index in range(upper_count, get_child_count()):
+		(get_child(index) as Sprite2D).hide()

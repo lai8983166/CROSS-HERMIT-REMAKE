@@ -1,5 +1,6 @@
 extends "res://sim/school_combat_session.gd"
 ## Source scenes and predicates on the existing explicit remake combat scheduler.
+signal battle_step_finished
 signal personal_skill_released(id:int, skill:int)
 
 const Native := preload("res://sim/school_native_departure.gd")
@@ -2014,6 +2015,8 @@ func tick() -> void:
 					target.defeat_clock=hit_clock
 	if elapsed!=before and map44_attack and not map44_attack.staggers.is_empty():
 		map44_attack.advance_staggers(self)
+	if elapsed != before:
+		battle_step_finished.emit()
 
 
 func _hit(unit: Dictionary, target: Dictionary) -> void:
