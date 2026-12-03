@@ -37,6 +37,7 @@ var effects_audio := preload("res://ui/sortie_sounds.gd").new()
 var audio := preload("res://ui/tactical_audio.gd").new()
 var common := {}
 var results := {}
+var result_slots := PackedInt32Array()
 var notice: Texture2D
 var camera := Vector2.ZERO
 var has_left := false
@@ -108,7 +109,10 @@ func open(handoff: Dictionary, root: String) -> bool:
 	return true
 
 
-func _load_mission(_next: Combat) -> bool:
+func _load_mission(next: Combat) -> bool:
+	if next is Sortie and next.departure.has("native_sha256"):
+		results = _sheets("TACTICSRESULT/TACTICSRESULT.BIN",[0,1,2])
+		return results.size()==3
 	return true
 
 
@@ -771,6 +775,12 @@ func _draw_help(inspected: Dictionary) -> void:
 
 
 func _draw_results() -> void:
+	if not results.is_empty() and session.native_score.get("supported",false) and result_slots.size()==20:
+		preload("res://ui/sortie_result_sheet.gd").draw(self)
+		if session.can_descend():
+			draw_rect(DESCEND,Color(0.22,0.26,0.32))
+			write_text(DESCEND.position+Vector2(0,30),"進入下一層",19,HORIZONTAL_ALIGNMENT_CENTER,DESCEND.size.x)
+		return
 	var summary: Dictionary = session.ending_snapshot().summary
 	draw_rect(CANVAS,Color(0.05,0.07,0.1,0.97))
 	write_text(Vector2(192,212),"戰鬥結果",32,HORIZONTAL_ALIGNMENT_CENTER,640)

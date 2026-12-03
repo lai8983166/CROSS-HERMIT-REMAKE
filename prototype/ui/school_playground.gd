@@ -1080,7 +1080,7 @@ func _open_native_sortie(path: String) -> void:
 
 func _play_imported_sortie() -> void:
 	var handoff := imported_campaign.departure()
-	if not handoff.is_empty() and _mount_sortie(handoff):
+	if not handoff.is_empty() and _mount_sortie(handoff,imported_campaign):
 		imported_sortie_open=true
 		panel.hide()
 		return
@@ -1148,8 +1148,11 @@ func _open_sortie() -> void:
 		refresh()
 
 
-func _mount_sortie(handoff: Dictionary) -> bool:
+func _mount_sortie(handoff: Dictionary, campaign: NativeCampaign = null) -> bool:
 	var battle := PlayerSortie.for_handoff(handoff)
+	if campaign != null:
+		battle.result_slots=campaign.result_slots
+		battle.loot_preview=campaign.loot_groups
 	add_child(battle)
 	battle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if not battle.open(handoff,$ChapterLibrary.audio.data_root):

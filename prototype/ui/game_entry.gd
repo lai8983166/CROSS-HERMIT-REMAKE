@@ -327,8 +327,9 @@ func _depart() -> void:
 		_alert("無法讀取目前的出擊安排。")
 		return
 	var battle := FirstBattle.for_handoff(handoff)
+	battle.loot_preview = campaign.loot_groups
+	battle.result_slots = campaign.result_slots
 	if battle is FirstBattle:
-		battle.loot_preview = campaign.loot_groups
 		battle.result_confirmed.connect(_first_result)
 	else:
 		if campaign.rounds.is_empty() and not _preserve_origin():

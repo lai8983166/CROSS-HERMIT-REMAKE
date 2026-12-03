@@ -11,6 +11,7 @@ var save_path := ""
 const CURRENT_VERSION := 103
 var save_version := CURRENT_VERSION
 var weapon_subtypes := {}
+var result_slots := PackedInt32Array()
 
 func load_origin(path: String) -> bool:
 	var file := FileAccess.open(path,FileAccess.READ)
@@ -22,6 +23,10 @@ func load_origin(path: String) -> bool:
 func load_origin_image(raw: PackedByteArray, path := "") -> bool:
 	var next := Return.from_save(raw)
 	if next.is_empty():return false
+	# 4A95F0 maps each original student seat into the result task's 5 × 4 grid.
+	result_slots.resize(20)
+	for seat in 20:
+		result_slots[seat]=raw.decode_s16(0x7aaa22-Return.Native.BASE+(seat/4)*28+(seat%4)*2)
 	weapon_subtypes.clear()
 	for id in next.school.student_ids:
 		weapon_subtypes[id]=raw[0x7bc6ac-Return.Native.BASE+int(id)*0x4a0+0x72]
@@ -194,6 +199,7 @@ func load_progress(path: String) -> bool:
 		battle.close()
 	save_version=candidate.save_version
 	weapon_subtypes=candidate.weapon_subtypes
+	result_slots=candidate.result_slots
 	origin_path=candidate.origin_path
 	state=candidate.state
 	rounds=candidate.rounds

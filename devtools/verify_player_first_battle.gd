@@ -34,6 +34,7 @@ func begin() -> bool:
 	root.add_child(battle)
 	battle.size=Vector2(1024,768)
 	battle.loot_preview=campaign.loot_groups
+	battle.result_slots=campaign.result_slots
 	battle.result_confirmed.connect(func(_s):confirmed+=1)
 	battle.title_requested.connect(func():titles+=1)
 	if not battle.open(campaign.departure(),data_root):return false
