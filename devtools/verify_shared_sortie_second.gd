@@ -117,10 +117,13 @@ func objectives() -> bool:
 	if not require(gate.limits.hp<=0,"opened southern gate, remaining HP %d"%gate.limits.hp):return false
 	note("gate",{"id":1242,"hp":gate.limits.hp,"orders":orders})
 	if not ground(Vector2i(80,133),"southern-objective") or not await wait_for_goal(Vector2i(80,133),1247):return false
-	# An immediate move cancels the party's attacks while the defender still
-	# occupies the narrow return path. Finish the engagement before leaving.
+	# A roaming defender can already have left the captured objective.
+	# Only engage it if the party can see it. Keep the exit and score checks.
 	var defender:Dictionary=s.find_unit(1230)
-	if defender.limits.hp>0:
+	var visible: bool=battle.field.visible_cells[defender.cell.y*s.field_width+defender.cell.x]!=0
+	if defender.limits.hp>0 and not visible:
+		note("defender-out-of-sight",{"id":defender.instance_id,"party":party.map(func(u):return xy(u.cell))})
+	if defender.limits.hp>0 and visible:
 		click_at(battle.mini_point(defender.cell))
 		var aim:Vector2=battle.field.hit_rect(defender).get_center()
 		if not require(battle.field.pick_unit(aim).get("instance_id",-1)==defender.instance_id,"visible southern defender"):return false
