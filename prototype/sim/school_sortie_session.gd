@@ -1615,13 +1615,16 @@ func _apply_healing_impacts() -> void:
 
 
 # An input can arrive between the two native clocks in a simulation frame.
+func _supports_second_clock() -> bool:
+	return departure.get("map02_exchange",false) or (departure.get("native_movement_version",0)>=43 and map44_movement)
+
 func move_from_canvas(id:int, cell:Vector2i) -> bool:
-	if departure.get("native_movement_version",0)>=43 and map44_movement and _accumulator*float(catalog.interaction.logic_hz)>=0.5:
+	if _supports_second_clock() and _accumulator*float(catalog.interaction.logic_hz)>=0.5:
 		return move_on_second_clock(id,cell)
 	return command_move(id,cell)
 
 func move_on_second_clock(id:int, cell:Vector2i) -> bool:
-	if departure.get("native_movement_version",0)<43 or not map44_movement:return false
+	if not _supports_second_clock():return false
 	return _manual_move(id,cell,true)
 
 func command_move(id: int, cell: Vector2i) -> bool:

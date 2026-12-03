@@ -8,7 +8,7 @@ var origin_path := ""
 var state := {}
 var rounds: Array = []
 var save_path := ""
-const CURRENT_VERSION := 105
+const CURRENT_VERSION := 106
 var save_version := CURRENT_VERSION
 var weapon_subtypes := {}
 var result_slots := PackedInt32Array()
@@ -55,6 +55,7 @@ func departure() -> Dictionary:
 		handoff["map02_guard_search"]=true
 		if save_version>=104:handoff["map02_roam"]=true
 		if save_version>=105:handoff["map02_pursuit"]=true
+		if save_version>=106:handoff["map02_exchange"]=true
 	if save_version>=87 and handoff.get("date")==[4,1]:
 		handoff["map01_patrol"]=true
 		handoff["record_result_times"]=true
@@ -220,7 +221,8 @@ static func _state_hash(value: Dictionary) -> String:
 static func _valid_departure_trace(value:Variant,h:Dictionary) -> bool:
 	var shared:bool=h.get("native_student_strategy",false)
 	var equipped:bool=h.get("native_equipped_skills",false)
-	if not _valid_trace(value,h.get("native_movement_version",0)>=43,h.get("map01_patrol",false),h.get("map01_student_ai",false) or shared,shared,equipped):return false
+	var second_clock:bool=h.get("native_movement_version",0)>=43 or h.get("map02_exchange",false)
+	if not _valid_trace(value,second_clock,h.get("map01_patrol",false),h.get("map01_student_ai",false) or shared,shared,equipped):return false
 	if shared:
 		var team:Array=h.prepared.rounds[0].student_ids
 		for row in value.commands:
