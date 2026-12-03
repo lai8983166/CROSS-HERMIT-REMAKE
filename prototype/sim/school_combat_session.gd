@@ -310,10 +310,12 @@ func _hit(unit: Dictionary, target: Dictionary) -> void:
 
 
 # Keep presentation out of the ordinary attack log used by mission scripts.
-func _show_damage(target:Dictionary, attack:int, value:int, reaction:int=-1) -> void:
+func _show_damage(target:Dictionary, attack:int, value:int, reaction:int=-1) -> Dictionary:
 	if reaction<0:reaction=0 if value<0 else 4 if value==0 else 1
-	combat_feedback.append({"frame":frame,"target":unit_key(target),"attack":attack,"damage":value,"reaction":reaction})
+	var event := {"frame":frame,"target":unit_key(target),"attack":attack,"damage":value,"reaction":reaction}
+	combat_feedback.append(event)
 	if combat_feedback.size()>64:combat_feedback.pop_front()
+	return event
 
 
 func _apply_damage(unit:Dictionary,target:Dictionary,value:int,reaction:int=-1) -> void:

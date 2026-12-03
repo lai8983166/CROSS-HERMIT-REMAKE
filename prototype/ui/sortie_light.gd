@@ -52,11 +52,16 @@ func append_clip(key:String, age:int, feet:Vector2) -> void:
 
 
 func hit_program(event: Dictionary) -> int:
-	var variants: Array = table.hits.get(str(event.attack), [])
+	if event.has("direct_skill"):
+		return int(table.skills[str(event.direct_skill)][3])
+	var variants: Array = table.hits.get(str(event.get("weapon_attack",event.attack)), [])
 	if event.reaction == 0 or variants.is_empty():
 		return 0
 	var index := 0 if event.reaction == 4 else 2 if event.reaction == 3 else 1
-	return int(variants[index])
+	var base := int(variants[index])
+	if event.has("variant") and base in [2001,2007,2012,2018,2023,2029,2052,2057]:
+		return base + int(event.variant)
+	return base
 
 
 func refresh(field, visible_units:Array) -> void:
@@ -70,7 +75,8 @@ func refresh(field, visible_units:Array) -> void:
 			var target:Dictionary=s.find_unit(event.target)
 			if target.is_empty() or not s.inside(target.cell):continue
 			if field.visible_cells[target.cell.y*s.field_width+target.cell.x]==0:continue
-			append_clip(str(program),field.animation_clock()-2*event.frame,(field.origin+s.position(target)).floor())
+			append_clip(str(program),field.animation_clock()-2*event.frame,
+				(field.origin+s.position(target)).floor() + event.get("offset",Vector2.ZERO))
 		for effect in s.sync_effects.instances:
 			var key := str(int(table.skills[str(effect.skill)][2]))
 			var age: int = clock - effect.start

@@ -1362,7 +1362,20 @@ func _update_aimed_skills() -> void:
 		else:attack.power_range=attack.power
 		var presentation:Dictionary={}
 		var damage:=Inputs.damage(attack,_packet(target),rng,cast.skill==75,presentation)
-		_show_damage(target,cast.skill,damage,presentation.get("reaction",-1))
+		var feedback := _show_damage(target,cast.skill,damage,presentation.get("reaction",-1))
+		if cast.skill == 75:
+			# 488BC0 consumes delay, y, x. The nominated recipient has zero delay.
+			# Use a copy for the extra appearance draws so saved dungeon orders replay.
+			var appearance := RandomNumberGenerator.new()
+			appearance.seed = rng.seed
+			appearance.state = rng.state
+			appearance.randi()
+			var y := int(appearance.randi() % 20) - 10
+			var x := int(appearance.randi() % 20) - 10
+			# The summoning pass is on this tick; super.tick advances frame afterwards.
+			feedback.frame = frame + 1
+			feedback.direct_skill = cast.skill
+			feedback.offset = Vector2(x, y)
 		_statue_damage(caster,target,damage)
 		if cast.skill==20 and damage>0 and target.limits.hp>0:
 			# 48B980/4828A0 condition 4. All four statue jobs have modifier zero.
