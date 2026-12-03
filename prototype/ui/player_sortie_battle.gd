@@ -15,13 +15,7 @@ const BATTLEFIELD := Rect2(0,30,1024,570)
 const CONTINUE := Rect2(360,707,326,39)
 const ATTACK_MODE := Rect2(413,608,36,36)
 const SLOT_X := [462,500,538,576,628,666,704,742]
-const AI_HELP := [
-	["攻勢A.I.","該角色會主動攻擊自己視野內出現的敵人。","只要所有角色的視野內還有敵人存在，就會持續追擊。","視野內沒有敵人時，該角色會停止在目前的位置上。"],
-	["守勢A.I.","該角色會主動攻擊自己視野內出現的敵人。","但並不會離設定守勢的位置（基點）太遠。","視野內沒有敵人時，該角色會停止在目前的位置上。"],
-	["定點A.I.","該角色會主動攻擊射程範圍內出現的敵人。","但不會離開當時設定為定點A.I.的位置。","當射程範圍內沒有敵人時，該角色會停止動作。"],
-	["待命A.I.","該角色不會有任何動作。","就算遭受敵人攻擊，也不會有任何反擊動作。",""],
-]
-static var skill_names: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/school_purchase_names.json"))
+static var battle_help: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sortie_help.json"))
 var command_member := -1
 var selected_members: Array[int] = []
 var selecting := false
@@ -318,7 +312,7 @@ func _slot_at(point: Vector2) -> int:
 
 
 func _strategy_at(point: Vector2) -> int:
-	for mode in AI_HELP.size():
+	for mode in 4:
 		if Rect2(SLOT_X[mode],649,36,36).has_point(point):return mode
 	return -1
 
@@ -661,6 +655,7 @@ func _draw() -> void:
 		draw_texture(common[1],Vector2(396,600))
 		draw_texture(common[2],Vector2(794,600))
 		_draw_commands()
+		_draw_help(inspected)
 		draw_texture_rect(field.texture,MINI,false)
 		if field.miniature:draw_texture_rect(field.miniature,MINI,false)
 		var map_dims:=Vector2(session.field_width*32,session.field_height*16)
@@ -741,14 +736,38 @@ func _draw_commands() -> void:
 			if member.limits.mp<cost:tint*=Color(1,0.5,0.5)
 		draw_texture(common[235+skill],at,tint)
 		if cost>0:write_text(at+Vector2(15,32),str(cost),12)
-	var hovered:=_slot_at(pointer)
-	if hovered>=0 and hovered<equipped.size() and equipped[hovered]>0:
-		write_text(Vector2(465,708),skill_names[equipped[hovered]-1],15)
-	var hovered_mode:=_strategy_at(pointer)
-	if hovered_mode>=0 and strategy_enabled:
-		for line in AI_HELP[hovered_mode].size():
-			if not AI_HELP[hovered_mode][line].is_empty():
-				write_text(Vector2(465,[708,729,743,757][line]),AI_HELP[hovered_mode][line],12)
+
+
+func _help_lines(inspected: Dictionary) -> Array:
+	if stage != "active" or pointer.y < 600: return []
+	if pointer.x < 396:
+		if inspected.is_empty(): return []
+		for index in battle_help.stats.size():
+			if index == 15: continue # 49C560 skips this field.
+			var stat: Dictionary = battle_help.stats[index]
+			var r: Array = stat.rect
+			if Rect2(r[0],r[1],r[2],r[3]).has_point(pointer): return stat.lines
+		return []
+	for index in battle_help.controls.size():
+		var at: Array = battle_help.controls[index]
+		if not Rect2(at[0],at[1],36,36).has_point(pointer): continue
+		if index in range(4,12):
+			var equipped: Array = inspected.get("input",{}).get("equipped_skills",[])
+			var slot: int = index - 4
+			if slot >= equipped.size(): return []
+			var skill: int = equipped[slot]
+			return battle_help.skills[skill] if skill > 0 and skill < battle_help.skills.size() else []
+		if index == 0 and skill_modes.get(command_member,false):
+			return battle_help.commands[20]
+		return battle_help.commands[index]
+	return []
+
+
+func _draw_help(inspected: Dictionary) -> void:
+	var lines := _help_lines(inspected)
+	for i in lines.size():
+		if not lines[i].is_empty():
+			draw_string(font,Vector2(465,[708,729,743,757][i]),lines[i],HORIZONTAL_ALIGNMENT_LEFT,-1,12)
 
 
 func _draw_results() -> void:

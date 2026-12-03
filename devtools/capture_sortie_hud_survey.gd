@@ -21,7 +21,7 @@ func _run() -> void:
 		if view.stage == "active":break
 		click(Vector2(702,487))
 	if view.stage != "active" or view.session.scene_id != int(recipe.scene):quit(1);return
-	var report := {"save_sha256":recipe.save_sha256,"survey":{}}
+	var report := {"save_sha256":recipe.save_sha256,"survey":{},"help_text":{}}
 	for step in recipe.steps:
 		var at := Vector2(step[2], step[3])
 		if step[1] == "click":click(at)
@@ -37,6 +37,8 @@ func _run() -> void:
 			var crop := frame.get_region(Rect2i(r[0],r[1],r[2],r[3]))
 			if crop.save_png(args[2].path_join("%s-%s.png" % [step[0],region])) != OK:quit(1);return
 		report.survey[step[0]] = view.selected_members.duplicate()
+		if view.has_method("_help_lines"):
+			report.help_text[step[0]] = view.call("_help_lines", view._inspected_member())
 	report.completed = true
 	var file := FileAccess.open(args[2].path_join("remake.json"), FileAccess.WRITE)
 	if file == null:quit(1);return

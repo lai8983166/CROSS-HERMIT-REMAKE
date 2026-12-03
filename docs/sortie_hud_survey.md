@@ -33,3 +33,14 @@ REA 6.4.0 查询 49C400、49C560、49C670、49C850、49C9B0 的函数体和两�
 - hud-survey-before.zip，2555718 字节，SHA-256 1785641ad16e3b1913651636f4b1624932a06142b1605e68b8f00a47d6b7119e。
 - rea-help/queries.jsonl.gz，22093 字节，SHA-256 a4c5194f56849f6a30d0ad9ab565aaf935736a332b1478ba49eb53a23fb17480。
 - rea-input/queries.jsonl.gz，23383 字节，SHA-256 bb770faeaba5a827bcf5b518012c8bea19ca41f9dd97a56b15c18848482ceffb。
+
+## 公共战场说明修复
+
+正式界面读取原战场的 24 个属性区域、20 个指令位置及公共、策略和技能文本表。旧版缺失的 22 个有文字的属性区域及四个左侧命令现已显示。原版空白项、指针移出、人物切换、技能标题均按同一套查表规则处理。
+
+首战重新执行全套 44 步。逐步以原进程选中的表项读取原镜像文本，与 Godot 的完整字符串、窗口中四个行位的显示情况及角色选择名单核对。两份学校档另外实际点普通攻击按钮，标题随普通／技能模式来回切换。首战截图仍可看到系统字形、英文宽度不同，尤其是“其他”说明的末行。
+
+给比较命令追加 `--verify-help analysis/hermit_game.exe` 即可执行上述文本和可见行断言。单独复测前两场可在相同客体工程运行 verify_shared_sortie_help.gd，传入 prebattle.sav 和 returned.sav。
+
+- hud-survey-rendered.zip，2873060 字节，SHA-256 374e2b71b891e1a602e9059f14be22ff043db3b2ba13b25dc15ecb06d80e98f9。
+- help-modes.log，346 字节，SHA-256 1f50406fa13168dfa12704567a01f1739debdaa38215c292a45e7273fb32cadf。

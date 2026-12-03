@@ -1,7 +1,9 @@
 """Locate the first different response to identical HUD input on the original April save."""
 import argparse
+import hashlib
 import io
 import json
+import struct
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -22,8 +24,11 @@ def pixels(a, b):
     return int(np.count_nonzero(np.abs(a - b).max(axis=2) > 24))
 
 
-def compare(original, remake):
+def compare(original, remake, original_image=None):
     recipe = json.loads(RECIPE.read_bytes())
+    image = original_image.read_bytes() if original_image else None
+    if image and hashlib.sha256(image).hexdigest() != "588b4288e4c737dc489d2b9bc0652cca85e3d668b1784942ef4b4bda916f1005":
+        raise ValueError("unexpected original analysis image")
     prev_native, prev_godot = {}, {}
     rows, candidates = [], []
     with ZipFile(original) as native, ZipFile(remake) as godot:
@@ -47,7 +52,7 @@ def compare(original, remake):
                     row["native_help"] = ref["help"][label]
                     # Comparing each panel to its own empty background isolates text.
                     row["ink"] = [[pixels(frame[top:bottom], bg[top:bottom]) for top, bottom in
-                                   ((7, 28), (28, 47), (47, 61), (61, 79))]
+                                   ((8, 26), (29, 44), (44, 58), (58, 74))]
                                   for frame, bg in zip((a, b), blank)]
                 if region in prev_native:
                     changed_a = pixels(a, prev_native[region])
@@ -59,6 +64,22 @@ def compare(original, remake):
                         candidates.append([label, region, changed_a, changed_b])
                 row["regions"][region] = sample
                 prev_native[region], prev_godot[region] = a, b
+            if image is not None:
+                kind, index, _, mask = row["native_help"]
+                expected = []
+                if kind != 255:
+                    offset = (0x21A4A8, 0x21A628, 0x21A778)[kind] + index * 16
+                    for ptr in struct.unpack_from("<4I", image, offset):
+                        start = ptr - 0x400000
+                        expected.append(image[start:image.index(0, start)].decode("cp950", "replace"))
+                actual = obs.get("help_text", {}).get(label)
+                visible = [v > 20 for v in row["ink"][1]]
+                source_lines = [kind != 255 and bool(mask & (128 >> n)) for n in range(4)]
+                if actual != expected or visible != source_lines:
+                    raise ValueError(f"{label}: help text or visible lines differ, original {expected}, "
+                                     f"remake {actual}, visible {visible}, expected {source_lines}")
+                if ref["survey"][label] != obs["survey"][label]:
+                    raise ValueError(f"{label}: selection differs")
             rows.append(row)
     return {"save_sha256": recipe["save_sha256"], "events": rows, "candidates": candidates}
 
@@ -67,5 +88,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("original", type=Path)
     parser.add_argument("remake", type=Path)
+    parser.add_argument("--verify-help", type=Path, metavar="ORIGINAL_IMAGE",
+                        help="verify decoded native text, visible rows, and selection at every event")
     args = parser.parse_args()
-    print(json.dumps(compare(args.original, args.remake), indent=1))
+    print(json.dumps(compare(args.original, args.remake, args.verify_help), indent=1))
