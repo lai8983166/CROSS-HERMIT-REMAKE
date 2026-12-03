@@ -22,7 +22,24 @@ func exercise(_handoff: Dictionary) -> void:
 			view.field.queue_redraw()
 			await process_frame
 			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
 			var image:=root.get_texture().get_image()
+			var light=view.field.light
+			if clock in [30,80]:
+				check(not light.layers.is_empty(),"missing EFCT layers at %d"%clock)
+				light.hide()
+				await RenderingServer.frame_post_draw
+				var plain:=root.get_texture().get_image()
+				light.show()
+				var center:=Vector2i(view.field_point(member.cell))
+				var changed:=0
+				for y in range(-96,16):
+					for x in range(-80,80):
+						var p:=center+Vector2i(x,y)
+						if image.get_pixelv(p)!=plain.get_pixelv(p):changed+=1
+				check(changed>30,"visible light at %d"%clock)
+				print("EFCT ",clock," changed pixels ",changed)
+			else:check(light.layers.is_empty(),"light must expire")
 			var feet:=Vector2i(view.field_point(member.cell).floor())
 			var count:=0
 			for x in range(-20,20):

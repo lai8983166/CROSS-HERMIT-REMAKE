@@ -6,6 +6,7 @@ var seen := PackedByteArray()
 var visible_cells := PackedByteArray()
 var observers := []
 var miniature: ImageTexture
+var light:=preload("res://ui/sortie_light.gd").new()
 var combat_sheet: Texture2D
 var show_selection := false
 var selection_ids: Array[int] = []
@@ -160,6 +161,7 @@ func draw_unit_pose(canvas: CanvasItem, unit: Dictionary, ground: Vector2,
 
 
 func _ready() -> void:
+	add_child(light)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
 	zoom = 1.0
@@ -248,6 +250,7 @@ func _draw() -> void:
 		if not Rect2(Vector2(-80,-32),size+Vector2(160,200)).has_point(origin+session.position(unit)) and not Rect2(Vector2.ZERO,size).intersects(hit_rect(unit),true):continue
 		ordered.append(unit)
 	ordered.sort_custom(_drawn_before)
+	light.refresh(self,ordered)
 	for unit: Dictionary in ordered:
 		var ground: Vector2=origin+session.position(unit)
 		var skin: Dictionary=skin_overrides.get(unit.skin_key,session.catalog.skins[unit.skin_key])

@@ -122,7 +122,7 @@ func _mount_field(next: Combat) -> bool:
 	var map := Atlas.load_tile(path)
 	if not map or map.get_size() != Vector2(next.field_width*32,next.field_height*16): return false
 	var overrides = Field.skin_overrides_for(next)
-	if not overrides is Dictionary or not field.load_masks(data_root) or not field.load_selection_frames(data_root): return false
+	if not overrides is Dictionary or not field.load_masks(data_root) or not field.load_selection_frames(data_root) or not field.light.configure(data_root): return false
 	if not dialogue:
 		dialogue = _create_dialogue()
 		dialogue.mouse_filter = Control.MOUSE_FILTER_IGNORE
