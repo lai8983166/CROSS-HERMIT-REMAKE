@@ -28,6 +28,7 @@ var school_raw := PackedByteArray()
 var source_path := ""
 var return_from_load := false
 var notice := AcceptDialog.new()
+var scene_fade:=preload("res://ui/player_scene_fade.gd").new()
 
 
 func _ready() -> void:
@@ -44,10 +45,12 @@ func _ready() -> void:
 	notice.title = "Cross Hermit"
 	notice.ok_button_text = "確定"
 	add_child(notice)
+	add_child(scene_fade)
 	_play_opening()
 
 
 func _mount(next: Control, destination: String) -> void:
+	scene_fade.begin(screen,destination)
 	if current:
 		current.hide()
 		remove_child(current)
