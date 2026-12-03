@@ -64,3 +64,17 @@ REA 6.4.0 查询了 467AA0、467B60、467C20、472F40、472BF0。原版从关卡
 - time-bounded-window.zip，71796 字节，SHA-256 db62712ce91569af8c785b1dfc62aad8c35e837e335ec79c99e85da293ee5720。
 
 - time-bounded-window.log，318 字节，SHA-256 da0d0b6fc28d7a5f4e65943e8a313a31108c1a369e04c7a0b6cf338ab43ca74f。
+
+## 队伍头像、编组和血魔条
+
+同档进入第二场，不下令就能看到第一处分歧。旧界面缺编组号，魔力条偏黄。单击第一张头像再框选三人，旧界面只画黄框，倒下后仍显示原色。
+
+REA 6.4.0 查询 46DB20、46E3D0、49AB60、49AD90、46E0F0。46DB20 读记录状态和工作区选择位，活动选中用两层绿框及 90h 色值。实测原图通道加 32 并截顶，按比例提亮在第一人脸上仍有 1945 个像素超差。状态 3、4 分别保留红色和暗红色。46E0F0 画 50×9 深灰底及红绿条，调用 4944A0 检查组内成员，再从记录 +98h 取组号交给 472B90。界面从学校座位或出击编组读组号，不改存档。未独立验证临时改组、离场闪烁和非满条的舍入。
+
+在合格客体运行 observe_second_portraits.py 和 verify_sortie_portraits.gd，后者沿用双档窗口驱动。将四张裁图置于 ZIP 根，运行 verify_sortie_portraits.py 原版包 窗口包。检查全部九个 50×57 区域，不含旁边随时间变化的时钟。三人未选、单选和全选最大通道差 1，旧包被拒绝。倒下与移除另用窗口合成状态核验颜色，未当作原版实战对照。以下文件在本页同一调查目录。
+- rea-portrait/queries.jsonl.gz，24957 B，2e81200713c7854a1ae5edbeb2ed241f8606936e42fcec7533f061b7df75e4dc
+- rea-badge/queries.jsonl.gz，23028 B，7c384086b8b5d255fa1fd38474405beb4b2dd9b6a19471b4fdbd0d240813ca70
+- rea-number/queries.jsonl.gz，22360 B，b3fb917085e60e7eb63eced55e59aa643b838f4d476bddbab7e21b4505f9793d
+- nativePortraitStable.zip，29804 B，130a95c16517c0861c31b316113556b78059b08b1869b72f17fdadf1d5a1bedd
+- portraits-before-window.zip，52852 B，947b28154078602443608b8689670c79774355d99d982794c6a7f5bbb47338af
+- portraits-seats-window.zip，47400 B，64fb2bdf98cd3906d379f26c46f3ebc5d59313f73c062ac08885ee3171895e03

@@ -37,6 +37,7 @@ var dialogue: Control
 var effects_audio := preload("res://ui/sortie_sounds.gd").new()
 var audio := preload("res://ui/tactical_audio.gd").new()
 var common := {}
+var shaded_faces := {}
 var results := {}
 var result_slots := PackedInt32Array()
 var notice: Texture2D
@@ -628,6 +629,7 @@ func _leave() -> void:
 	field.skin_overrides.clear()
 	field.seen.clear()
 	field.visible_cells.clear()
+	shaded_faces.clear()
 	common.clear()
 	results.clear()
 	notice = null
@@ -711,23 +713,62 @@ func _inspected_member() -> Dictionary:
 	return session.find_unit(command_member)
 
 
+func _roster_face(face: Texture2D, state: int, selected: bool) -> Texture2D:
+	# 46DB20 adds colour. Selected pixels increase by 32 even in shadows.
+	var offset := Vector3i.ZERO
+	match state:
+		0,2: offset = Vector3i.ONE * (-64 if selected else -128)
+		1: offset = Vector3i.ONE * 32 if selected else Vector3i.ZERO
+		3: offset = Vector3i(0,-256,-256)
+		4: offset = Vector3i(-128,-256,-256)
+	if offset == Vector3i.ZERO: return face
+	if not shaded_faces.has(face): shaded_faces[face] = {}
+	if not shaded_faces[face].has(offset):
+		var image := face.get_image()
+		var shift := Color(offset.x/255.0,offset.y/255.0,offset.z/255.0,0)
+		for y in image.get_height():
+			for x in image.get_width():
+				image.set_pixel(x,y,(image.get_pixel(x,y)+shift).clamp())
+		shaded_faces[face][offset] = ImageTexture.create_from_image(image)
+	return shaded_faces[face][offset]
+
+
+func _roster_group(id: int) -> int:
+	# The native school seats also determine which group lists contain a
+	# student. Older prepared departures carry the assignment on the round.
+	var seat := result_slots.find(id)
+	if seat >= 0: return seat / 4
+	if session is Sortie:
+		var rounds: Array = session.departure.get("prepared",{}).get("rounds",[])
+		if not rounds.is_empty():
+			var index: int = rounds[0].student_ids.find(id)
+			var groups: Array = rounds[0].get("student_groups",[])
+			if index >= 0 and index < groups.size(): return groups[index]
+	return -1
+
+
 func _draw_roster() -> void:
 	var index:=0
 	for member in session.controlled_units():
 		var at := _roster_position(index)
+		var state: int = member.source_state
+		var selected := selected_members.has(member.instance_id) and state in [0,1,2]
 		if common.has(30+member.character_id) and member.character_id in range(1,46):
-			draw_texture(common[30+member.character_id],at)
+			var face: Texture2D = common[30+member.character_id]
+			draw_texture(_roster_face(face,state,selected),at)
 		else:
 			draw_rect(Rect2(at,Vector2(50,48)),Color(0.08,0.1,0.12,0.9))
 			field.draw_unit_pose(self,member,at+Vector2(25,47),"idle",member.facing,field.animation_clock())
-		if selected_members.has(member.instance_id):
-			draw_rect(Rect2(at+Vector2.ONE,Vector2(48,46)),Color.YELLOW,false,2)
+		if selected:
+			draw_rect(Rect2(at+Vector2.ONE,Vector2(48,46)),Color.GREEN if state==1 else Color.YELLOW,false,2)
+		draw_rect(Rect2(at+Vector2(0,48),Vector2(50,9)),Color8(32,32,32))
 		for n in 2:
 			var key: String=["hp","mp"][n]
-			var length: float=48.0*member.limits[key]/maxi(1,member.limits[key+"_max"])
-			var rect:=Rect2(at+Vector2(1,49+n*3),Vector2(48,3))
-			draw_rect(rect,Color.BLACK)
-			draw_rect(Rect2(rect.position,Vector2(length,2)),Color.RED if n==0 else Color.LIME_GREEN)
+			var length := clampi(48*int(member.limits[key])/maxi(1,member.limits[key+"_max"]),0,48)
+			draw_rect(Rect2(at+Vector2(1,49+n*3),Vector2(length,2)),Color.RED if n==0 else Color.GREEN)
+		var group := _roster_group(member.character_id)
+		if group in range(10):
+			draw_piece(common[20],at+Vector2(40,32),Rect2(8*(group%5),24+16*(group/5),8,14))
 		if member.has("input"): UnitPanel.clock(self,at+Vector2(54,32),member)
 		index+=1
 
