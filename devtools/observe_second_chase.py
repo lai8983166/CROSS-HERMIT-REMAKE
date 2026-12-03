@@ -20,7 +20,9 @@ def chase(game, report, crops=None):
 
     center(game.unit(0)["cell"])
     game.drag_party()
+    report["standby_before"] = game.clock()
     game.click((594, 667))
+    report["standby_after"] = game.clock()
     center((32, 118))
     game.move(game.screen((1040, 1896)))
     time.sleep(.1)
