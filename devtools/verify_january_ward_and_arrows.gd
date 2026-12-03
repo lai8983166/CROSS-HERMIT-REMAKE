@@ -61,6 +61,10 @@ func exercise(handoff: Dictionary, skill: int) -> bool:
 	var cast_program: int = {11:2047,20:2044,55:2048}[skill]
 	ok = ok and has_program(field,cast_program,s.elapsed-start,feet) and cues.has([start+2,33])
 	while s.elapsed < release:s.tick()
+	if skill == 20:
+		var opening := cues.count([release,20])
+		ok = ok and opening == 1
+		print("MAP37 poison arrow opening WAV 20 at ",release," requests ",opening)
 	field.light.refresh(field,[caster,enemy])
 	feet = (field.origin+s.position(caster)).floor()
 	var release_program := 2096 if skill == 55 else 2042

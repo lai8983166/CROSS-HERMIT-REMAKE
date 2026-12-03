@@ -5,6 +5,7 @@ static var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string
 signal sound_started(slot: int)
 var channels: Array[AudioStreamPlayer] = []
 var streams: Dictionary = {}
+var actor_starts: Dictionary = {}
 var field
 var data_root := ""
 
@@ -20,6 +21,7 @@ func close() -> void:
 	if field and field.session and field.session.battle_step_finished.is_connected(_advance):
 		field.session.battle_step_finished.disconnect(_advance)
 	field = null
+	actor_starts.clear()
 	effect_cursors.clear()
 	for player in channels:
 		player.stop()
@@ -47,11 +49,11 @@ func _play(slot: int) -> void:
 	sound_started.emit(slot)
 
 
-func _advance_track(bank: Dictionary, program: int, age: int) -> void:
+func _advance_track(bank: Dictionary, program: int, age: int, first_update := false) -> void:
 	var track: Dictionary = bank.get(str(program), {})
 	if track.is_empty() or age < -1:
 		return
-	_play_range(track, maxi(0, age), age + 1)
+	_play_range(track, 0 if first_update and age == 2 else maxi(0, age), age + 1)
 
 
 func _play_range(track: Dictionary, first: int, last: int) -> void:
@@ -77,7 +79,11 @@ func _advance() -> void:
 		var filename: String = skin.source.local_file.get_file().to_upper()
 		var bank: Dictionary = catalog.tracks.get(filename, {})
 		var program := (int(pose.block) + 1) * 1000 + int(pose.animation)
-		_advance_track(bank, program, 2 * (battle.frame - unit.visual_started_frame))
+		# Some release actions begin before the frame counter increments. Their
+		# first observation is already at age two and still owns the opening cues.
+		var start: int = unit.visual_started_frame
+		_advance_track(bank, program, 2 * (battle.frame - start), actor_starts.get(unit.instance_id,-1) != start)
+		actor_starts[unit.instance_id] = start
 	var effects: Dictionary = catalog.tracks["EFCT.BIN"]
 	for hit in battle.combat_feedback:
 		var program: int = field.light.hit_program(hit)
