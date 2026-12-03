@@ -133,7 +133,7 @@ func _advance_spells(battle, bank: Dictionary) -> void:
 		if battle.elapsed < heal.start + int(table.clips[str(program)].duration):
 			_effect(bank, program, "heal%d" % heal.id, heal.start, battle.elapsed, next)
 	for ward in battle.pending_wards:
-		_effect(bank, 3069, "ward%d" % ward.id, ward.start, battle.elapsed, next)
+		_effect(bank, ward.program, "ward%d" % ward.id, ward.start, battle.elapsed, next)
 	for unit in battle.units:
 		if unit.source_state != 1 or unit.limits.hp <= 0:continue
 		var ward: String = field.light.active_ward(unit, battle.elapsed)

@@ -1269,6 +1269,8 @@ func cast_field_spell(id: int, cell: Vector2i, skill: int) -> bool:
 	unit["visual_started_frame"]=frame
 	var cast := {"skill":skill,"caster":id,"cell":cell,"release":elapsed+row.decode_u16(10),"finish":elapsed+row.decode_u16(10)+row.decode_u16(14),"released":false}
 	_time_cast(unit,cast)
+	if skill == 55 and departure.get("magic_ward_impacts",false):
+		cast.target = at_cell(cell).get("instance_id",-1)
 	if skill in [29,31,48]:
 		cast.target=at_cell(cell).get("instance_id",-1)
 		if healing_spell.is_empty():healing_spell=cast
@@ -1508,14 +1510,16 @@ func _resolve_field_targets(caster: Dictionary, cast: Dictionary, row: PackedByt
 		if delta.x>radius or delta.y>radius or mask[(radius+delta.y)*(2*radius+1)+radius+delta.x]==0:continue
 		if skill in [55,57]:
 			if target["limits"]["hp"]>0:
-				if ward_impacts and skill==57:
-					# 485ED0 consumes delay, vertical and horizontal draws per recipient.
+				if (ward_impacts and skill == 57) or (skill == 55 and departure.get("magic_ward_impacts",false)):
+					# 485BD0/485ED0 consume delay, vertical and horizontal draws per recipient.
 					var rolls=rng
 					if one_mission and one_mission.route_patrol:rolls=one_mission.route_patrol.rolls
 					var delay:=10+int(rolls.randi()%50)
+					if skill == 55 and target.instance_id == cast.target:delay = 0
 					var y:=int(rolls.randi()%20)-10
 					var x:=int(rolls.randi()%20)-10
-					pending_wards.append({"id":target.instance_id,"start":elapsed+delay,
+					pending_wards.append({"id":target.instance_id,"start":elapsed+delay,"skill":skill,
+						"program":3066 if skill == 55 else 3069,
 						"offset":Vector2(x,y),"duration":row.decode_u16(28)+int(attr[4]*row.decode_u16(30)/100)})
 					continue
 				# 490180 stores effects 50 and 51 in the same kind-2 slot.
@@ -1547,16 +1551,17 @@ func _resolve_field_targets(caster: Dictionary, cast: Dictionary, row: PackedByt
 
 func _advance_wards() -> void:
 	for impact in pending_wards:
-		# EFCT 3069 sends flag 8 at clock 23, independently of the caster.
-		var due:int=impact.start+23
+		# EFCT 3066 signals status on tick 0, EFCT 3069 on tick 23.
+		var due:int=impact.start + (0 if impact.skill == 55 else 23)
 		if elapsed<due or impact.has("applied"):continue
 		impact.applied=true
 		var target:=find_unit(impact.id)
 		if target.is_empty() or target.source_state!=1 or target.limits.hp<=0:continue
-		target.erase("magic_ward_until")
-		target.barrier_started=due
-		target.barrier_until=due+impact.duration
-	pending_wards=pending_wards.filter(func(item):return elapsed<item.start+48)
+		var kind := "magic_ward" if impact.skill == 55 else "barrier"
+		target.erase("barrier_until" if impact.skill == 55 else "magic_ward_until")
+		target[kind + "_started"]=due
+		target[kind + "_until"]=due+impact.duration
+	pending_wards=pending_wards.filter(func(item):return elapsed < item.start + (120 if item.skill == 55 else 48))
 
 
 func _apply_healing_impacts() -> void:

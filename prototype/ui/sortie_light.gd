@@ -113,7 +113,7 @@ func refresh(field, visible_units:Array) -> void:
 		for impact in s.pending_wards:
 			var recipient:Dictionary=s.find_unit(impact.id)
 			if recipient in visible_units:
-				append_clip("3069",clock-impact.start,(field.origin+s.position(recipient)).floor()+impact.offset)
+				append_clip(str(impact.program),clock-impact.start,(field.origin+s.position(recipient)).floor()+impact.offset)
 		for recipient:Dictionary in visible_units:
 			var ward := active_ward(recipient, clock)
 			if not ward.is_empty():
