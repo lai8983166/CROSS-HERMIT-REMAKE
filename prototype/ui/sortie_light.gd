@@ -71,6 +71,16 @@ func refresh(field, visible_units:Array) -> void:
 			if target.is_empty() or not s.inside(target.cell):continue
 			if field.visible_cells[target.cell.y*s.field_width+target.cell.x]==0:continue
 			append_clip(str(program),field.animation_clock()-2*event.frame,(field.origin+s.position(target)).floor())
+		for effect in s.sync_effects.instances:
+			var key := str(int(table.skills[str(effect.skill)][2]))
+			var age: int = clock - effect.start
+			if age < 0 or age >= table.clips[key].duration:continue
+			var caster: Dictionary = s.find_unit(effect.caster)
+			if caster.is_empty():continue
+			var world: Vector2 = s.position(caster) + effect.offset
+			var cell := Vector2i(floori(world.x/32), floori(world.y/16))
+			if s.inside(cell) and field.visible_cells[cell.y*s.field_width+cell.x]!=0:
+				append_clip(key, age, (field.origin+world).floor())
 		for impact in s.healing_visuals:
 			var key:=str(int(table.heals[str(impact.skill)]))
 			var age:int=clock-impact.start

@@ -37,6 +37,8 @@ func _run() -> void:
 	if after.healing_spell.get("start",-1)!=after.elapsed or caster.limits.mp!=start_mp-300 or after.healing_spell.release!=60 or after.healing_spell.finish!=540:
 		printerr("Spring cost or timing failed");quit(1);return
 	while after.elapsed<60:after.tick()
+	if after.sync_effects.instances.size()!=1 or after.sync_effects.instances[0].get("start")!=60:
+		printerr("Missing Spring target animation signal");quit(1);return
 	var impacts:Array=after.healing_impacts
 	if impacts.is_empty():printerr("Missing allied healing");quit(1);return
 	var intellect:int=caster.input.attributes[4]

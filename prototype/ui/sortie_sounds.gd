@@ -119,6 +119,10 @@ func _advance_spells(battle, bank: Dictionary) -> void:
 		var program := int(table.skills[str(cast.skill)][int(released)])
 		var start := int(cast.release if released else cast.start)
 		_effect(bank, program, "caster%d" % cast.caster, start, battle.elapsed, next)
+	for effect in battle.sync_effects.instances:
+		var program := int(table.skills[str(effect.skill)][2])
+		if battle.elapsed < effect.start + int(table.clips[str(program)].duration):
+			_effect(bank, program, "sync%d" % effect.caster, effect.start, battle.elapsed, next)
 	for heal in battle.healing_visuals:
 		var program := int(table.heals[str(heal.skill)])
 		if battle.elapsed < heal.start + int(table.clips[str(program)].duration):

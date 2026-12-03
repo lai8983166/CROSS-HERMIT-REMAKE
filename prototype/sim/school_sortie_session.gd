@@ -87,6 +87,7 @@ var field_spell: Dictionary = {}
 var healing_spell: Dictionary = {}
 var other_field_casts: Dictionary = {}
 var healing_impacts: Array = []
+var sync_effects := preload("res://sim/sortie_sync_effects.gd").new()
 var healing_visuals:Array[Dictionary]=[]
 var castle: Castle
 var prayer: Prayer
@@ -1403,6 +1404,7 @@ func _update_field_spell(cast: Dictionary = field_spell) -> void:
 	var skill: int=cast["skill"]
 	var row := String(catalog["spells"]["rows"][str(skill)]).hex_decode()
 	_release_personal_skill(caster,skill,row)
+	sync_effects.released(self, caster, cast)
 	var attr: Array=caster["input"]["attributes"]
 	var radius := mini(32,row[22]+int(attr[6]*row[23]/100))
 	var mask := String(catalog["spells"]["masks"][str(radius)]).hex_decode()
@@ -2204,6 +2206,7 @@ func close() -> void:
 	opening_patrol=null
 	map44_attack=null
 	january_strike_impacts.clear()
+	sync_effects.instances.clear()
 	healing_visuals.clear()
 	pending_wards.clear()
 	super.close();january_active=false;january_deep=null;completed_floor_traces.clear();completed_floor_facts.clear();eleven_mission=null;one_mission=null;two_mission=null;native_score.clear();three_held.clear();winter_attack_paths.clear();aimed_skills.clear();poisoned_statues.clear();siege=null;weapon_masks.clear();weapon_distances.clear();dungeon=null;knight_released=false;castle=null;prayer=null;escort_route=null;field_spell.clear();healing_spell.clear();other_field_casts.clear();healing_impacts.clear();recurring_events.clear();rendezvous=false;attack_paths=null;scene_id=0;elapsed=0;departure.clear();scene_scripts.clear();timers.clear();ambushed.clear();spawn_points.clear();ending_sub=-1

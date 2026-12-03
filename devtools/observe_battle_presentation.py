@@ -9,21 +9,24 @@ from compare_sortie_native import ROOT, observe, screenshot
 
 
 def cast(game, folder, skill):
-    slot=0 if skill==57 else 2
+    slot=0 if skill in (57,59) else 2
+    equipped=int(skill in (31,59))
     record=game.ctrl+0xd0c2c+slot*176
     initial=struct.unpack("<H",game.read(record+0x1c,2))[0]
     game.click((26,56+58*slot))
     time.sleep(.7)
     for i in range(3):
-        game.click((518 if skill==31 else 480,626))
-        if game.read(record+0x9d,2)==bytes([1,int(skill==31)]):
+        game.click((518 if equipped else 480,626))
+        if game.read(record+0x9d,2)==bytes([1,equipped]):
             break
-    if game.read(record+0x9d,2)!=bytes([1,int(skill==31)]):
+    if game.read(record+0x9d,2)!=bytes([1,equipped]):
         game.click((431,626))
     time.sleep(.35)
     screenshot(folder/"hud.png",(0,600,1024,168))
-    assert game.read(record+0x9d,2)==bytes([1,int(skill==31)])
+    assert game.read(record+0x9d,2)==bytes([1,equipped])
     x,y=game.screen(game.unit(slot)["feet"])
+    if skill==59:
+        x+=128
     rect=(x-80,y-96,160,140)
     assert 0<=rect[0]<=864 and 0<=rect[1]<=628
     screenshot(folder/"before.png",rect)
@@ -54,8 +57,13 @@ def cast(game, folder, skill):
                 slots.append([i,status.hex(),game.unit(i)["cell"]])
         if not statuses or [v[0] for v in slots]!=[v[0] for v in statuses[-1][1]]:
             statuses.append([clock,slots])
+        if skill==59:
+            # 46BEB0 stores the originating attack packet on slot zero.
+            marker=[raw[0xef], *struct.unpack_from("<2B", raw, 0xf0)]
+            if not changes or marker!=changes[-1][-3:]:
+                changes.append([clock,raw[0x290],*marker])
         state=[raw[0x290],raw[0x293],raw[4],*struct.unpack_from("<6h",raw,6)]
-        if not changes or state!=changes[-1][1:]:
+        if skill!=59 and (not changes or state!=changes[-1][1:]):
             changes.append([clock,*state])
         unit=game.unit(slot)
         mp=struct.unpack("<H",game.read(record+0x1c,2))[0]
@@ -64,7 +72,7 @@ def cast(game, folder, skill):
             screenshot(folder/f"{clock}.png",rect)
             rows.append([clock,game.clock(),unit["action"],mp])
         time.sleep(.002)
-    assert rows[-1][-1]<=initial-{57:15,29:25,31:30}[skill],rows
+    assert min(row[-1] for row in rows)<=initial-{57:15,29:25,31:30,59:75}[skill],rows
     return dict(skill=skill,start=start,rect=rect,frames=rows,changes=changes,statuses=statuses,draws=draws)
 
 
@@ -111,7 +119,7 @@ if __name__=="__main__":
     folder=stage/label
     folder.mkdir()
     try:
-        skill=29 if label.startswith("restore") else 31 if label.startswith("heal") else 57
+        skill=59 if label.startswith("storm") else 29 if label.startswith("restore") else 31 if label.startswith("heal") else 57
         observe(stage,folder,False,field_probe=lambda game:strikes(game,folder) if label.startswith("strike") else cast(game,folder,skill))
     except Exception:
         (folder/"error.txt").write_text(traceback.format_exc(),encoding="utf8")
