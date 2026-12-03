@@ -1,4 +1,4 @@
-"""Resolve the original attack signal for each directional release of a field spell."""
+"""Resolve the original attack signal for each directional release of a sortie spell."""
 import json
 from pathlib import Path
 
@@ -30,7 +30,7 @@ def build():
                 continue
             source = Path(skin["source"]["local_file"]).name.upper()
             extra = jobs.get(str(skin["job"]), {}).get("actions", {})
-            for skill in (48, 59):
+            for skill in (11, 20, 48, 59):
                 poses = skin["actions"].get(f"{skill}_attack", extra.get(str(skills[skill]["release_action"]), {}))
                 if skill == 48 and not poses:
                     poses = spring.get(str(skin["job"]), {})

@@ -84,6 +84,11 @@ func refresh(field, visible_units:Array) -> void:
 			if field.visible_cells[target.cell.y*s.field_width+target.cell.x]==0:continue
 			append_clip(str(program),field.animation_clock()-2*event.frame,
 				(field.origin+s.position(target)).floor() + event.get("offset",Vector2.ZERO))
+		for impact in s.sync_effects.arrow_targets:
+			var target: Dictionary = s.find_unit(impact.id)
+			if not target.is_empty() and s.inside(target.cell) and field.visible_cells[target.cell.y*s.field_width+target.cell.x]!=0:
+				append_clip(str(int(table.skills[str(impact.skill)][3])),clock-impact.start,
+					(field.origin+s.position(target)).floor()+impact.offset)
 		for impact in s.sync_effects.storm_targets:
 			var target: Dictionary = s.find_unit(impact.id)
 			if target in visible_units:

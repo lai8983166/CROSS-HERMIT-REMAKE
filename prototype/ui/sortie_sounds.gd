@@ -119,6 +119,9 @@ func _advance_spells(battle, bank: Dictionary) -> void:
 		var program := int(table.skills[str(cast.skill)][int(released)])
 		var start := int(cast.release if released else cast.start)
 		_effect(bank, program, "caster%d" % cast.caster, start, battle.elapsed, next)
+	for impact in battle.sync_effects.arrow_targets:
+		_effect(bank, int(table.skills[str(impact.skill)][3]), "arrow%d/%d" % [impact.caster,impact.id],
+			impact.start, battle.elapsed, next)
 	for impact in battle.sync_effects.storm_targets:
 		_effect(bank, 3073, "storm%d/%d" % [impact.caster, impact.id], impact.start, battle.elapsed, next)
 	for effect in battle.sync_effects.instances:

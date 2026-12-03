@@ -1,6 +1,6 @@
 extends "verify_shared_sortie_skills.gd"
 
-func exercise(_handoff:Dictionary) -> void:
+func exercise(handoff:Dictionary) -> void:
 	var s=view.session
 	var skill:=int(OS.get_environment("VERIFY_IMPACT_SKILL"))
 	if not check(skill in [20,59],"set VERIFY_IMPACT_SKILL to 20 or 59"):return
@@ -20,6 +20,16 @@ func exercise(_handoff:Dictionary) -> void:
 	var cast:Dictionary=s.aimed_skills.get(4,{}) if skill==20 else s.field_spell
 	if not check(cast.get("skill")==skill,"HUD cast %d at %s from %s"%[skill,enemy.cell,s.find_unit(role).cell]):return
 	ticks(ceili((cast.release-s.elapsed)/2.0))
+	if skill == 20 and s.departure.get("arrow_impacts",false):
+		var fire: int = cast.arrow_start
+		if not check(fire == cast.release+34,"archer release flag 4"):return
+		while s.elapsed+2 < fire:ticks(1)
+		if not check(s.sync_effects.arrow_targets.is_empty(), "arrow target before actor signal"):return
+		ticks(1)
+		var arrows: Array = s.sync_effects.arrow_targets
+		if not check(arrows.size()==1 and arrows[0].start==fire and arrows[0].due==fire and arrows[0].get("applied",false),
+			"3020 flag 8 on attachment"):return
+		print("MAP",s.scene_id," V102 poison arrow release/flags ",cast.release,"/",fire," ",arrows[0])
 	if skill == 59 and s.departure.get("storm_impacts",false):
 		if not check(s.sync_effects.storm_targets.is_empty(), "damage created before ground signal"):return
 		var wave: Dictionary = s.sync_effects.instances.back()
@@ -37,6 +47,25 @@ func exercise(_handoff:Dictionary) -> void:
 	if not check(hits.size()==1,"one result for target skill %d"%skill):return
 	var event:Dictionary=hits[0]
 	print("MAP",s.scene_id," skill ",skill," feedback ",event)
+	if skill == 20 and handoff.get("arrow_impacts",false):
+		var trace: Dictionary = s.battle_trace()
+		var replay:=preload("res://sim/school_sortie_session.gd").new()
+		var admitted: bool = replay.open(handoff) and Record.run_trace(replay,trace).supported
+		check(admitted and replay.battle_trace()==trace and replay.combat_feedback==s.combat_feedback,
+			"v102 independent arrow replay")
+		replay.close()
+		# A v101 departure uses the same source roster and the pre-signal rule.
+		var old: Dictionary = handoff.duplicate(true)
+		old.erase("arrow_impacts")
+		var previous := trace.duplicate(true)
+		previous.ticks -= int((s.elapsed-cast.release)/2)
+		var old_ok: bool = replay.open(old) and Record.run_trace(replay,previous).supported
+		var old_hits: Array = replay.combat_feedback.filter(func(e):return e.attack==20 and e.target==enemy.instance_id)
+		check(old_ok and old_hits.size()==1 and old_hits[0].frame==replay.frame
+			and old_hits[0].get("direct_skill")==20 and old_hits[0].damage==(12 if s.scene_id==1 else 3),
+			"v101 independent arrow replay at release")
+		print("MAP",s.scene_id," re-executed arrow commands under v101/v102 at ",previous.ticks,"/",trace.ticks)
+		replay.close()
 	if DisplayServer.get_name()!="headless" and event.damage>0:
 		view.field.queue_redraw()
 		await process_frame

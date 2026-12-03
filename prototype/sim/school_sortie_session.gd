@@ -1006,7 +1006,7 @@ func _update_summoning() -> void:
 			eleven_mission.advance(self)
 			return
 		if scene_id==1:
-			if not aimed_skills.is_empty() or not poisoned_statues.is_empty():_update_aimed_skills()
+			if not aimed_skills.is_empty() or not poisoned_statues.is_empty() or not sync_effects.arrow_targets.is_empty():_update_aimed_skills()
 			one_mission.advance(self)
 			return
 		if (january_active or scene_id in [15,16]):
@@ -1015,7 +1015,7 @@ func _update_summoning() -> void:
 			if january_deep!=null:january_deep.advance(self)
 			return
 		if scene_id in [2,3,6]:
-			if shared_skills and (not aimed_skills.is_empty() or not poisoned_statues.is_empty()):_update_aimed_skills()
+			if shared_skills and (not aimed_skills.is_empty() or not poisoned_statues.is_empty() or not sync_effects.arrow_targets.is_empty()):_update_aimed_skills()
 			return
 		if scene_id==18:return
 		if scene_id==21:
@@ -1338,11 +1338,23 @@ func _update_aimed_skills() -> void:
 			aimed_skills.erase(id)
 			continue
 		if cast.released and elapsed>=cast.get("recovery",cast.finish):_visual(caster,"recover")
-		if cast.released or elapsed<cast.release:continue
-		cast.released=true
-		_visual(caster,"attack")
+		if elapsed<cast.release:continue
+		if cast.released and (not cast.has("arrow_start") or cast.has("arrow_fired")):continue
 		var row:=String(catalog.spells.rows[str(cast.skill)]).hex_decode()
-		_release_personal_skill(caster,cast.skill,row)
+		if not cast.released:
+			cast.released=true
+			_visual(caster,"attack")
+			_release_personal_skill(caster,cast.skill,row)
+			if departure.get("arrow_impacts",false) and cast.skill in [11,20]:
+				var signal_tick := sync_effects.arrow_tick(self,caster,cast.skill)
+				if signal_tick < 0:continue
+				cast.arrow_start = cast.release + signal_tick
+				caster.visual_started_frame = frame + 1
+		if cast.has("arrow_start"):
+			# Each logic update presents this clock and the following odd clock.
+			# Prepare the source packet before its first visible interpolated frame.
+			if elapsed+1 < cast.arrow_start:continue
+			cast.arrow_fired = true
 		var target:=find_unit(cast.target)
 		if target.is_empty() or target.limits.hp<=0:continue
 		if cast.skill==2:
@@ -1363,7 +1375,6 @@ func _update_aimed_skills() -> void:
 		else:attack.power_range=attack.power
 		var presentation:Dictionary={}
 		var damage:=Inputs.damage(attack,_packet(target),rng,cast.skill==75,presentation)
-		var feedback := _show_damage(target,cast.skill,damage,presentation.get("reaction",-1))
 		# Each remaining aimed skill has a nonzero direct impact in 611538.
 		# 488BC0 consumes delay, y, x. The nominated recipient has zero delay.
 		var appearance
@@ -1377,21 +1388,17 @@ func _update_aimed_skills() -> void:
 		appearance.randi()
 		var y := int(appearance.randi() % 20) - 10
 		var x := int(appearance.randi() % 20) - 10
-		# The summoning pass is on this tick; super.tick advances frame afterwards.
-		feedback.frame = frame + 1
+		if cast.has("arrow_start"):
+			sync_effects.arrow_targets.append({"id":cast.target,"caster":id,"skill":cast.skill,
+				"damage":damage,"reaction":presentation.get("reaction",-1),"start":cast.arrow_start,
+				"due":cast.arrow_start+(3 if cast.skill==11 else 0),"offset":Vector2(x,y)})
+			continue
+		var feedback := _show_damage(target,cast.skill,damage,presentation.get("reaction",-1))
+		feedback.frame = frame+1
 		feedback.direct_skill = cast.skill
-		feedback.offset = Vector2(x, y)
-		_statue_damage(caster,target,damage)
-		if cast.skill==20 and damage>0 and target.limits.hp>0:
-			# 48B980/4828A0 condition 4. All four statue jobs have modifier zero.
-			var scale:int=100-target.combat.body
-			if (january_active or scene_id in [15,16,24,29,31,32,41,44,45]):scale=mini(100,scale+int(reserves[target.instance_id].poison_modifier))
-			if scale<0:scale=100-scale
-			var sense:int=caster.input.attributes[2]
-			var duration:=int((row.decode_u16(28)+int(sense*row.decode_u16(30)/100))*scale/100)
-			if duration>183:
-				poisoned_statues[target.instance_id]={"caster":id,"expiry":elapsed+duration,"next":elapsed+180,
-					"damage":int((row.decode_s16(40)+int(sense*row.decode_s16(42)/100))*scale/100)}
+		feedback.offset = Vector2(x,y)
+		_apply_aimed_damage(caster,target,cast.skill,damage,row,elapsed)
+	if not sync_effects.arrow_targets.is_empty():_advance_arrows()
 	for id in poisoned_statues.keys():
 		var effect: Dictionary=poisoned_statues[id]
 		var target:=find_unit(id)
@@ -1400,6 +1407,36 @@ func _update_aimed_skills() -> void:
 		elif elapsed>=effect.next:
 			effect.next+=180 # 4903C0 emits one HP packet on the 180th source count.
 			_statue_damage(find_unit(effect.caster),target,effect.damage)
+
+
+func _advance_arrows() -> void:
+	for impact in sync_effects.arrow_targets:
+		if impact.has("applied") or elapsed < impact.due:continue
+		impact.applied = true
+		var target:=find_unit(impact.id)
+		var caster:=find_unit(impact.caster)
+		if target.is_empty() or caster.is_empty() or target.source_state!=1 or target.limits.hp<=0:continue
+		var event:=_show_damage(target,impact.skill,impact.damage,impact.reaction)
+		event.frame = frame+1
+		event.effect_already_started = true
+		var row:=String(catalog.spells.rows[str(impact.skill)]).hex_decode()
+		_apply_aimed_damage(caster,target,impact.skill,impact.damage,row,impact.due)
+	# The complete attached EFCT has ended within 60 clocks for both arrows.
+	sync_effects.arrow_targets = sync_effects.arrow_targets.filter(func(a):return elapsed < a.start+60)
+
+
+func _apply_aimed_damage(caster:Dictionary,target:Dictionary,skill:int,damage:int,row:PackedByteArray,clock:int) -> void:
+	_statue_damage(caster,target,damage)
+	if skill==20 and damage>0 and target.limits.hp>0:
+		# 48B980/4828A0 condition 4. All four statue jobs have modifier zero.
+		var scale:int=100-target.combat.body
+		if (january_active or scene_id in [15,16,24,29,31,32,41,44,45]):scale=mini(100,scale+int(reserves[target.instance_id].poison_modifier))
+		if scale<0:scale=100-scale
+		var sense:int=caster.input.attributes[2]
+		var duration:=int((row.decode_u16(28)+int(sense*row.decode_u16(30)/100))*scale/100)
+		if duration>183:
+			poisoned_statues[target.instance_id]={"caster":caster.instance_id,"expiry":clock+duration,"next":clock+180,
+				"damage":int((row.decode_s16(40)+int(sense*row.decode_s16(42)/100))*scale/100)}
 
 
 func _update_field_spell(cast: Dictionary = field_spell) -> void:
@@ -2243,6 +2280,7 @@ func close() -> void:
 	january_strike_impacts.clear()
 	sync_effects.instances.clear()
 	sync_effects.storm_targets.clear()
+	sync_effects.arrow_targets.clear()
 	healing_visuals.clear()
 	pending_wards.clear()
 	super.close();january_active=false;january_deep=null;completed_floor_traces.clear();completed_floor_facts.clear();eleven_mission=null;one_mission=null;two_mission=null;native_score.clear();three_held.clear();winter_attack_paths.clear();aimed_skills.clear();poisoned_statues.clear();siege=null;weapon_masks.clear();weapon_distances.clear();dungeon=null;knight_released=false;castle=null;prayer=null;escort_route=null;field_spell.clear();healing_spell.clear();other_field_casts.clear();healing_impacts.clear();recurring_events.clear();rendezvous=false;attack_paths=null;scene_id=0;elapsed=0;departure.clear();scene_scripts.clear();timers.clear();ambushed.clear();spawn_points.clear();ending_sub=-1

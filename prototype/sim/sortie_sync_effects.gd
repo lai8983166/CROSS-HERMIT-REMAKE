@@ -1,8 +1,20 @@
 extends RefCounted
 ## The unit's release animation sends flag 4 to start the spell's target program.
+const WALKER_SLOT := {"N":"S", "NE":"SE", "E":"E", "SE":"NE",
+	"S":"N", "SW":"NW", "W":"W", "NW":"SW"}
 static var attack_ticks: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sortie_sync.json"))
 var storm_targets: Array[Dictionary] = []
+var arrow_targets: Array[Dictionary] = []
 var instances: Array[Dictionary] = []
+
+
+func arrow_tick(battle, caster: Dictionary, skill: int) -> int:
+	var skin: Dictionary = battle.catalog.skins[caster.skin_key]
+	var poses: Dictionary = skin.actions.get(str(skill) + "_attack", {})
+	var pose: Dictionary = poses.get(WALKER_SLOT[caster.facing], {})
+	if pose.is_empty():return -1
+	var key := "%s/%d/%d" % [skin.source.local_file.get_file().to_upper(), pose.block, pose.animation]
+	return int(attack_ticks.get(key,-1))
 
 
 func released(battle, caster: Dictionary, cast: Dictionary) -> bool:

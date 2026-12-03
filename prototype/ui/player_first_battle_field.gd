@@ -129,16 +129,12 @@ static func skin_overrides_for(next) -> Variant:
 
 # The field catalogs exported screen-up under keypad 2. The unit controller
 # uses keypad 8 for north, 2 for south, 4 for west and 6 for east.
-const WALKER_SLOT := {"N":"S", "NE":"SE", "E":"E", "SE":"NE",
-	"S":"N", "SW":"NW", "W":"W", "NW":"SW"}
-
-
 static func pose_slot(unit: Dictionary, facing: String) -> String:
 	if unit.character_id in range(387,407) or unit.character_id in range(411,415):
 		# 46C040/46C290: side zero's 618568 relationship row maps to raw
 		# keypad 3, 6, 9, 2. These are already catalog slots, not walk vectors.
 		return ["NE","E","SE","N","NE","E","SE","N","E","E","E","E","E","E","E","E"][unit.side]
-	return WALKER_SLOT[facing]
+	return preload("res://sim/sortie_sync_effects.gd").WALKER_SLOT[facing]
 
 
 func draw_unit_pose(canvas: CanvasItem, unit: Dictionary, ground: Vector2,

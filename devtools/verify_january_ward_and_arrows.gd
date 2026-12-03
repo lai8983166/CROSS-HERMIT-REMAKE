@@ -84,6 +84,40 @@ func exercise(handoff: Dictionary, skill: int) -> bool:
 		ok = ok and has_program(field,1026,s.elapsed-release,(field.origin+s.position(caster)).floor())
 		ok = ok and voices.size() == cues.filter(func(q):return q[1] == 55).size()
 		print("MAP37 condition 51 recipients ",ids," expiry ",caster.get("magic_ward_until")," WAV 55 at release ",voices.size())
+	elif handoff.get("arrow_impacts",false):
+		var fire := release+(27 if skill == 11 else 34)
+		var due := fire+(3 if skill == 11 else 0)
+		var hp: int = enemy.limits.hp
+		ok = ok and cast.get("arrow_start") == fire and field.light.layers.size() > 0
+		while s.elapsed+3 < fire:s.tick()
+		ok = ok and s.sync_effects.arrow_targets.is_empty() and enemy.limits.hp == hp
+		s.tick()
+		var arrows: Array = s.sync_effects.arrow_targets
+		if arrows.size() == 1:
+			var arrow: Dictionary = arrows[0]
+			ok = ok and arrow.start == fire and arrow.due == due and arrow.id == 1248
+			var effect := 3011 if skill == 11 else 3020
+			var feet_at_target: Vector2 = (field.origin+s.position(enemy)).floor()+arrow.offset
+			if s.elapsed < fire:
+				field.light.refresh(field,[caster,enemy])
+				ok = ok and not has_program(field,effect,0,feet_at_target)
+				# Exercise the real renderer's intervening 60 Hz sample.
+				s._accumulator = 0.5 / float(s.catalog.interaction.logic_hz)
+			field.light.refresh(field,[caster,enemy])
+			ok = ok and has_program(field,effect,0,feet_at_target)
+			s._accumulator = 0.0
+			if s.elapsed < due:
+				ok = ok and not arrow.has("applied") and enemy.limits.hp == hp
+				while s.elapsed < due:s.tick()
+			ok = ok and arrow.get("applied",false) and enemy.limits.hp == hp-arrow.damage
+			var hits := s.combat_feedback.filter(func(h):return h.target == 1248 and h.attack == skill)
+			ok = ok and hits.size() == 1 and field.light.hit_program(hits[0]) == 0
+			ok = ok and hits[0].frame == s.frame and hits[0].damage == arrow.damage
+			if skill == 11:ok = ok and [due,28] in cues
+			if skill == 20:ok = ok and s.poisoned_statues[1248].next == due+180
+			print("MAP37 v102 skill ",skill," release/actor/HP ",release,"/",fire,"/",due," ",arrow,
+				" HP ",hp," -> ",enemy.limits.hp," target WAV 28 ",[due,28] in cues)
+		else:ok = false
 	else:
 		var hits := s.combat_feedback.filter(func(h):return h.target == 1248 and h.attack == skill)
 		if hits.size() != 1:ok = false
@@ -97,6 +131,14 @@ func exercise(handoff: Dictionary, skill: int) -> bool:
 			s.tick()
 			if skill == 11:ok = ok and [release+2,28] in cues
 			print("MAP37 target EFCT ",impact," ",hit," cast WAV ",[start+2,33] in cues," target WAV 28 ",[release+2,28] in cues)
+	if skill != 55:
+		var replay := Sortie.new()
+		var trace := s.battle_trace()
+		var admitted: bool = replay.open(handoff) and preload("res://sim/school_battle_record.gd").run_trace(replay,trace).supported
+		ok = ok and admitted and replay.battle_trace()==trace and replay.find_unit(1248).limits==enemy.limits
+		ok = ok and replay.combat_feedback==s.combat_feedback and replay.sync_effects.arrow_targets==s.sync_effects.arrow_targets
+		print("MAP37 arrow ",skill," re-executed ",trace.commands.size()," commands at ",trace.ticks," ticks")
+		replay.close()
 	sound.close()
 	sound.free()
 	field.free()
@@ -112,5 +154,11 @@ func run() -> void:
 	for skill in [55,11,20]:
 		var passed := exercise(handoff,skill)
 		if not passed:printerr("MAP37 check failed for skill ", skill)
+		ok = ok and passed
+	# The archived handoff predates the campaign rule; exercise both contracts on the same roster.
+	handoff.arrow_impacts = true
+	for skill in [11,20]:
+		var passed := exercise(handoff,skill)
+		if not passed:printerr("MAP37 signal check failed for skill ",skill)
 		ok = ok and passed
 	quit(0 if ok else 1)
