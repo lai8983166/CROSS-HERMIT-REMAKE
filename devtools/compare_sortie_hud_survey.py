@@ -1,0 +1,71 @@
+"""Locate the first different response to identical HUD input on the original April save."""
+import argparse
+import io
+import json
+from pathlib import Path
+from zipfile import ZipFile
+
+import numpy as np
+from PIL import Image
+
+RECIPE = Path(__file__).with_name("sortie_hud_survey.json")
+
+
+def read_frame(archive, frames, label, region, rect):
+    with Image.open(io.BytesIO(archive.read(frames[f"{label}-{region}.png"]))) as image:
+        if image.size != tuple(rect[2:]):
+            raise ValueError(f"wrong dimensions at {label}/{region}: {image.size}")
+        return np.array(image.convert("RGB"), dtype=np.int16)
+
+
+def pixels(a, b):
+    return int(np.count_nonzero(np.abs(a - b).max(axis=2) > 24))
+
+
+def compare(original, remake):
+    recipe = json.loads(RECIPE.read_bytes())
+    prev_native, prev_godot = {}, {}
+    rows, candidates = [], []
+    with ZipFile(original) as native, ZipFile(remake) as godot:
+        ref = json.loads(native.read("native.json"))
+        obs = json.loads(godot.read("remake.json"))
+        if (not ref["completed"] or not obs["completed"] or ref["before"] != ref["after"]
+                or ref["guest_acp"] != 950 or ref["save_sha256"] != recipe["save_sha256"] or obs["save_sha256"] != ref["save_sha256"]):
+            raise ValueError("survey needs both completed runs from the pinned, unmodified school save")
+        frames_a, frames_b = [json.loads(z.read("frames.json")) for z in (native, godot)]
+        blank = [read_frame(z, frames, "off-hover", "help", recipe["regions"]["help"])
+                 for z, frames in ((native, frames_a), (godot, frames_b))]
+        for label, action, x, y in recipe["steps"]:
+            row = {"event": label, "input": [action, x, y], "regions": {}}
+            if ref["survey"][label] != obs["survey"][label]:
+                candidates.append([label, "selection", ref["survey"][label], obs["survey"][label]])
+            for region, rect in recipe["regions"].items():
+                a = read_frame(native, frames_a, label, region, rect)
+                b = read_frame(godot, frames_b, label, region, rect)
+                sample = {"different": pixels(a, b)}
+                if region == "help":
+                    row["native_help"] = ref["help"][label]
+                    # Comparing each panel to its own empty background isolates text.
+                    row["ink"] = [[pixels(frame[top:bottom], bg[top:bottom]) for top, bottom in
+                                   ((7, 28), (28, 47), (47, 61), (61, 79))]
+                                  for frame, bg in zip((a, b), blank)]
+                if region in prev_native:
+                    changed_a = pixels(a, prev_native[region])
+                    changed_b = pixels(b, prev_godot[region])
+                    sample.update(original_change=changed_a, remake_change=changed_b)
+                    # Rank asymmetric responses, without treating font rasterization or
+                    # different animation clocks as a confirmed gameplay difference.
+                    if max(changed_a, changed_b) >= 80 and max(changed_a, changed_b) > 3 * max(1, min(changed_a, changed_b)):
+                        candidates.append([label, region, changed_a, changed_b])
+                row["regions"][region] = sample
+                prev_native[region], prev_godot[region] = a, b
+            rows.append(row)
+    return {"save_sha256": recipe["save_sha256"], "events": rows, "candidates": candidates}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("original", type=Path)
+    parser.add_argument("remake", type=Path)
+    args = parser.parse_args()
+    print(json.dumps(compare(args.original, args.remake), indent=1))

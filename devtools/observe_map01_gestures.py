@@ -229,6 +229,22 @@ def observe(stage, run):
             report[label]=samples
             persist()
         log("opening")
+        if run.name.startswith("hud-survey"):
+            recipe = json.loads((stage/"sortie_hud_survey.json").read_bytes())
+            assert recipe["save_sha256"] == FIRST and k.GetACP() == 950
+            report["survey"] = {}
+            report["help"] = {}
+            for name, action, x, y in recipe["steps"]:
+                (click if action == "click" else move)(x, y)
+                time.sleep(.4)
+                log(name)
+                key = read(ctrl + 0x2F15C, 6)
+                report["help"][name] = [key[0], key[2], key[4], key[5]]
+                for region, rect in recipe["regions"].items():
+                    pic(name + "-" + region, rect)
+                report["survey"][name] = [row["role"] for row in report[name]["students"] if row["selected"]]
+            report["completed"] = True
+            return
         report["facilities"]=[unit(i) for i in FACILITIES]
         for slot_id in range(3):
             click(26,56+58*slot_id)
