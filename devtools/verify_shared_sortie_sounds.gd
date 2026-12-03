@@ -11,11 +11,24 @@ func exercise(_handoff: Dictionary) -> void:
 	print("bow ",actor.skin_key," ",skin.source.local_file," ",skin.actions.basic_attack.S.block," ",skin.actions.basic_attack.S.animation)
 	click(view.mini_point(enemy.cell))
 	click(hit_point(enemy), MOUSE_BUTTON_RIGHT)
-	for i in 400:
+	var s = view.session
+	var markers := {}
+	var sounds := {}
+	for i in 600:
+		var first := played.size()
 		ticks(1)
-		if 10 in played and 11 in played:break
-	print("MAP",view.session.scene_id," attack and impact cues ",played)
-	check(10 in played and 11 in played, "bow release and hit WAVs")
+		for hit in s.combat_feedback:
+			if hit.attack != 106 or hit.reaction == 0:continue
+			var clip: int = view.field.light.hit_program(hit)
+			var events: Array = view.effects_audio.catalog.tracks["EFCT.BIN"][str(clip)].events
+			for event in events:
+				var age: int = 2*(s.frame-hit.frame)
+				if int(event[0]) in [age, age+1] and int(event[1]) in played.slice(first):
+					markers[clip]=true
+					sounds[int(event[1])]=true
+		if sounds.size()>=2 and 10 in played:break
+	print("MAP",s.scene_id," bow and hit programs ",markers.keys()," hit WAVs ",sounds.keys())
+	check(10 in played and sounds.size()>=2, "bow release and distinct original impact WAVs")
 	for channel in view.effects_audio.channels:
 		check(channel.bus == &"Original Effects", "effect volume routing")
 		check(channel.stream != null and channel.stream.get_length() > 0, "decoded original WAV")

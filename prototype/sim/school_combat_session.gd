@@ -321,7 +321,18 @@ func _show_damage(target:Dictionary, attack:int, value:int, reaction:int=-1) -> 
 func _apply_damage(unit:Dictionary,target:Dictionary,value:int,reaction:int=-1) -> void:
 	var before: int = target["limits"]["hp"]
 	if value >= 0: target["limits"]["hp"] = maxi(0,before-value)
-	_show_damage(target,unit.combat.get("attack_id",0),value,reaction)
+	var feedback := _show_damage(target,unit.combat.get("attack_id",0),value,reaction)
+	if feedback.reaction != 0:
+		# 482D60 draws once for its eight weapon-effect families. Some historical
+		# schedules already consume the draw after HP application. Peek at that
+		# value so presentation never consumes it a second time.
+		if rng is RandomNumberGenerator:
+			var preview := RandomNumberGenerator.new()
+			preview.seed = rng.seed
+			preview.state = rng.state
+			feedback.variant = preview.randi() % 5
+		else:
+			feedback.variant = ((int(rng.state) >> 16) & 32767) % 5
 	events.append({"frame":frame,"attacker":unit_key(unit),"target":unit_key(target),"damage":value,
 		"before_hp":before,"after_hp":target["limits"]["hp"]})
 	if events.size() > 64: events.pop_front()
