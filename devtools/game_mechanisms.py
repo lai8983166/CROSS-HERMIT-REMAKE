@@ -421,7 +421,7 @@ def review():
         require(observed == ports, 'review changed pilot first')
     require(len(rows) == len({r[0] for r in rows}) == 130 and len(ports) == 34, 'review count')
     require(Counter(r[4] for r in rows) == Counter(
-        {'样本吻合':12,'明确缺失':1,'默认缺失':8,'已见差异':5,'局部接入':81,'待核':23}),
+        {'样本吻合':14,'明确缺失':3,'默认缺失':8,'已见差异':8,'局部接入':88,'待核':6,'常规未开':3}),
         'reconcile summary with review')
     print('review', len(rows), Counter(r[4] for r in rows), 'links', sum(len(r[-1]) for r in rows))
     return rows, ports
@@ -439,9 +439,9 @@ def tables():
     require(not absent and len(funcs) == 5927 and set(ports) <= {r[0] for r in funcs}, 'C exports')
     for r in funcs:
         r.append(ports.get(r[0], ''))
-    return [
+    db = [
         ['机制', '编号 系统 机制 原版 重制判定 规则或待解入口 接入边界与核对点 证据', rows, [4,1,3],
-         '默认指从标题新局或原档进入的学级。实测引用既有记录，静态来自代码及原表。样本吻合仅在所述范围成立。'],
+         '默认指从标题新局或原档进入的学级。实测含隔离执行及既有记录，静态来自代码及原表。样本吻合仅在所述范围成立。'],
         ['冒险', '任务 月/周 存在 类型 开关 期限 冷却 场景链 默认原档入口', missions, [8,3],
          '73BED0 表从编号 1 开始。30 项通过基础字段，其中 23 号首场景为 0。适配仍要求日期、账本与队伍合法。试玩另计。'],
         ['课程', '课号 月/周 元数据 类别 键 教师 返校计划', lessons, [6,5],
@@ -449,7 +449,7 @@ def tables():
         ['场景', '场景 地形 后继 目标函数 学校任务 网络槽 来源', scenes, [6,1],
          '432100 目标分派、6AD1D0 配置、6B13F0 地形、5FFCB2 网络表。星号为常规关闭模板。网络槽只表示引用，来源待核也可能有专用入口。'],
         ['单位行为', '行为号 4697F0等于零 4697F0非零', ai, [],
-         '475700 先调用 4751F0，再读单位偏移 290。双表编号 16、24、26 不同。这里只给出处理器地址，行为语义仍需核对。'],
+         '475700 先调用 4751F0，再读单位偏移 290。双表编号 16、24、26 不同。单位 +2A7 为 0 时走右列，非 0 走左列，见 F09。'],
         ['VM 指令', '编号 旧名提示 分支地址 处理器 章节 其他ADV 战果 说明 组0 组1 章节解释器 示例偏移 等待调用', ops, [10],
          '旧名只供检索，151 与 156 见 E07。六列为静态记录数。跳过仅指 school_ybc_player 的 match 分支。19 先于表分派。等待调用列为状态 1 的候选函数，实际走向还需核条件。'],
         ['脚本', '文件 类别 边界内 旧文本 结束标记 章节对照 编号集合', files, [1,5],
@@ -461,6 +461,11 @@ def tables():
         ['分支入口', '地址 行号 归档模块 判别式 标签数 默认分支 case值', switches, [2,5],
          '逐层提取 switch。数值标签按反编译表达式列出，如 4CE8F0 的 local_30 已减 5。默认分支 1 表示存在显式 default。点击地址查看所在行。'],
     ]
+    if __package__:
+        from .mechanism_review import extend
+    else:
+        from mechanism_review import extend
+    return extend(ROOT, DATA, IMAGE, commands, segments, db)
 
 
 PAGE = r"""<!doctype html>
@@ -492,6 +497,7 @@ th{position:sticky;top:0;background:#e5eeea;color:#254c4a;font-size:13px;white-s
 th button{font-weight:600;background:none;border:none;padding:0;white-space:nowrap}
 tr:last-child td{border-bottom:none}tbody tr:hover{background:#f5faf8}
 td:first-child{font:600 14px/1.7 ui-monospace,Consolas,monospace;white-space:nowrap;color:#246263}
+.wide{min-width:1280px}.wide td{max-width:420px}.wide td:last-child{min-width:220px}.wide td a{margin-right:6px}
 .rules{min-width:1140px;table-layout:fixed}
 .rules th:nth-child(1){width:70px}.rules th:nth-child(2){width:10%}.rules th:nth-child(3){width:11%}
 .rules th:nth-child(4){width:67px}.rules th:nth-child(5){width:100px}.rules th:nth-child(8){width:17%}
@@ -503,22 +509,23 @@ td:first-child{font:600 14px/1.7 ui-monospace,Consolas,monospace;white-space:now
 button:disabled{color:#81918f;background:#eee;cursor:default}footer{color:#576d6e;font-size:13px}
 @media(max-width:780px){header>div{display:block}.kpi button{min-width:105px;padding:4px 8px}.kpi b{font-size:18px}main{padding:13px}.frame{max-height:68vh}nav button{padding:5px 7px}}
 </style></head>
-<body><header><div><section><small>CROSS HERMIT　 /　 2026.12.12　 /　 01</small>
-<h1>全游戏机制清单</h1><p>从默认学校到四月第四周，先看 A12、B09 与 D05。点击下方数字筛选判定。</p></section>
+<body><header><div><section><small>CROSS HERMIT　 /　 2026.12.12　 /　 02</small>
+<h1>全游戏机制清单</h1><p>先看上一版的 23 项复核。点击下方数字，筛选全部 130 项。</p></section>
 <a href="game_mechanisms.md">范围、统计口径与复算 ↗</a></div></header>
 <main><section class="kpi" aria-label="按重制判定筛选"></section><nav aria-label="索引"></nav>
 <div class="controls"><input type="search" id="search" aria-label="搜索当前表"><span id="filters" style="display:contents"></span>
 <button id="clear">清除筛选</button><strong id="total" aria-live="polite"></strong></div>
 <p id="note"></p><div class="frame" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
 <div class="pager"><button id="prev">上一页</button><span id="position"></span><button id="next">下一页</button></div>
-<footer>代码基线 9828b55e 加本地寻路试点。数据内嵌，证据链接需同目录仓库。点击表头排序，搜索只作用于当前表。历史样本未在本轮重跑。</footer>
+<footer>代码基线 a033bd4a 加本地寻路试点。数据内嵌，证据链接需同目录仓库。点击表头排序，搜索只作用于当前表。历史样本未在本轮重跑。</footer>
 </main><script>
 const db=__INVENTORY__;
+const namesOfFunctions=new Set(db[8][2].map(r=>r[0]));
 const $=s=>document.querySelector(s);
 function el(tag,text='',css=''){const node=document.createElement(tag);node.textContent=text;node.className=css;return node}
 function button(text,click){let b=el('button',text);b.onclick=click;return b}
 function link(text,path){let a=el('a',text);a.href=path;a.target='_blank';a.rel='noopener';return a}
-const colors={'明确缺失':'red','默认缺失':'red','已见差异':'warn','待核':'gray','局部接入':'','样本吻合':'ok'};
+const colors={'明确缺失':'red','默认缺失':'red','已见差异':'warn','待核':'gray','常规未开':'gray','局部接入':'','样本吻合':'ok'};
 const badge=t=>el('span',t,'badge '+colors[t]);
 const count=50,nav=[],cards=[],query=$('#search');
 let tab=0,page=0,sort=-1,sign=1,selects=[],columns=[];
@@ -528,29 +535,32 @@ for(const title of Object.keys(colors)){
   $('.kpi').append(b);cards.push([b,title])
 }
 db.forEach(([title,_,rows],i)=>{
-  let b=button(title,()=>openTable(i));b.append(el('span',String(rows.length)));nav.push(b);$('nav').append(b)
+  let b=button(title,()=>openTable(i));b.append(el('span',String(rows.length)));nav.push(b);if(i===10)$('nav').prepend(b);else $('nav').append(b)
 });
 function restart(){page=0;draw()}
 function openTable(i,first=''){
-  tab=i;query.value='';sort=-1;sign=1;nav.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+  tab=i;$('.frame').scrollLeft=0;query.value='';sort=-1;sign=1;nav.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
   const [title,names,rows,filters,note]=db[i];columns=names.split(' ');
   query.placeholder='搜索'+title+'，可输入多个关键词';$('#note').textContent=note;
-  $('table').className=i===0?'rules':'';$('#filters').replaceChildren();
+  $('table').className=[0,10].includes(i)?'rules':[14,19,20,21,22,23,25].includes(i)?'wide':'';$('#filters').replaceChildren();
   selects=filters.map((k,j)=>{
     let s=el('select');s.setAttribute('aria-label',columns[k]);
     for(let val of ['*',...Array.from(new Set(rows.map(r=>r[k]))).sort()]){
-      let op=el('option',val==='*'?'全部'+columns[k]:val||'未标记');op.value=val;s.append(op)
+      let op=el('option',val==='*'?'全部'+columns[k]:val===''?'未标记':String(val));op.value=val;s.append(op)
     }
     if(j===0&&first)s.value=first;s.onchange=restart;$('#filters').append(s);return s
   });restart()
 }
 function cell(row,k){
   const box=el('td'),v=row[k];
-  if(tab===0&&k===7){v.forEach(([label,p])=>box.append(link(label,p)))}
-  else if(tab===0&&k===4)box.append(badge(v));
-  else if((tab===8||tab===9)&&k===0)box.append(link(v,'../analysis/decomp_all/'+v.toLowerCase()+'.c'+(tab===9?'#L'+row[1]:'')));
-  else if((tab===3&&k===3||tab===4&&k>0||tab===5&&k===3)&&/^[0-9A-F]{6}$/.test(v))
+  if([0,10].includes(tab)&&k===7){v.forEach(([label,p])=>box.append(link(label,p)))}
+  else if([0,10].includes(tab)&&k===4)box.append(badge(v));
+  else if([8,9,19,20,21,24,25].includes(tab)&&k===0&&v)box.append(link(v,'../analysis/decomp_all/'+v.toLowerCase()+'.c'+([9,19].includes(tab)?'#L'+row[1]:'')));
+  else if((tab===3&&k===3||tab===4&&k>0||tab===5&&k===3||tab===12&&k===3||tab===14&&k===9||tab===18&&k>=3||tab===23&&k===0)&&namesOfFunctions.has(v))
     box.append(link(v,'../analysis/decomp_all/'+v.toLowerCase()+'.c'));
+  else if((tab===19&&k===5||tab===20&&(k===5||k===6)||tab===22&&k===2)&&v){
+    for(let name of v.split(' '))box.append(namesOfFunctions.has(name)?link(name,'../analysis/decomp_all/'+name.toLowerCase()+'.c'):name)
+  }
   else box.textContent=v===''?'—':v;
   return box
 }
@@ -577,7 +587,7 @@ function draw(){
   $('#prev').disabled=page===0;$('#next').disabled=(page+1)*count>=rows.length;$('.frame').scrollTop=0
 }
 $('#prev').onclick=()=>{page--;draw()};$('#next').onclick=()=>{page++;draw()};
-$('#clear').onclick=()=>openTable(tab);query.oninput=restart;openTable(0);
+$('#clear').onclick=()=>openTable(tab);query.oninput=restart;openTable(10);
 </script></body></html>
 """
 
