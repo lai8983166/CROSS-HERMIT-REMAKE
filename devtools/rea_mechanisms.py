@@ -99,7 +99,7 @@ def residual():
     return [name.lower() for name in names]
 
 
-def run(directory, package, remaining=False, recheck=False, upstream=False, activation=False, runtime=False):
+def run(directory, package, remaining=False, recheck=False, upstream=False, activation=False, runtime=False, transition=False):
     def identity():
         if hashlib.sha256(TARGET.read_bytes()).hexdigest() != SHA:
             raise ValueError('Unrecognized game image')
@@ -129,6 +129,9 @@ def run(directory, package, remaining=False, recheck=False, upstream=False, acti
                 raise ValueError(('context roots',set(targets)-set(addresses)))
     if runtime:
         from devtools.mechanism_runtime import manifest
+        addresses,targets,slots,cohort = manifest(ROOT,TARGET.read_bytes())
+    if transition:
+        from devtools.mechanism_transition import manifest
         addresses,targets,slots,cohort = manifest(ROOT,TARGET.read_bytes())
     seed = directory/'roots.tsv'
     seed.write_text(''.join(f'0x{a}\tfunction\tcheck_{a}\n' for a in addresses),
@@ -174,7 +177,7 @@ def run(directory, package, remaining=False, recheck=False, upstream=False, acti
                 call('procedure_assembly', procedure='0x'+a)
                 if activation:
                     call('procedure_callees', procedure='0x'+a)
-                if activation or upstream or a in FOCUS or (runtime and a in cohort):
+                if activation or upstream or a in FOCUS or ((runtime or transition) and a in cohort):
                     call('procedure_callers', procedure='0x'+a)
                     call('xrefs', address='0x'+a)
                 if i % 50 == 0:
@@ -182,7 +185,7 @@ def run(directory, package, remaining=False, recheck=False, upstream=False, acti
             data_targets = [] if remaining or recheck else (DATA3 if upstream else TABLES)
             if activation:
                 data_targets = residual()+MORE_FIELDS if recheck else FIELDS
-            if runtime:
+            if runtime or transition:
                 data_targets = slots
             for a in data_targets:
                 call('xrefs', address='0x'+a)
@@ -367,12 +370,16 @@ if __name__ == '__main__':
     parser.add_argument('--upstream', action='store_true', help='repeat caller and xref queries on the v2 residual cohort')
     parser.add_argument('--activation', action='store_true', help='recheck v3 residual with all exports seeded')
     parser.add_argument('--runtime', action='store_true', help='recheck residual entries and indirect transfers')
+    parser.add_argument('--transition', action='store_true', help='trace original task handoffs and unresolved slots')
     opts = parser.parse_args()
-    if sum((opts.activation,opts.remaining,opts.upstream,opts.runtime))>1:
+    if sum((opts.activation,opts.remaining,opts.upstream,opts.runtime,opts.transition))>1:
         parser.error('Choose one seed population')
-    if opts.runtime and opts.recheck:
+    if (opts.runtime or opts.transition) and opts.recheck:
         parser.error('Runtime review uses all export seeds')
-    if opts.summarize and opts.runtime:
+    if opts.summarize and opts.transition:
+        from devtools.mechanism_transition import summarize
+        summarize(ROOT,TARGET.read_bytes(),opts.summarize,opts.output)
+    elif opts.summarize and opts.runtime:
         from devtools.mechanism_runtime import summarize_runtime
         summarize_runtime(ROOT,TARGET.read_bytes(),opts.summarize,opts.output)
     elif opts.summarize and opts.activation:
@@ -380,4 +387,4 @@ if __name__ == '__main__':
     elif opts.summarize:
         (summarize_upstream if opts.upstream else summarize)(opts.summarize, opts.output)
     else:
-        run(opts.output.resolve(), opts.package.resolve(), opts.remaining, opts.recheck, opts.upstream, opts.activation, opts.runtime)
+        run(opts.output.resolve(), opts.package.resolve(), opts.remaining, opts.recheck, opts.upstream, opts.activation, opts.runtime, opts.transition)

@@ -1,4 +1,56 @@
-# 全游戏机制清单 · 第五版
+# 全游戏机制清单 · 第六版
+
+2026-12-12 · 繁中安装版 · 第五版基线 `c90606bf` · [打开离线筛选页](game_mechanisms.html)
+
+**原版实机已从 4 月第 2 周读档，经 MAP02、两次战果、三段剧情，回到第 3 周学校。** 任务工作体有原生栈支持的从 8 个增至 12 个。原清单需要补足准备阶段的计数判断、战果分流、脚本退出次序和状态来源。仍保留原 130 项，更新 [D10、E09、E10、E15、G07、I04](game_mechanisms.html#return6)。未发现足以单列的新玩法。重制代码和原有缺口等级保持不变。
+
+[回校时间线](game_mechanisms.html#timeline) · [原生现场](game_mechanisms.html#live) · [任务实证](game_mechanisms.html#work) · [累计间接点](game_mechanisms.html#cumulative) · [固定槽取值](game_mechanisms.html#slots6) · [状态入口](game_mechanisms.html#source6)
+
+## 第六版 · 原版战后怎样回到学校
+
+从同一存档启动两次。A 轮止于战后剧情，输入超时，保留了 B 轮未见的 14 个调用点。B 轮完整返回。下表按 B 轮截面列出主要变化。任务编号均为十进制，地址和偏移为十六进制。
+
+| 截面 | 请求字段 | 原生栈支持的工作体 | 当时读到的状态 |
+|---|---|---|---|
+| 1–4 | 0 → 1 → 13 | 开场 `5063A0`、标题 `45EB90`、读档 `4D9D50` | 进入 4 月第 2 周，进度与总数 1/1 |
+| 5–9 | 9 → 16 | 班级 `4AB7A0`、个人 `4B8D50`、准备 `4B8FF0`、战术 `451670` | 校内进度回到 0/1。截面 7 已请求 16，准备任务仍在，待处理为 1。下一截面战术接手，待处理归零 |
+| 10–11 | 11 → 12 | 单场战果 `4BD660`、总战果 `4C1AA0` | 仍为 4 月第 2 周，进度 1/1。两次采样间未截到请求 10 |
+| 12–13 | 6 → 7 | 剧情 `4D1A80`、周初 `49F4E0` | 剧情返回值 7。到周初截面已是 4 月第 3 周 |
+| 14–17 | 6 → 8 → 6 → 9 | 剧情、工作室 `4A1570`、剧情、班级与个人 | 剧情返回值依次为 8、9，最终回到学校 |
+
+**如何判定。** 读取任务管理器 32 条链，同时比对管理器和任务头的前后值。以登记线程号匹配 `421F88` 的返回地址 `421F8A`，再核对紧邻的内层返回地址在本轮 REA 查询中唯一落到虚表首槽的工作体。新增读档、单场战果、总战果、周初。A 和 B 各有 4,670 和 4,497 个稳定样本，另丢弃 327 和 301 个不稳定样本。保存去重后的 321 份线程现场，列出 726 条间接点证据。时间线是离散截面，线程栈可能省帧，不能据此推定两截面间的全部指令、请求或具体日期写入点。日期和交接只验证到这份原版存档回校，未做重制版整局比对。
+
+### 交接处容易漏掉的规则
+
+- **准备。** [五组计数测试](game_mechanisms.html#requests)表明，`4B8FF0` 在进度等于总数时请求 12，其他值先加一再请求 16。人为设置 2/1 也会变 3/1，说明判断条件是相等。未在正常游戏中看到超出总数。
+- **退出。** [旧档案的 27 组分支](game_mechanisms.html#conditions)区分战术脚本结束、任务返回、外层等待、确认与音频就绪。剧情还要等按键、界面及淡出。[等待后的 8 组测试](game_mechanisms.html#exit6)补上请求与清理顺序。单场战果 `4BD6BA → 4BD620` 先清理再请求 10。剧情在返回值非 −1 时先请求，再由 `4D1B1A → 4D1A40` 清理。−1 仍清理，选择字段保留 6，待处理为 0。每个剧情样本中 `56DE9B` 分派到 7 个数组清理目标，共 205 次。空环境的测试从最后等待后继续，跳过初始化、VM 循环和平台锁。22、24 只验证了人为给定后能转发，仍无自然首发证据。
+- **总战果。** [八组分流测试](game_mechanisms.html#requests)核对 [4C1AA0](../analysis/decomp_all/4c1aa0.c) 与 [已有战后分析](battle_return_audit.md)。`7F4491` 为零时，普通日期向 CH003 传 7，15 月第 4 周传 18，两者均请求 6，MVP 计数由 3 增至 4。非零优先于日期，`7F4505` 为零时请求 15，非零时写 `7E11A8=3` 并请求 13，两者在此段都不增加 MVP。探针截去外围初始化、等待、资源、成长与推进等调用，只核对分支、参数与局部写入。不能据此断言整个阶段不发成长。
+
+### 445 个函数和 3,475 处间接点
+
+重查 23,381 个函数内位置与 1,605 个返回点。A 有 105 份现场、B 有 120 份现场包含 `8496B1`，仍只支持启动函数 `8495E3` 的函数体。其余 13 个只有强制入口证据，431 个仍未见执行。计数按现场，同一次启动会重复出现。445 个地址保留在[原底表](game_mechanisms.html#residual5)。
+
+| 按指令地址互斥计数 | 第五版 | 本版 | 变化 |
+|---|---:|---:|---|
+| 隔离运行跟到具体目标 | 775 | 778 | 两个任务清理点，另有数组析构点从原先只见调用升为有目标 |
+| 有记录，缺连续目标 | 362 | 371 | 新增 4 个原生返回点和 6 个平台或替代调用，转出 1 个 |
+| 未见执行记录 | 2,338 | 2,326 | 新增 12 处，仍不能排除短时调用与其他路线 |
+
+两轮原生采样合计 62 处不同间接点。首次见到的 `40283C、410100` 位于绘制相关函数，接口目标仍未定。`421910、4223A8` 为临界区退出与进入。另从[旧隔离档案](game_mechanisms.html#handoffs)查出 8 个原先空白的点。旧档案和新探针合计新增 10 对点与目标，无一落入 445 个首地址。原生采样与隔离连续记录分列，禁止把跨轮记录拼成连续调用。旧版的[覆盖统计](game_mechanisms.html#coverage)保留当时数据，本版查[累计间接点](game_mechanisms.html#cumulative)。
+
+130 处未定固定调用对应 65 个槽，REA 均有相应引用。50 个槽能与两轮启动值比较，其中 24 个相同、26 个随进程变化。这 50 个在 B 轮战术时均与 B 启动时一致。其余 15 个只在战术时取值，12 个为零，3 个非零。无值指向 445 个函数的已知指令。指针不等于执行证据，不能仅凭进程地址命名。
+
+### 状态 21、45 到底能否触发
+
+[施加与来源](game_mechanisms.html#source6) · [预置效果测试](game_mechanisms.html#effect6)
+
+- `+45` 是战斗记录的字节偏移。**效果号 21** 在四个读取点都走默认分支，未施加状态。11 个直接施加点没找到传 21 的来源。状态表内有回调的事实仍保留。
+- **效果号 45** 预置到内存中的回放或联机队伍记录后能保留。绑定时工作槽会先清零。在所测攻击行 36 和空目标槽条件下，四个读取点均经 `48B2E0 → 48C3D0 → 490180 → 48F9D0` 写入槽索引 2（`+34`），状态 45、时长 3960，止于事件入口 `465140`。复制、绑定与读取分段测试。未执行外部传输，未证明会自然生成这条输入。技能编号 45 的攻击行效果是 46，不能混用。
+- 已核 20 件带效果物品、400 个场景槽的 23,629 次模板引用、800 组预设选择，以及一份 v7 档恢复的 65 人中职业非零的 36 人。6,376 个模板地址中，6,359 个完成转换，其中 112 个取攻击行 0 得到效果 20。17 个全零模板停在断言调用，保留未定。已完成的路径没有产出 21 或 45。脚本直接调用图覆盖 860 个函数，未见指定字节写法，仍可能有间接调用、宽写入、排队或别名。
+
+**仍需补证。** 23 个派生工作体尚有 11 个没有原生栈支持。优先核对多班连续战术时的请求 10、月 15 周 4 分流、特殊战果模式和任务 22、24 的首发条件。状态 45 还缺最初写入者，状态 21 还缺有效的施加路径。现有路线不足以判定任何未命中函数不可达。
+
+## 第五版记录
 
 2026-12-12 · 繁中安装版 · 代码基线 `a033bd4a` 加当前工作区 · [打开离线筛选页](game_mechanisms.html)
 
@@ -262,6 +314,33 @@
 
 ## 复算
 
+本版固定 `c90606bf`。使用 REA 6.4.0 和 Ghidra 12.1.3 查 202 份函数体、247 组引用和 128 组来调。摘要保留查询结果的散列、指令边界增量、调用、引用及来调。以下四份证据按 SHA-256 校验。
+
+| 本版证据 | SHA-256 |
+|---|---|
+| [REA](../analysis/game-mechanisms-rea-v6.json.gz) | `7729d21a47a4ae068078122205b0ea17d18d2039c07847dfd84344e69383b991` |
+| [两轮原生现场和槽值](../analysis/game-mechanisms-native-v6.json.gz) | `09ae2432a0bce8bb4df9a7cca9431f607e0431d3e3432f60e213a3a5121bc8bc` |
+| [隔离测试](../analysis/game-mechanisms-tests-v6.json.gz) | `75d2b5ff5b744decdf036c476ad35206277b277d45698145f12bbcf85595f86c` |
+| [交接旧档案增量](../analysis/game-mechanisms-handoff-v6.json.gz) | `86994d18b449623781c89038ca934dc6fde341c4b9d25cdf56a723b621fe8d75` |
+
+从仓库根目录执行。前两行核对本版探针和完整页面。第三行额外需要本机既有的战术档案。重新查询 REA 时指定空目录及包目录，再比对压缩摘要。
+
+```bash
+.venv-audit/Scripts/python.exe -B devtools/mechanism_exit_probes.py
+python -B devtools/game_mechanisms.py --check
+python -B devtools/mechanism_handoffs.py --check-source
+python -B -m devtools.rea_mechanisms "$base/run" --transition --package "$REA_PACKAGE"
+python -B -m devtools.rea_mechanisms "$base/summary.gz" --transition --summarize "$base/run"
+cmp "$base/summary.gz" analysis/game-mechanisms-rea-v6.json.gz
+python -B devtools/mechanism_transition.py --targets "$base/samples"
+```
+
+[现场复核](../devtools/mechanism_transition.py)可离线重做。需要重新采集时仅使用 F 盘专用 Windows 来宾机，验证隔离、D3D8、当前启动资格和代码页 950。本次预检回执位于 `.venv-audit/native-worker/preflight-mechanism6-20261212-b.json`，4,396 字节，SHA-256 `114c63cb1a5fcc88b7f3d586ce9306998d82384edbcc3e7706483e54ebc059b9`。它仅证明采集时的预检，下次开机需重新验证。私有父档 `.venv-audit/native-worker/new-game-flow-big5-20261202/returned.sav` 的 SHA-256 为 `a013b440046834c6693c8cb5be0217359da1a2558a7e7751e8da9bbdacbd4c7d`。两轮安装版执行文件 SHA-256 `030dca584a3a0b20751a72609f7acc823e8d79d820cebf1fcde8be6a791a9df7`，运行代码区 `401000–591FFF` 与分析映像对应区相同。56 份原存档的合并校验与设置文件校验在两轮前后均一致。
+
+把最后一行生成的两个列表、父档副本、[回校采集](../devtools/mechanism_native_replay.py)、[固定槽读取](../devtools/mechanism_native_slots.py)与 devtools 下的 capture_player_april、compare_sortie_native、observe_map01_gestures、observe_second_rally、observe_second_result、observe_second_strategies 六个 Python 文件放在来宾机 `C:/ChaomofaWorker/MechanismReview6`。来宾已部署项目和原版。通过来宾交互会话运行 `pythonw -B mechanism_native_replay.py r2`，选择字段为 16 时在来宾运行 `pythonw -B mechanism_native_slots.py`。采样短暂停住所读线程，时间与帧数不作性能依据。记录上限为 600 个截面、3,500 份线程现场、每轮压缩后 8 MiB。
+
+`native.gz` 解压为各轮 `data`，`current.json` 对应 `fixed`，容器同时存原件摘要。A 轮旧驱动在总战果自动点击 45 次后另补 13 次来宾点击，停在剧情等待超时，另记补充输入及停止阶段。B 轮扩大等待和点击预算，增加进度与待处理字段，使用库中驱动。复算历史帧用保存的现场，重新回放比较阶段与交接条件，采样地址、线程及时间可能变化。已移除临时来宾目录并确认还原系统区域及代码页 936。
+
 在有原始目录的项目根目录，用安装了 Capstone（本轮 5.0.7）的 Python 3.10 或更高版本运行 `python -B devtools/game_mechanisms.py --check`。去掉 `--check` 只重新生成 [离线页](game_mechanisms.html)。规则正文和试点标记由人复核，程序重算地址与数量、检查证据链接和筛选页一致性。若实现改动，先重新核对入口、受限日期和结论再更新快照。
 
 第五版固定 `4ea2595e` 的地址集合。使用 REA 6.4.0 与 Ghidra 12.1.3，对原镜像 `588b4288e4c737dc489d2b9bc0652cca85e3d668b1784942ef4b4bda916f1005` 以 5,927 个种子获取 1,688 份函数体、862 组引用和 451 组来调。[REA 摘要](../analysis/game-mechanisms-rea-v5.json.gz) SHA-256 为 `8c17e06dd0c8cf8a805f986f4b7cb07e4112276508a2b8ad09bd0a95a8c23ed1`。[探针摘要](../analysis/game-mechanisms-runtime-v5.json.gz) SHA-256 为 `e39aadf1648e38660782a34491a2cbfba891a72a49c23a07369bde32e841d2d9`。新增 1,197 组分派和规则样本、2,048 组附加段输入及旧探针入口统计。只保留摘要。[历史记录读取](../devtools/mechanism_history.py)、[回调表](../devtools/mechanism_callbacks.py)、[覆盖核对](../devtools/mechanism_runtime.py)直接复用仓库原件。对 REA 重新取证时使用空目录，`REA_PACKAGE` 指向包目录。仅核对现有证据时运行最后两行。
@@ -385,7 +464,7 @@ python -B -m devtools.rea_mechanisms "$base/summary.gz" --summarize "$base/run" 
 | D07 | 特定学生限制 | 静态 | 局部接入 | 参战名单由有资格的实际槽构成。 | 8/4对学生13还有训练动画资源限制。需确认原版同名单是否允许该次训练。 | [school_return_adventures:12](school_return_adventures.md#L12) · [school_return_adventures:293](../prototype/sim/school_return_adventures.gd#L293) |
 | D08 | 第23号任务 | 实测 | 样本吻合 | 模板23在15/5，类型4，首场景0。4AB7A0分支7提交后按日期走49EE30，周目加一夹到1–99，回4/0，状态5请求7，跳过通常的请求10。 | 四转五整档对照已吻合。触发条件为日期，未发现需要先选23号。场景0直接返回，不据此推定缺一场战斗或绑定MAP23。 | [4ab7a0:45](../analysis/decomp_all/4ab7a0.c#L45) · [4ab7a0:79](../analysis/decomp_all/4ab7a0.c#L79) · [49ee30:23](../analysis/decomp_all/49ee30.c#L23) · [4326d0:14](../analysis/decomp_all/4326d0.c#L14) · [m5_endings_and_cycles:20](m5_endings_and_cycles.md#L20) |
 | D09 | 关闭的任务 | 静态 | 常规未开 | 4A17B0要求存在位非零且同月同周。12、19、42、43存在位全零。19仍有7/5和类型2，其余三项日期和类型为零。 | 场景42、43另见网络槽68、69。学校常规过滤可确认，不能外推所有专用入口都关闭，也不计作四项重制缺失。 | [4a17b0:27](../analysis/decomp_all/4a17b0.c#L27) · [m3_battle_map_coverage:84](m3_battle_map_coverage.md#L84) · [44c200:1](../analysis/decomp_all/44c200.c#L1) |
-| D10 | 战术交接 | 实测 | 局部接入 | 学校提交冻结本周计划，移交队伍、成长与场景，交接本身不发奖励。 | 准备与实际场景之间仍按任务分支，需查中断重读是否重复老化账本。 | [school_return_adventures:20](school_return_adventures.md#L20) · [school_adventure_preparation:3](school_adventure_preparation.md#L3) |
+| D10 | 战术交接 | 实测 | 局部接入 | 学校提交冻结本周计划，移交队伍、成长与场景，交接本身不发奖励。进度等于总数才进总战果，否则加一后请求战术。 | 准备与实际场景之间仍按任务分支，需查中断重读是否重复老化账本。请求字段会先于任务替换变化。 | [school_return_adventures:20](school_return_adventures.md#L20) · [school_adventure_preparation:3](school_adventure_preparation.md#L3) · [请求分支](game_mechanisms.html#requests) |
 | D11 | 部署与出场 | 实测 | 局部接入 | 场景5在场景构造后经468910、49A480执行学校布阵。 | 已有该场部署、单位构造及后续开场记录。其他阵型和不同人数不能套用此样本。 | [school_formation_placement:3](school_formation_placement.md#L3) · [school_deployment_tail:3](school_deployment_tail.md#L3) · [school_sortie_units:1](../prototype/sim/school_sortie_units.gd#L1) |
 | D12 | 原版教学与本地练习 | 实测 | 局部接入 | 场景80用教学脚本。联机场景108也用MAP80地形，包却为T0008。场景71、42、43出现在网络选图表里。 | 试玩提供教学和本地练习。体验版任务2选项1装载80。唯一常量请求在82战后，未见正常首发或联机同步验证。 | [m3_battle_map_coverage:5](m3_battle_map_coverage.md#L5) · [school_playground:203](../prototype/ui/school_playground.gd#L203) · [network_battle_session:1](../prototype/sim/network_battle_session.gd#L1) · [场景回读](game_mechanisms.html#reload) |
 | D13 | 自定义地形练习 | 静态 | 常规未开 | 场景93、94在60BC78均指T0090。432100落到43243C默认断言，学校和网络两表未见对应引用。 | 地形MAP23、30在重制可练习，胜负条件自定。保留原资源引用，不能算成原版两场任务。 | [432100:224](../analysis/decomp_all/432100.c#L224) · [m3_battle_map_coverage:39](m3_battle_map_coverage.md#L39) · [verify_m3_unused_map_routes:18](../devtools/verify_m3_unused_map_routes.py#L18) · [network_battle_session:20](../prototype/sim/network_battle_session.gd#L20) |
@@ -402,13 +481,13 @@ python -B -m devtools.rea_mechanisms "$base/summary.gz" --summarize "$base/run" 
 | E06 | 十二月入队 | 实测 | 局部接入 | 309两个选择在所测34人档中都保持名册大小，退出两旗标为9和0，返校后为11和1。 | 原档战后要求19、20、21都已经在校，缺员入队路径没有覆盖。 | [m4_story_acceptance:15](m4_story_acceptance.md#L15) · [school_native_campaign:109](../prototype/sim/school_native_campaign.gd#L109) · [school_native_return:179](../prototype/sim/school_native_return.gd#L179) |
 | E07 | 事件旗标 | 静态 | 局部接入 | 151实际进入4C4750，写7A55F6并依第二参数设置7E11A0。4D12D0对应156。 | 纠正旧脚本表的地址混用。重制151直接写两个值，第二参数非0或1时的归一化及音效副作用待核。 | [4c4750:25](../analysis/decomp_all/4c4750.c#L25) · [4ce8f0:474](../analysis/decomp_all/4ce8f0.c#L474) · [school_ybc_player:132](../prototype/sim/school_ybc_player.gd#L132) |
 | E08 | 通用槽读取 | 静态 | 局部接入 | 153在此章节目录中只遇到特定参数组合。 | 解释器仅接纳1、6、0。其他输入和可写单元语义未建立通用对照。 | [school_ybc_player:135](../prototype/sim/school_ybc_player.gd#L135) · [4ce8f0:480](../analysis/decomp_all/4ce8f0.c#L480) |
-| E09 | 周历与评级 | 实测 | 局部接入 | CH001管新周，CH002管回学校，CH003管课后或战后。169读取任务评级，章节分支随之变化。新闻按月×5+周−1，开课按月×6+周。 | 评级路径有受控例子。独立开章通过仍需核对从真实周历自然进入的前置写入。 | [school_year_loop:7](school_year_loop.md#L7) · [m4_story_acceptance:13](m4_story_acceptance.md#L13) · [school_ybc_player:250](../prototype/sim/school_ybc_player.gd#L250) · [七项对照](game_mechanisms.html#activation) |
-| E10 | 非章节脚本 | 静态 | 局部接入 | 直载CH001、CH002、CH003、MM001、MVP、MENU001，另8份YSTEXT可追到资料池。15及172共424条指向现存文件，另有MAP+A8指向本目录未见的SHITUMU.YBC。 | 四根可沿静态边追到150份。MM001另增26份，菜单链再增30份。64个直接请求无22或24，唯一变量请求只见返回旧值或菜单自返22等。FUNCTIONEXP、HATUBAI和MAP仍无已知根。重制章节覆盖见E01–02。 | [49e2b0:20](../analysis/decomp_all/49e2b0.c#L20) · [49f4e0:23](../analysis/decomp_all/49f4e0.c#L23) · [4a1570:45](../analysis/decomp_all/4a1570.c#L45) · [4c1aa0:67](../analysis/decomp_all/4c1aa0.c#L67) · [4a6f90:141](../analysis/decomp_all/4a6f90.c#L141) · [4bdac0:129](../analysis/decomp_all/4bdac0.c#L129) · [4d6420:21](../analysis/decomp_all/4d6420.c#L21) |
+| E09 | 周历与评级 | 实测 | 局部接入 | CH001管新周，CH002管回学校，CH003管课后或战后。169读取任务评级，章节分支随之变化。新闻按月×5+周−1，开课按月×6+周。原生回校依次读到三个剧情返回值7、8、9。 | 评级路径有受控例子。独立开章通过仍需核对从真实周历自然进入的前置写入。此次从4月第2周走到第3周。 | [school_year_loop:7](school_year_loop.md#L7) · [m4_story_acceptance:13](m4_story_acceptance.md#L13) · [school_ybc_player:250](../prototype/sim/school_ybc_player.gd#L250) · [七项对照](game_mechanisms.html#activation) · [回校时间线](game_mechanisms.html#timeline) |
+| E10 | 非章节脚本 | 静态 | 局部接入 | 直载CH001、CH002、CH003、MM001、MVP、MENU001，另8份YSTEXT可追到资料池。15及172共424条指向现存文件，另有MAP+A8指向本目录未见的SHITUMU.YBC。 | 四根可沿静态边追到150份。MM001另增26份，菜单链再增30份。64个直接请求无22或24，唯一变量请求只见返回旧值或菜单自返22等。FUNCTIONEXP、HATUBAI和MAP仍无已知根。重制章节覆盖见E01–02。强制返回22、24均可转发，首发仍未见。 | [49e2b0:20](../analysis/decomp_all/49e2b0.c#L20) · [49f4e0:23](../analysis/decomp_all/49f4e0.c#L23) · [4a1570:45](../analysis/decomp_all/4a1570.c#L45) · [4c1aa0:67](../analysis/decomp_all/4c1aa0.c#L67) · [4a6f90:141](../analysis/decomp_all/4a6f90.c#L141) · [4bdac0:129](../analysis/decomp_all/4bdac0.c#L129) · [4d6420:21](../analysis/decomp_all/4d6420.c#L21) · [退出探针](game_mechanisms.html#exit6) |
 | E11 | 战术包第二组 | 静态 | 局部接入 | 46B760调用430400。跨格后事件号非零、与单位+4E6不同且阵营位匹配时记录触发者。4551C0预检组1与事件号，通过后4549D0加载同组同号。 | 17包共61个非填充段，含异常记录。已有特定场景的条件处理，尚未核到覆盖全部格子事件的通用分派。组1的6、97、98、99、115、125、126、160不应按组0覆盖。 | [46b760:45](../analysis/decomp_all/46b760.c#L45) · [430400:32](../analysis/decomp_all/430400.c#L32) · [496f10:24](../analysis/decomp_all/496f10.c#L24) · [4551c0:1](../analysis/decomp_all/4551c0.c#L1) · [4549d0:1](../analysis/decomp_all/4549d0.c#L1) · [455060:1](../analysis/decomp_all/455060.c#L1) · [scene5_condition_selection:22](../prototype/sim/scene5_condition_selection.gd#L22) |
 | E12 | 异常段边界 | 实测 | 常规未开 | T0080、T0082、T0090共40段，30段只含一条，10段均有11号跳向末条，末号分别148、137、129。31段未见19，其余9段在内部有长8的19。 | 强制从4CE460装入，35段缺参前停，5段进19清理。学校和初始联机含后继75个索引未选三包，体验版分支未见常规首发。旧编号来源待查。 | [4ce460:15](../analysis/decomp_all/4ce460.c#L15) · [4ce560:20](../analysis/decomp_all/4ce560.c#L20) · [4ce8f0:41](../analysis/decomp_all/4ce8f0.c#L41) · [ybc32_disasm:66](../tools/ybc32_disasm.py#L66) · [mechanism_probes:174](../devtools/mechanism_probes.py#L174) · [三版探针](../devtools/mechanism_entry_probes.py) · [异常路径](game_mechanisms.html#paths) |
 | E13 | 肖像短参数 | 实测 | 常规未开 | 共18条长12的30号，组0的6条见于T0080组0子段10及T0090组0子段2、3。组1另12条见T0082与T0090子段1–3。在前三段，入口可跳至末条或进55号，后一路在短30前先遇长8的19。 | 9段逐一核两条分支。跳转经55到19清理，顺序分支先遇短100，按标长继续也会跳过短30。未见运行时改派。 | [4c61c0:1](../analysis/decomp_all/4c61c0.c#L1) · [4c6330:18](../analysis/decomp_all/4c6330.c#L18) · [4ce8f0:41](../analysis/decomp_all/4ce8f0.c#L41) · [school_retained_portrait:7](school_retained_portrait.md#L7) · [三版探针](../devtools/mechanism_entry_probes.py) · [异常路径](game_mechanisms.html#paths) |
 | E14 | 战术工作等待 | 实测 | 局部接入 | 118经42D9F0到497980进入工作等待，需要世界侧解除。130经42E340到4988D0求值并发命令。 | 已有场景5等局部链。需将每处命令和实际完成回调对齐，编译器标签不足以确认行为。 | [battle_scripts:48](battle_scripts.md#L48) · [battle_return_audit:281](battle_return_audit.md#L281) |
-| E15 | 战术脚本退出 | 实测 | 局部接入 | 112在T0005子段20后仍有等待、动画与END。其消费者发单位命令。脚本任务先判断后继请求再清理，战果任务先清理再请求10。 | 退出要追到任务选择、战果及学校。独立收尾与评分模块已存在。 | [battle_return_audit:9](battle_return_audit.md#L9) · [tactics_exit_handshake:1](../prototype/sim/tactics_exit_handshake.gd#L1) · [第五版任务](game_mechanisms.html#tasks) |
+| E15 | 战术脚本退出 | 实测 | 局部接入 | 112在T0005子段20后仍有等待、动画与END。其消费者发单位命令。脚本任务先判断后继请求再清理，战果任务先清理再请求10。剧情返回−1只清理，保留旧选择且不置待处理。 | 独立收尾与评分模块已存在。实机已到下周学校，未截到两种战果间的短请求。 | [battle_return_audit:9](battle_return_audit.md#L9) · [tactics_exit_handshake:1](../prototype/sim/tactics_exit_handshake.gd#L1) · [第五版任务](game_mechanisms.html#tasks) · [交接分支](game_mechanisms.html#conditions) |
 | E16 | 短记录148 | 实测 | 常规未开 | T0080组0子段7–10及组1子段4–9共10条长4的148。9条独占一段，组0子段10的11号可从代码+2C跳到+10C。 | 9个独占段与T0086同位置单条19只差编号，装载后到4D0FB0即停。另一个段的条件跳转进19清理，顺序边先遇短100。场景目标和地图事件均未选这些段。 | [4d0fb0:18](../analysis/decomp_all/4d0fb0.c#L18) · [mechanism_probes:174](../devtools/mechanism_probes.py#L174) · [4ce8f0:41](../analysis/decomp_all/4ce8f0.c#L41) · [battle_return_audit:13](battle_return_audit.md#L13) · [三版探针](../devtools/mechanism_entry_probes.py) · [异常路径](game_mechanisms.html#paths) |
 | E17 | 音乐及配音 | 实测 | 局部接入 | 63选曲、64停止、65用低16位选表和高16位选语音。 | 章节分支生成媒体提示，确认指令顺序不代表声画时点或每个设备输出都已对照。 | [m6_original_media:7](m6_original_media.md#L7) · [school_ybc_player:266](../prototype/sim/school_ybc_player.gd#L266) |
 | E18 | 演示与片尾 | 实测 | 已见差异 | 场景23演示循环，场景18片尾原程序转场9。 | 重制可重看演示，结业片尾后返回学年结束页。转场去向与原程序不同。 | [m6_original_media:18](m6_original_media.md#L18) · [school_playground:630](../prototype/ui/school_playground.gd#L630) |
@@ -448,7 +527,7 @@ python -B -m devtools.rea_mechanisms "$base/summary.gz" --summarize "$base/run" 
 | G04 | 魔法与固定效果 | 实测 | 已见差异 | 488BC0中命中特效非零且主表+5为2时，模式1–3走4826F0减抗保底1，4–6走482810加随机余数，浮动零时不取数。技能29第四属性100，效果3032入队前数值10至19。 | 重制对29跳过浮动取10。原版从482B50进入，单个目标消耗4次随机。484080另有固定值代码，未见此链调用它。尚未比较最终HP。 | [482b50:47](../analysis/decomp_all/482b50.c#L47) · [488bc0:289](../analysis/decomp_all/488bc0.c#L289) · [488bc0:339](../analysis/decomp_all/488bc0.c#L339) · [482810:17](../analysis/decomp_all/482810.c#L17) · [484080:71](../analysis/decomp_all/484080.c#L71) · [mechanism_probes:116](../devtools/mechanism_probes.py#L116) · [school_sortie_session:1510](../prototype/sim/school_sortie_session.gd#L1510) · [school_sortie_session:1524](../prototype/sim/school_sortie_session.gd#L1524) |
 | G05 | 属性与技能修正 | 实测 | 局部接入 | 488AF0先合并基础与地形，允许时依次调48A260命中、48A380威力、48A730浮动。模式取6D4E58行内+1、+4、+5。4DEAF0在738AF8的状态11槽。 | 纠正旧表把浮动当命中、把状态回调当通用等级函数的解释。99项模式、10个出击命令编号和70个状态槽分别列。24项技能与11项状态数值回调已受控进入。时长为0跳过数值回调。 | [488af0:17](../analysis/decomp_all/488af0.c#L17) · [4de8f0:15](../analysis/decomp_all/4de8f0.c#L15) · [48a730:1](../analysis/decomp_all/48a730.c#L1) · [4dea30:1](../analysis/decomp_all/4dea30.c#L1) · [4deaf0:1](../analysis/decomp_all/4deaf0.c#L1) · [school_sortie_session:116](../prototype/sim/school_sortie_session.gd#L116) · [mechanism_probes:100](../devtools/mechanism_probes.py#L100) · [第五版技能](game_mechanisms.html#skills) |
 | G06 | 恢复与资源 | 静态 | 局部接入 | 492C20恢复量由基础值和属性比例组成，恢复和MP各有事件入口。 | 48号技能在一月分支有20次恢复记录。自然恢复、倒下和满值溢出的交互待核。 | [battle_mechanics:179](battle_mechanics.md#L179) · [sortie_skill_visual_coverage:30](sortie_skill_visual_coverage.md#L30) · [school_sortie_session:1100](../prototype/sim/school_sortie_session.gd#L1100) |
-| G07 | 附加状态 | 实测 | 局部接入 | 492320、492680按记录+7第四属性分五档，成功调4902E0清16字节槽。490180负责施加，冲突时只清旧项，否则新优先级不低于原值才可替换并回调。 | 50对14、51对15为冲突例。490A50中时长0不倒数，正时长减至0清槽。抗性取值由状态行+4决定，缩放后时长至少184才保留。11和12按目标职业的攻击类型分流。重制有护盾和毒等分支，未逐槽验证冲突与跨层清除。 | [492320:39](../analysis/decomp_all/492320.c#L39) · [492680:1](../analysis/decomp_all/492680.c#L1) · [4902e0:16](../analysis/decomp_all/4902e0.c#L16) · [490180:33](../analysis/decomp_all/490180.c#L33) · [48ff70:34](../analysis/decomp_all/48ff70.c#L34) · [48fe50:25](../analysis/decomp_all/48fe50.c#L25) · [490a50:20](../analysis/decomp_all/490a50.c#L20) · [mechanism_probes:142](../devtools/mechanism_probes.py#L142) · [school_sortie_session:1560](../prototype/sim/school_sortie_session.gd#L1560) · [school_sortie_session:1587](../prototype/sim/school_sortie_session.gd#L1587) · [第五版状态](game_mechanisms.html#effects) |
+| G07 | 附加状态 | 实测 | 局部接入 | 492320、492680按记录+7第四属性分五档，成功调4902E0清16字节槽。490180负责施加，冲突时只清旧项，否则新优先级不低于原值才可替换并回调。预置效果45可在空槽条件下施加，21走默认分支。 | 50对14、51对15为冲突例。490A50中时长0不倒数，正时长减至0清槽。抗性取值由状态行+4决定，缩放后时长至少184才保留。11和12按目标职业的攻击类型分流。重制有护盾和毒等分支，未逐槽验证冲突与跨层清除。状态21和45尚无正常获取证据。 | [492320:39](../analysis/decomp_all/492320.c#L39) · [492680:1](../analysis/decomp_all/492680.c#L1) · [4902e0:16](../analysis/decomp_all/4902e0.c#L16) · [490180:33](../analysis/decomp_all/490180.c#L33) · [48ff70:34](../analysis/decomp_all/48ff70.c#L34) · [48fe50:25](../analysis/decomp_all/48fe50.c#L25) · [490a50:20](../analysis/decomp_all/490a50.c#L20) · [mechanism_probes:142](../devtools/mechanism_probes.py#L142) · [school_sortie_session:1560](../prototype/sim/school_sortie_session.gd#L1560) · [school_sortie_session:1587](../prototype/sim/school_sortie_session.gd#L1587) · [第五版状态](game_mechanisms.html#effects) · [状态入口](game_mechanisms.html#source6) |
 | G08 | 事件队列 | 实测 | 局部接入 | 512槽事件池通过链表排队，物理、MP、恢复分别入队，493450统一消费。 | 受击8和9号请求还要在后续单位更新处理。需核并发事件顺序及池满时行为。 | [battle_mechanics:185](battle_mechanics.md#L185) · [battle_combat_aftermath:15](battle_combat_aftermath.md#L15) |
 | G09 | 技能命令 | 静态 | 局部接入 | 装备状态、MP、角色状态、目标类别和动作资源共同限制施放。 | 当前通用个人指令为11、20、29、31、57、59，2、48、55、75另走一月分支。装配名单与可发令名单不完全相同。 | [school_sortie_session:116](../prototype/sim/school_sortie_session.gd#L116) · [school_sortie_session:1143](../prototype/sim/school_sortie_session.gd#L1143) · [sortie_skill_visual_coverage:36](sortie_skill_visual_coverage.md#L36) |
 | G10 | 施法与效果 | 静态 | 局部接入 | 611538的612行中73行显式引用效果。施法、释放、目标同步和命中分别取值。 | 无显式引用仍可能有动作或通用命中光。空图层仍可能发布事件，需对照时点。 | [sortie_skill_visual_coverage:3](sortie_skill_visual_coverage.md#L3) · [sortie_skill_visual_coverage:27](sortie_skill_visual_coverage.md#L27) |
@@ -481,7 +560,7 @@ python -B -m devtools.rea_mechanisms "$base/summary.gz" --summarize "$base/run" 
 | I01 | 评分与时间 | 实测 | 局部接入 | 场景5取108000减剩余，耗时不超过18000、36000和更长分三档。 | 未激活敌人、召唤物、参与者计数另有条件，不能把本场阈值用于全部任务。 | [school_battle_settlement:11](school_battle_settlement.md#L11) · [school_battle_settlement:1](../prototype/sim/school_battle_settlement.gd#L1) |
 | I02 | 点数包 | 实测 | 局部接入 | 4BBD40按参与数、班级关系均值等计算点数，人数1到3取相同加成索引。 | 有单场和多人核对。高贡献、不同班级排列及异常边界另核。 | [school_battle_settlement:12](school_battle_settlement.md#L12) · [m3_battle_map_coverage:35](m3_battle_map_coverage.md#L35) |
 | I03 | 战利品 | 实测 | 已见差异 | 事件位选掉落组，4BCA40按权重抽取。原档记录物品状态。 | 首战返校档曾分别差6和10字节，集中于随机掉落和技能状态。两局随机输入不同，尚不能归因于抽取算法。 | [character_growth:246](character_growth.md#L246) · [original_player_flow:33](original_player_flow.md#L33) |
-| I04 | 分阶段确认 | 实测 | 局部接入 | 4BBCC0先等级道具再点包，本轮确认后4C00C0应用成长，总战果确认且MVP就绪后发布履历等。 | 现有阶段化结算可查。重读、中断和重复确认需保证每阶段只写一次。 | [school_battle_settlement:14](school_battle_settlement.md#L14) · [school_battle_confirmation:1](../prototype/sim/school_battle_confirmation.gd#L1) |
+| I04 | 分阶段确认 | 实测 | 局部接入 | 4BBCC0先等级道具再点包，本轮确认后4C00C0应用成长，总战果确认且MVP就绪后发布履历等。总战果分支取决于模式与日期。常规与末周分支增加MVP，特殊模式在该段不增加。 | 现有阶段化结算可查。重读、中断和重复确认需保证每阶段只写一次。两种战果均已在原生栈确认。 | [school_battle_settlement:14](school_battle_settlement.md#L14) · [school_battle_confirmation:1](../prototype/sim/school_battle_confirmation.gd#L1) · [任务实证](game_mechanisms.html#work) |
 | I05 | 有向关系 | 实测 | 局部接入 | 4BF9E0分待命、同班、师生及场次评级按序更新。待命对参战者减1，反向不对称。 | 既有授课和战后确认对照。关系又会影响下次班级均值。 | [school_course_confirmation:19](school_course_confirmation.md#L19) · [school_battle_settlement:27](school_battle_settlement.md#L27) |
 | I06 | MVP | 实测 | 局部接入 | 4C00C0按班和槽只用严格更大的正值替换候选，同分取先。4C1AA0将普通次数限制在0到5。 | 无正候选与特殊分支待核。MVP对白脚本的存在不证明每个候选均能触发。 | [school_battle_settlement:28](school_battle_settlement.md#L28) · [school_battle_confirmation:1](../prototype/sim/school_battle_confirmation.gd#L1) |
 | I07 | 归队与资格 | 实测 | 局部接入 | 任务41后072把离队角色按个人记录重新加入，再处理资格、技能和装备。 | 试玩有归队记录。新生、已离队者、重复添加三条路径需分别比较。 | [school_november_forty_one:15](school_november_forty_one.md#L15) · [school_postbattle_return:7](school_postbattle_return.md#L7) |

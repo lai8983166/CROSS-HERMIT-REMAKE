@@ -407,7 +407,8 @@ def review():
                 ports[a] = status
     for label, path in re.findall(r'\[([^\]\n]+)\]\(([^)]+)\)', source):
         if path in {OUT.name+'#'+k for k in ('upstream','candidates','variants','activation','residual','paths','reload','fixed','loaders','values',
-                 'fourth','runtime','residual5','indirect','witness','dispatch','appendix','tasks','skills','effects','vectors','internal','frames','coverage')}:
+                 'fourth','runtime','residual5','indirect','witness','dispatch','appendix','tasks','skills','effects','vectors','internal','frames','coverage',
+                 'return6','cumulative','timeline','live','work','slots6','exit6','requests','handoffs','conditions','source6','effect6')}:
             require("'#"+path.partition('#')[2]+"'" in PAGE, path)
             continue
         base, _, num = path.partition('#L')
@@ -470,15 +471,17 @@ def tables():
         from .mechanism_upstream import third_review
         from .mechanism_activation import fourth_review
         from .mechanism_runtime import fifth_review
+        from .mechanism_transition import sixth_review
     else:
         from mechanism_review import extend
         from mechanism_upstream import third_review
         from mechanism_activation import fourth_review
         from mechanism_runtime import fifth_review
+        from mechanism_transition import sixth_review
     extend(ROOT, DATA, IMAGE, commands, segments, db)
     third_review(ROOT, DATA, IMAGE, commands, segments, db)
     fourth_review(ROOT, DATA, IMAGE, commands, segments, db)
-    return fifth_review(ROOT, IMAGE, db)
+    return sixth_review(ROOT, IMAGE, fifth_review(ROOT, IMAGE, db))
 
 
 PAGE = r"""<!doctype html>
@@ -529,7 +532,7 @@ button:disabled{color:#81918f;background:#eee;cursor:default}footer{color:#576d6
 @media(max-width:780px){header>div{display:block}.kpi button{min-width:105px;padding:4px 8px}.kpi b{font-size:18px}main{padding:13px}.frame{max-height:68vh}nav button{padding:5px 7px}}
 </style></head>
 <body><header><div><section><small>CROSS HERMIT　 /　 2026.12.12　 /　 05</small>
-<h1>全游戏机制清单</h1><p>445 个函数中，1 个有原生栈证据。3,475 处间接点中，1,137 处有记录，775 处在隔离执行中跟到目标。</p></section>
+<h1>全游戏机制清单</h1><p>第六版 · 从读档到战后回校，原生栈支持 12 个任务工作体。3,475 处间接点中，1,149 处有记录，778 处跟到隔离目标。</p></section>
 <a href="game_mechanisms.md">范围、统计口径与复算 ↗</a></div></header>
 <main><section class="kpi" aria-label="按重制判定筛选"></section><nav aria-label="索引"></nav>
 <div class="controls"><input type="search" id="search" aria-label="搜索当前表"><span id="filters" style="display:contents"></span>
@@ -557,13 +560,13 @@ for(const title of Object.keys(colors)){
 db.forEach(([title,_,rows],i)=>{
   let b=button(title,()=>openTable(i));b.append(el('span',String(rows.length)));nav.push(b);$('nav').append(b)
 });
-$('nav').prepend(...[41,53,42,43,44,52,45,47,48,49,51,50,46,33,34,35,39,38,40,36,37,0,26,27,28,29,30,31,32,10].map(i=>nav[i]));
+$('nav').prepend(...[54,56,58,55,57,61,60,64,65,62,63,59,41,53,42,43,44,52,45,47,48,49,51,50,46,33,34,35,39,38,40,36,37,0,26,27,28,29,30,31,32,10].map(i=>nav[i]));
 function restart(){page=0;draw()}
 function openTable(i,first=''){
   tab=i;$('.frame').scrollLeft=0;query.value='';sort=-1;sign=1;nav.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
   const [title,names,rows,filters,note]=db[i];columns=names.split(' ');
   query.placeholder='搜索'+title+'，可输入多个关键词';$('#note').textContent=note;
-  $('table').className=[0,10,26,33,41].includes(i)?'rules':i===27?'origins':i===35?'residual':i===43?'sites':[42,44,45,46,47,48,49,50,51,52,14,19,20,21,22,23,25,28,29,31,34,37,38,39].includes(i)?'wide':'';$('#filters').replaceChildren();
+  $('table').className=[0,10,26,33,41,54].includes(i)?'rules':i===27?'origins':i===35?'residual':i===43?'sites':[55,56,57,58,59,60,61,62,63,64,65,42,44,45,46,47,48,49,50,51,52,14,19,20,21,22,23,25,28,29,31,34,37,38,39].includes(i)?'wide':'';$('#filters').replaceChildren();
   selects=filters.map((k,j)=>{
     let s=el('select');s.setAttribute('aria-label',columns[k]);
     for(let val of ['*',...Array.from(new Set(rows.map(r=>r[k]))).sort()]){
@@ -575,8 +578,8 @@ function openTable(i,first=''){
 function findAddress(i,name){openTable(i);query.value='='+name;restart()}
 function cell(row,k){
   const box=el('td'),v=row[k];
-  if([0,10,26,33,41].includes(tab)&&k===7){v.forEach(([label,p])=>box.append(link(label,p)))}
-  else if([0,10,26,33,41].includes(tab)&&k===4)box.append(badge(v));
+  if([0,10,26,33,41,54].includes(tab)&&k===7){v.forEach(([label,p])=>box.append(link(label,p)))}
+  else if([0,10,26,33,41,54].includes(tab)&&k===4)box.append(badge(v));
   else if([8,9,19,20,21,24,25,27,28,34,35,36,37,40].includes(tab)&&k===0&&v)box.append(link(v,'../analysis/decomp_all/'+v.toLowerCase()+'.c'+([9,19].includes(tab)?'#L'+row[1]:'')));
   else if((tab===3&&k===3||tab===4&&k>0||tab===5&&k===3||tab===12&&k===3||tab===14&&k===9||tab===18&&k>=3||tab===23&&k===0||tab===34&&k===3)&&namesOfFunctions.has(v))
     box.append(link(v,'../analysis/decomp_all/'+v.toLowerCase()+'.c'));
@@ -595,6 +598,15 @@ function cell(row,k){
   }
   else if(tab===43&&k===13&&v)box.append(button(v,()=>findAddress(52,row[0])));
   else if(tab===44&&k===3||tab===52&&k===4)box.append(link(v,'../'+v));
+  else if(tab===55&&k===0)box.append(button(v,()=>findAddress(43,v)));
+  else if(tab===55&&[4,5].includes(k)&&v)box.append(button(v,()=>findAddress(k===4?57:62,row[0])));
+  else if([57,62].includes(tab)&&k===0)box.append(button(v,()=>findAddress(55,v)));
+  else if(tab===56&&k===1&&row[10])box.append(button(String(v),()=>{
+    openTable(57,row[0]);selects[1].value=String(v);restart()
+  }));
+  else if(tab===58&&k===2&&row[5])box.append(button(v,()=>{
+    openTable(57);selects[3].value=row[0];selects[2].value='相邻栈与虚表';restart()
+  }));
   else if(tab===53&&k===0)box.append(button(v,()=>openTable(43,v)));
   else if((tab===42&&[0,7].includes(k)||tab===43&&[6,11,12].includes(k)||tab===44&&k===6||
     tab===45&&k===4||tab===47&&[0,1,3,4].includes(k)||tab===48&&k===1||tab===50&&[1,3,4,5].includes(k)||
@@ -610,7 +622,7 @@ function draw(){
   cards.forEach(([b,t])=>b.setAttribute('aria-pressed',tab===0&&selects[0].value===t));
   const [, ,all,filters]=db[tab],terms=query.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
   let rows=all.filter(r=>filters.every((k,j)=>selects[j].value==='*'||selects[j].value===String(r[k])) &&
-    terms.every(t=>[27,28,34,35,36,37,42,43,44,45,46,50,51,52].includes(tab)&&t.startsWith('=')?r[0].toLowerCase()===t.slice(1):r.join(' ').toLowerCase().includes(t)));
+    terms.every(t=>[27,28,34,35,36,37,42,43,44,45,46,50,51,52,55,57,58,59,62].includes(tab)&&t.startsWith('=')?r[0].toLowerCase()===t.slice(1):r.join(' ').toLowerCase().includes(t)));
   if(sort>=0)rows.sort((a,b)=>sign*(typeof a[sort]==='number'&&typeof b[sort]==='number'?
       a[sort]-b[sort]:String(a[sort]).localeCompare(String(b[sort]),'zh-CN',{numeric:true})));
   const hdr=el('tr');
@@ -655,7 +667,19 @@ function start(){
   else if(location.hash==='#internal')openTable(51)
   else if(location.hash==='#frames')openTable(52)
   else if(location.hash==='#coverage')openTable(53)
-  else openTable(41)
+  else if(location.hash==='#return6')openTable(54)
+  else if(location.hash==='#cumulative')openTable(55)
+  else if(location.hash==='#timeline')openTable(56)
+  else if(location.hash==='#live')openTable(57)
+  else if(location.hash==='#work')openTable(58)
+  else if(location.hash==='#slots6')openTable(59)
+  else if(location.hash==='#exit6')openTable(60)
+  else if(location.hash==='#requests')openTable(61)
+  else if(location.hash==='#handoffs')openTable(62)
+  else if(location.hash==='#conditions')openTable(63)
+  else if(location.hash==='#source6')openTable(64)
+  else if(location.hash==='#effect6')openTable(65)
+  else openTable(54)
 }
 window.addEventListener('hashchange',start);start();
 </script></body></html>
