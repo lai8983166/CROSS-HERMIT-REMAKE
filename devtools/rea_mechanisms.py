@@ -1,4 +1,4 @@
-"""Offline REA/Ghidra cross-check for the second mechanism inventory.
+"""Offline REA/Ghidra cross-check for the mechanism inventory.
 
 From the repository root run python -B -m devtools.rea_mechanisms NEW_DIR
 --package PATH_TO_rea-agents. Only run against the known local image.
@@ -43,7 +43,28 @@ def seeds():
     return sorted(entries | switches), sorted(switches)
 
 
-def run(directory, package, remaining=False, recheck=False):
+EXTRA = """
+496390 4963d0 496410 496450 496490 451670 4653d0 4964f0 496690 4967b0 4968b0 4969d0
+4a6f90 4a7c40 4a6460 4ab7a0 4b8d50 49e2b0 439e30 4d1a80 4ce210 4ce460 4ce4b0 4ce560 4ce8f0
+4551c0 455060 4549d0 454fa0 436500 4327e0 432100 430400 496e70 496f10 4d0fb0
+42c720 42e240 42ebc0 4c61c0 4c6330 4c23f0 4c2610 4c1eb0 4d6420
+""".split()
+DATA3 = '5a07fc 5a07e8 5a09e4 7e0f04 7a4a00 7a4ad8 7a4ae4 7d7c28 60bc78 49e4d3 4a7bd6'.split()
+
+
+def pending():
+    import subprocess
+    baseline = subprocess.check_output(
+        ['git','show','72ce64b3:docs/game_mechanisms.html'], cwd=ROOT).decode('utf8')
+    tables = json.JSONDecoder().raw_decode(baseline.split('const db=',1)[1])[0]
+    names = [r[0] for r in tables[20][2] if r[1]=='待找上游']
+    if hashlib.sha256(' '.join(names).encode()).hexdigest() != (
+            'cf0e45a47e5112425dfe18fb34c71c2ff5793a4dcadb363d2a114e0f7f718b59'):
+        raise ValueError('Unexpected v2 cohort')
+    return [name.lower() for name in names]
+
+
+def run(directory, package, remaining=False, recheck=False, upstream=False):
     def identity():
         if hashlib.sha256(TARGET.read_bytes()).hexdigest() != SHA:
             raise ValueError('Unrecognized game image')
@@ -59,6 +80,8 @@ def run(directory, package, remaining=False, recheck=False):
         targets = sorted(set(addresses)-set(targets))
     if recheck:
         addresses = targets = '415570 837d03 572560 576b40 57de80 57e0f0'.split()
+    elif upstream:
+        addresses = targets = sorted(set(pending()+EXTRA))
     seed = directory/'roots.tsv'
     seed.write_text(''.join(f'0x{a}\tfunction\tcheck_{a}\n' for a in addresses),
                     encoding='utf8', newline='\n')
@@ -101,12 +124,13 @@ def run(directory, package, remaining=False, recheck=False):
             call('binary_overview')
             for i, a in enumerate(targets):
                 call('procedure_assembly', procedure='0x'+a)
-                if a in FOCUS:
+                if upstream or a in FOCUS:
                     call('procedure_callers', procedure='0x'+a)
                     call('xrefs', address='0x'+a)
                 if i % 50 == 0:
                     print('functions', i+1, flush=True)
-            for a in ([] if remaining or recheck else TABLES):
+            data_targets = [] if remaining or recheck else (DATA3 if upstream else TABLES)
+            for a in data_targets:
                 call('xrefs', address='0x'+a)
         finally:
             try:
@@ -189,6 +213,48 @@ def summarize(sources, output):
         f.write(gzip.compress(json.dumps(report,sort_keys=True,separators=(',',':')).encode(),mtime=0))
 
 
+def summarize_upstream(sources, output):
+    """Keep structural evidence per entry, including negative results and provider aliases."""
+    if hashlib.sha256(TARGET.read_bytes()).hexdigest() != SHA or len(sources) != 2:
+        raise ValueError('Expected original image, broad run and small retry')
+    cohort = pending()
+    targets = set(cohort+EXTRA)
+    inputs, queries = [], {}
+    for i, folder in enumerate(sources):
+        seed = (folder/'roots.tsv').read_bytes()
+        raw = gzip.decompress((folder/'responses.gz').read_bytes())
+        roots = {s.split('\t')[0][2:] for s in seed.decode().splitlines()}
+        if roots != (set('415570 837d03 572560 576b40 57de80 57e0f0'.split()) if i else targets):
+            raise ValueError('Seed manifest changed')
+        inputs.append(dict(roots=hashlib.sha256(seed).hexdigest(),results=hashlib.sha256(raw).hexdigest()))
+        for line in raw.splitlines():
+            kind, key, value = json.loads(line)
+            fn = key[2:]
+            if i and fn not in ('576b40','57de80'):
+                continue
+            if kind=='procedure_assembly':
+                if not value.lower().startswith(key.lower()+':'):
+                    raise ValueError(('entry boundary',fn))
+                value = [len(value.splitlines()),hashlib.sha256(value.encode()).hexdigest()]
+            row = queries.setdefault(fn,{})
+            if kind in row and value!=row[kind]:
+                raise ValueError(('disagree',fn,kind))
+            row[kind] = value
+    if set(queries) != targets | set(DATA3):
+        raise ValueError('Incomplete batch')
+    entries = {}
+    for fn in targets:
+        q = queries[fn]
+        entries[fn.upper()] = [*q['procedure_assembly'],q['procedure_callers'],q['xrefs']]
+    report = dict(image=SHA,engine='rea-agents 6.4.0 / Ghidra 12.1.3',inputs=inputs,
+                  cohort=hashlib.sha256(' '.join(cohort).upper().encode()).hexdigest(),
+                  schema=['lines','assembly_sha256','callers','xrefs'],entries=entries,
+                  data={k.upper():queries[k]['xrefs'] for k in DATA3})
+    print('upstream',len(cohort),'entries',len(entries),'data',len(DATA3))
+    with output.open('xb') as f:
+        f.write(gzip.compress(json.dumps(report,sort_keys=True,separators=(',',':')).encode(),mtime=0))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
@@ -196,8 +262,9 @@ if __name__ == '__main__':
     parser.add_argument('--remaining', action='store_true', help='inspect the other exported functions')
     parser.add_argument('--recheck', action='store_true', help='recheck six uncertain entry boundaries')
     parser.add_argument('--summarize', nargs='+', type=Path, metavar='DIR')
+    parser.add_argument('--upstream', action='store_true', help='repeat caller and xref queries on the v2 residual cohort')
     opts = parser.parse_args()
     if opts.summarize:
-        summarize(opts.summarize, opts.output)
+        (summarize_upstream if opts.upstream else summarize)(opts.summarize, opts.output)
     else:
-        run(opts.output.resolve(), opts.package.resolve(), opts.remaining, opts.recheck)
+        run(opts.output.resolve(), opts.package.resolve(), opts.remaining, opts.recheck, opts.upstream)
