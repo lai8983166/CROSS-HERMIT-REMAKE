@@ -35,10 +35,12 @@ def sample(game, route, stop, targets, frozen, threads, status):
     captured = set(targets['returns'])
     codes = set(targets['pcs'])
     started = time.monotonic()
-    for index in range(15000):
-        if stop.wait(.045):
+    late = targets.get('final_week') is True
+    for index in range(32000 if late else 15000):
+        slow = late and route['states'] and route['states'][-1][2][0]==16
+        if stop.wait(.24 if slow else .045):
             return
-        if time.monotonic()-started>685:
+        if time.monotonic()-started>(1980 if late else 685):
             raise TimeoutError('native sampling deadline')
         main = game.word(0x7a4a00)
         if not main:

@@ -99,7 +99,7 @@ def residual():
     return [name.lower() for name in names]
 
 
-def run(directory, package, remaining=False, recheck=False, upstream=False, activation=False, runtime=False, transition=False):
+def run(directory, package, remaining=False, recheck=False, upstream=False, activation=False, runtime=False, transition=False, sweep=False, perimeter=False):
     def identity():
         if hashlib.sha256(TARGET.read_bytes()).hexdigest() != SHA:
             raise ValueError('Unrecognized game image')
@@ -133,6 +133,12 @@ def run(directory, package, remaining=False, recheck=False, upstream=False, acti
     if transition:
         from devtools.mechanism_transition import manifest
         addresses,targets,slots,cohort = manifest(ROOT,TARGET.read_bytes())
+    if sweep:
+        from devtools.mechanism_sweep import manifest
+        addresses,targets,slots,cohort = manifest(ROOT,TARGET.read_bytes())
+    if perimeter:
+        from devtools.mechanism_sweep import secondary
+        addresses,targets,slots,cohort = secondary(ROOT,TARGET.read_bytes())
     seed = directory/'roots.tsv'
     seed.write_text(''.join(f'0x{a}\tfunction\tcheck_{a}\n' for a in addresses),
                     encoding='utf8', newline='\n')
@@ -177,7 +183,7 @@ def run(directory, package, remaining=False, recheck=False, upstream=False, acti
                 call('procedure_assembly', procedure='0x'+a)
                 if activation:
                     call('procedure_callees', procedure='0x'+a)
-                if activation or upstream or a in FOCUS or ((runtime or transition) and a in cohort):
+                if activation or upstream or a in FOCUS or ((runtime or transition or sweep or perimeter) and a in cohort):
                     call('procedure_callers', procedure='0x'+a)
                     call('xrefs', address='0x'+a)
                 if i % 50 == 0:
@@ -185,7 +191,7 @@ def run(directory, package, remaining=False, recheck=False, upstream=False, acti
             data_targets = [] if remaining or recheck else (DATA3 if upstream else TABLES)
             if activation:
                 data_targets = residual()+MORE_FIELDS if recheck else FIELDS
-            if runtime or transition:
+            if runtime or transition or sweep or perimeter:
                 data_targets = slots
             for a in data_targets:
                 call('xrefs', address='0x'+a)
@@ -371,12 +377,20 @@ if __name__ == '__main__':
     parser.add_argument('--activation', action='store_true', help='recheck v3 residual with all exports seeded')
     parser.add_argument('--runtime', action='store_true', help='recheck residual entries and indirect transfers')
     parser.add_argument('--transition', action='store_true', help='trace original task handoffs and unresolved slots')
+    parser.add_argument('--sweep', action='store_true', help='review instruction coverage across all exports')
+    parser.add_argument('--perimeter', action='store_true', help='check references outside the direct task graphs')
     opts = parser.parse_args()
-    if sum((opts.activation,opts.remaining,opts.upstream,opts.runtime,opts.transition))>1:
+    if sum((opts.activation,opts.remaining,opts.upstream,opts.runtime,opts.transition,opts.sweep,opts.perimeter))>1:
         parser.error('Choose one seed population')
-    if (opts.runtime or opts.transition) and opts.recheck:
+    if (opts.runtime or opts.transition or opts.sweep or opts.perimeter) and opts.recheck:
         parser.error('Runtime review uses all export seeds')
-    if opts.summarize and opts.transition:
+    if opts.summarize and opts.perimeter:
+        from devtools.mechanism_sweep import summarize_secondary
+        summarize_secondary(ROOT,TARGET.read_bytes(),opts.summarize,opts.output)
+    elif opts.summarize and opts.sweep:
+        from devtools.mechanism_sweep import summarize
+        summarize(ROOT,TARGET.read_bytes(),opts.summarize,opts.output)
+    elif opts.summarize and opts.transition:
         from devtools.mechanism_transition import summarize
         summarize(ROOT,TARGET.read_bytes(),opts.summarize,opts.output)
     elif opts.summarize and opts.runtime:
@@ -387,4 +401,4 @@ if __name__ == '__main__':
     elif opts.summarize:
         (summarize_upstream if opts.upstream else summarize)(opts.summarize, opts.output)
     else:
-        run(opts.output.resolve(), opts.package.resolve(), opts.remaining, opts.recheck, opts.upstream, opts.activation, opts.runtime, opts.transition)
+        run(opts.output.resolve(), opts.package.resolve(), opts.remaining, opts.recheck, opts.upstream, opts.activation, opts.runtime, opts.transition,opts.sweep,opts.perimeter)

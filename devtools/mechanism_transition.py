@@ -69,7 +69,7 @@ def read32(data,pos):
     return struct.unpack_from('<I',data,pos)[0]
 
 
-def traces(image,db,rea,record):
+def traces(image,db,rea,record,*,final_week=False):
     labels = {r[2]:r for r in db[47][2]}
     lookup = {r[0]:r for r in db[43][2]}
     for vt,row in labels.items():
@@ -97,14 +97,16 @@ def traces(image,db,rea,record):
     names = {r[2]:r[9] for r in db[47][2]}
     witnesses,timeline,bywork = [],[],defaultdict(set)
     observed = set()
+    expected = ('e49a6ee351fa4f52a8a70fe9e9f6703d5d2a38507dbcfd39a23ac5ca4d5ef316' if final_week else
+                'a013b440046834c6693c8cb5be0217359da1a2558a7e7751e8da9bbdacbd4c7d')
+    date0,screens = ([15,4],[1,3,1,14,1,13,9]) if final_week else ([4,2],[1,13,9,16])
     for route in record['runs']:
         key,run = route['id'],route['data']
         game = run['game']
         need(run['exe']=='030dca584a3a0b20751a72609f7acc823e8d79d820cebf1fcde8be6a791a9df7' and
-             run['text']==digest(image[0x1000:0x192000]) and run['save']==game['save_sha256']==
-             'a013b440046834c6693c8cb5be0217359da1a2558a7e7751e8da9bbdacbd4c7d','native image or save')
-        need(not run['errors'] and game['before']==game['after'] and game['school_date']==[4,2] and
-             game['screens']==[1,13,9,16],key)
+             run['text']==digest(image[0x1000:0x192000]) and run['save']==game['save_sha256']==expected,'native image or save')
+        need(not run['errors'] and game['before']==game['after'] and game['school_date']==date0 and
+             game['screens']==([1,13,9] if final_week and key=='D' else screens),key)
         need(run['qualification']==record['qualification'],key)
         groups = []
         for state,(index,ms,params,main,group,mgr) in enumerate(run['states']):
