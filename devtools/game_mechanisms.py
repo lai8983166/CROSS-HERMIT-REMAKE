@@ -406,7 +406,8 @@ def review():
                 require(a not in ports, a)
                 ports[a] = status
     for label, path in re.findall(r'\[([^\]\n]+)\]\(([^)]+)\)', source):
-        if path in {OUT.name+'#'+k for k in ('upstream','candidates','variants','activation','residual','paths','reload','fixed','loaders','values')}:
+        if path in {OUT.name+'#'+k for k in ('upstream','candidates','variants','activation','residual','paths','reload','fixed','loaders','values',
+                 'fourth','runtime','residual5','indirect','witness','dispatch','appendix','tasks','skills','effects','vectors','internal','frames','coverage')}:
             require("'#"+path.partition('#')[2]+"'" in PAGE, path)
             continue
         base, _, num = path.partition('#L')
@@ -468,13 +469,16 @@ def tables():
         from .mechanism_review import extend
         from .mechanism_upstream import third_review
         from .mechanism_activation import fourth_review
+        from .mechanism_runtime import fifth_review
     else:
         from mechanism_review import extend
         from mechanism_upstream import third_review
         from mechanism_activation import fourth_review
+        from mechanism_runtime import fifth_review
     extend(ROOT, DATA, IMAGE, commands, segments, db)
     third_review(ROOT, DATA, IMAGE, commands, segments, db)
-    return fourth_review(ROOT, DATA, IMAGE, commands, segments, db)
+    fourth_review(ROOT, DATA, IMAGE, commands, segments, db)
+    return fifth_review(ROOT, IMAGE, db)
 
 
 PAGE = r"""<!doctype html>
@@ -506,6 +510,8 @@ th{position:sticky;top:0;background:#e5eeea;color:#254c4a;font-size:13px;white-s
 th button{font-weight:600;background:none;border:none;padding:0;white-space:nowrap}
 tr:last-child td{border-bottom:none}tbody tr:hover{background:#f5faf8}
 td:first-child{font:600 14px/1.7 ui-monospace,Consolas,monospace;white-space:nowrap;color:#246263}
+.sites{min-width:2000px}.sites td{max-width:230px}.sites td:nth-child(11){min-width:280px}
+.sites button{padding:4px 7px}.sites td a,.sites td button{margin:0 6px 3px 0}
 .origins{min-width:1720px}.origins td{max-width:195px}.origins td:nth-child(6){min-width:274px;max-width:350px}
 .origins td:nth-child(3){min-width:100px}.origins td a{margin-right:6px}.origins button{padding:4px 7px}
 .wide{min-width:1280px}.wide td{max-width:420px}.wide td:last-child{min-width:220px}.wide td a{margin-right:6px}
@@ -522,15 +528,15 @@ td:first-child{font:600 14px/1.7 ui-monospace,Consolas,monospace;white-space:now
 button:disabled{color:#81918f;background:#eee;cursor:default}footer{color:#576d6e;font-size:13px}
 @media(max-width:780px){header>div{display:block}.kpi button{min-width:105px;padding:4px 8px}.kpi b{font-size:18px}main{padding:13px}.frame{max-height:68vh}nav button{padding:5px 7px}}
 </style></head>
-<body><header><div><section><small>CROSS HERMIT　 /　 2026.12.12　 /　 04</small>
-<h1>全游戏机制清单</h1><p>三项异常脚本未见常规入口。七个候选中，两项寻路规则在其他地址生效。459 个函数可逐项查证。</p></section>
+<body><header><div><section><small>CROSS HERMIT　 /　 2026.12.12　 /　 05</small>
+<h1>全游戏机制清单</h1><p>445 个函数中，1 个有原生栈证据。3,475 处间接点中，1,137 处有记录，775 处在隔离执行中跟到目标。</p></section>
 <a href="game_mechanisms.md">范围、统计口径与复算 ↗</a></div></header>
 <main><section class="kpi" aria-label="按重制判定筛选"></section><nav aria-label="索引"></nav>
 <div class="controls"><input type="search" id="search" aria-label="搜索当前表"><span id="filters" style="display:contents"></span>
 <button id="clear">清除筛选</button><strong id="total" aria-live="polite"></strong></div>
 <p id="note"></p><div class="frame" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
 <div class="pager"><button id="prev">上一页</button><span id="position"></span><button id="next">下一页</button></div>
-<footer>代码基线 a033bd4a 加本地寻路试点。数据内嵌，证据链接需同目录仓库。点击表头排序，搜索只作用于当前表。历史样本未在本轮重跑。</footer>
+<footer>代码基线 a033bd4a 加本地寻路试点。数据内嵌，证据链接需同目录仓库。点击表头排序，搜索只作用于当前表。本轮复读历史记录并重跑隔离探针，未重跑整局。</footer>
 </main><script>
 const db=__INVENTORY__;
 const namesOfFunctions=new Set(db[8][2].map(r=>r[0]));
@@ -551,13 +557,13 @@ for(const title of Object.keys(colors)){
 db.forEach(([title,_,rows],i)=>{
   let b=button(title,()=>openTable(i));b.append(el('span',String(rows.length)));nav.push(b);$('nav').append(b)
 });
-$('nav').prepend(...[33,34,35,39,38,40,36,37,0,26,27,28,29,30,31,32,10].map(i=>nav[i]));
+$('nav').prepend(...[41,53,42,43,44,52,45,47,48,49,51,50,46,33,34,35,39,38,40,36,37,0,26,27,28,29,30,31,32,10].map(i=>nav[i]));
 function restart(){page=0;draw()}
 function openTable(i,first=''){
   tab=i;$('.frame').scrollLeft=0;query.value='';sort=-1;sign=1;nav.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
   const [title,names,rows,filters,note]=db[i];columns=names.split(' ');
   query.placeholder='搜索'+title+'，可输入多个关键词';$('#note').textContent=note;
-  $('table').className=[0,10,26,33].includes(i)?'rules':i===27?'origins':i===35?'residual':[14,19,20,21,22,23,25,28,29,31,34,37,38,39].includes(i)?'wide':'';$('#filters').replaceChildren();
+  $('table').className=[0,10,26,33,41].includes(i)?'rules':i===27?'origins':i===35?'residual':i===43?'sites':[42,44,45,46,47,48,49,50,51,52,14,19,20,21,22,23,25,28,29,31,34,37,38,39].includes(i)?'wide':'';$('#filters').replaceChildren();
   selects=filters.map((k,j)=>{
     let s=el('select');s.setAttribute('aria-label',columns[k]);
     for(let val of ['*',...Array.from(new Set(rows.map(r=>r[k]))).sort()]){
@@ -569,8 +575,8 @@ function openTable(i,first=''){
 function findAddress(i,name){openTable(i);query.value='='+name;restart()}
 function cell(row,k){
   const box=el('td'),v=row[k];
-  if([0,10,26,33].includes(tab)&&k===7){v.forEach(([label,p])=>box.append(link(label,p)))}
-  else if([0,10,26,33].includes(tab)&&k===4)box.append(badge(v));
+  if([0,10,26,33,41].includes(tab)&&k===7){v.forEach(([label,p])=>box.append(link(label,p)))}
+  else if([0,10,26,33,41].includes(tab)&&k===4)box.append(badge(v));
   else if([8,9,19,20,21,24,25,27,28,34,35,36,37,40].includes(tab)&&k===0&&v)box.append(link(v,'../analysis/decomp_all/'+v.toLowerCase()+'.c'+([9,19].includes(tab)?'#L'+row[1]:'')));
   else if((tab===3&&k===3||tab===4&&k>0||tab===5&&k===3||tab===12&&k===3||tab===14&&k===9||tab===18&&k>=3||tab===23&&k===0||tab===34&&k===3)&&namesOfFunctions.has(v))
     box.append(link(v,'../analysis/decomp_all/'+v.toLowerCase()+'.c'));
@@ -581,6 +587,22 @@ function cell(row,k){
   else if((tab===19&&k===5||tab===20&&(k===5||k===6)||tab===22&&k===2||tab===27&&k===7||tab===35&&(k===8||k===9))&&v){
     for(let name of v.split(' '))box.append(namesOfFunctions.has(name)?link(name,'../analysis/decomp_all/'+name.toLowerCase()+'.c'):name)
   }
+  else if(tab===42&&[8,9].includes(k)&&v)box.append(button(String(v),()=>findAddress(k===8?51:44,row[0])));
+  else if(tab===43&&k===4&&v)box.append(button(String(v),()=>findAddress(44,row[0])));
+  else if(tab===43&&k===5&&v){
+    const i=v==='探针'?45:v==='附加段'?46:50;
+    box.append(button(v,()=>row[0]==='56DF38'?openTable(50):findAddress(i,row[0])))
+  }
+  else if(tab===43&&k===13&&v)box.append(button(v,()=>findAddress(52,row[0])));
+  else if(tab===44&&k===3||tab===52&&k===4)box.append(link(v,'../'+v));
+  else if(tab===53&&k===0)box.append(button(v,()=>openTable(43,v)));
+  else if((tab===42&&[0,7].includes(k)||tab===43&&[6,11,12].includes(k)||tab===44&&k===6||
+    tab===45&&k===4||tab===47&&[0,1,3,4].includes(k)||tab===48&&k===1||tab===50&&[1,3,4,5].includes(k)||
+    tab===51&&k===0||tab===52&&k===2)&&v){
+    for(let name of String(v).split(' ')){
+      box.append(namesOfFunctions.has(name)?link(name,'../analysis/decomp_all/'+name.toLowerCase()+'.c'):name,' ')
+    }
+  }
   else box.textContent=v===''?'—':v;
   return box
 }
@@ -588,7 +610,7 @@ function draw(){
   cards.forEach(([b,t])=>b.setAttribute('aria-pressed',tab===0&&selects[0].value===t));
   const [, ,all,filters]=db[tab],terms=query.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
   let rows=all.filter(r=>filters.every((k,j)=>selects[j].value==='*'||selects[j].value===String(r[k])) &&
-    terms.every(t=>[27,28,34,35,36,37].includes(tab)&&t.startsWith('=')?r[0].toLowerCase()===t.slice(1):r.join(' ').toLowerCase().includes(t)));
+    terms.every(t=>[27,28,34,35,36,37,42,43,44,45,46,50,51,52].includes(tab)&&t.startsWith('=')?r[0].toLowerCase()===t.slice(1):r.join(' ').toLowerCase().includes(t)));
   if(sort>=0)rows.sort((a,b)=>sign*(typeof a[sort]==='number'&&typeof b[sort]==='number'?
       a[sort]-b[sort]:String(a[sort]).localeCompare(String(b[sort]),'zh-CN',{numeric:true})));
   const hdr=el('tr');
@@ -619,7 +641,21 @@ function start(){
   else if(location.hash==='#fixed')openTable(37);
   else if(location.hash==='#loaders')openTable(40);
   else if(location.hash==='#values')openTable(36);
-  else openTable(33)
+  else if(location.hash==='#fourth')openTable(33)
+  else if(location.hash==='#runtime')openTable(41)
+  else if(location.hash==='#residual5')openTable(42)
+  else if(location.hash==='#indirect')openTable(43)
+  else if(location.hash==='#witness')openTable(44)
+  else if(location.hash==='#dispatch')openTable(45)
+  else if(location.hash==='#appendix')openTable(46)
+  else if(location.hash==='#tasks')openTable(47)
+  else if(location.hash==='#skills')openTable(48)
+  else if(location.hash==='#effects')openTable(49)
+  else if(location.hash==='#vectors')openTable(50)
+  else if(location.hash==='#internal')openTable(51)
+  else if(location.hash==='#frames')openTable(52)
+  else if(location.hash==='#coverage')openTable(53)
+  else openTable(41)
 }
 window.addEventListener('hashchange',start);start();
 </script></body></html>

@@ -295,6 +295,8 @@ def graph(root,image,db,runs):
     pcs,pointer,relative,rva = body_checks(image,full,names)
     need(not enters and not any(s&seen for s in pcs.values()),'new incoming path')
     need((len(seen),len(used),len(unknown))==(519863,501,3475),'CFG coverage')
+    need(digest(''.join(f'{a:06X}\n' for a in sorted(unknown)).encode())==
+         'b0fbf8a7b5b46d967f03053270f70e9365ccac742cbc8efb41053f1b795c407e','indirect sites changed')
     roles = globals_seen(image,pcs)
     need(len(roles)==46 and {n for n,ops in roles.items() if any(a<0x80a3a0 for a in ops.get('W',[]))}
          =={'4A2700','459450'},'review fixed writes')
