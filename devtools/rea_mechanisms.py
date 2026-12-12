@@ -64,7 +64,42 @@ def pending():
     return [name.lower() for name in names]
 
 
-def run(directory, package, remaining=False, recheck=False, upstream=False):
+ACTIVE = """
+434060 436500 432100 4327e0 430400 451d10 451bf0 4536c0 454980 4549d0 454bb0 454fa0 455060 4551c0
+455560 455950 499da0 496bc0 496e70 496f10 497210 42d460 42c720 42ca20 42e240 42ebc0 4d0fb0
+4ce460 4ce560 4ce8f0 4c23f0 4c2060 4c61c0 4c6330 4da860 4da8a0 4da8e0 448a30 44c200 44c270
+460410 461a70 463250 4b8ff0 44f680 44f1e0 4a2980 4a8b50 4e2760 4e29e0 4e2720 4e2480 4e21f0
+49e2b0 439e30 4373a0 456b20 4daae0 44be10 44c0a0 496d80 496e30 4a6f90
+""".split()
+FIELDS = """
+7f4488 6ad1d0 60bc78 59a174 59a15c 59a168 7a49f8 7f4491 7f4504 7aa9ea 7a5bca 7a5bcc
+606910 606912 809348 8093c0 74bed0 73bed0 7f8020 6000b0 5ffcb0 5ffcb2
+""".split()
+
+
+CONTEXT = """
+438610 4388e0 438ad0 438ba0 437c90 44e9a0 47d210 4771d0 47e680 438d00 438f70
+4a24a0 4a2ba0 49e930 49ee30 49f6c0 4a1570 4d3510 4a6a10 49e8b0
+460040 460130 460300 45ecc0 461690 462e70 451670 4968b0 4ce030 4ce090 42faf0 42f730
+4e26e0 44f1e0 4b8ff0 4a8b50 4e2760 451080 4549d0 4551c0 4da8e0 451d10
+""".split()
+MORE_FIELDS = '7a5308 7a5296 5ff720 7f448a 5ff95c 5ff95e 7a5bcb 7a5bce 7a5bd0 7d6a14 7d630c 7d630e'.split()
+
+
+def residual():
+    """Freeze membership before changing the review or its presentation order."""
+    import subprocess
+    baseline = subprocess.check_output(
+        ['git','show','007c59c1:docs/game_mechanisms.html'], cwd=ROOT).decode('utf8')
+    tables = json.JSONDecoder().raw_decode(baseline.split('const db=',1)[1])[0]
+    names = sorted(r[0] for r in tables[27][2] if r[4]=='未见外部引用')
+    if hashlib.sha256(' '.join(names).encode()).hexdigest() != (
+            'fd06de3cf9cb1e8a7c82c5fd647c539118bf02389e4bea6095db735e0b96f2fe'):
+        raise ValueError('Unexpected v3 cohort')
+    return [name.lower() for name in names]
+
+
+def run(directory, package, remaining=False, recheck=False, upstream=False, activation=False):
     def identity():
         if hashlib.sha256(TARGET.read_bytes()).hexdigest() != SHA:
             raise ValueError('Unrecognized game image')
@@ -82,6 +117,16 @@ def run(directory, package, remaining=False, recheck=False, upstream=False):
         addresses = targets = '415570 837d03 572560 576b40 57de80 57e0f0'.split()
     elif upstream:
         addresses = targets = sorted(set(pending()+EXTRA))
+    if activation:
+        addresses = sorted(p.stem for p in (ROOT/'analysis/decomp_all').glob('*.c'))
+        targets = sorted(set(residual()+ACTIVE))
+        if len(addresses)!=5927 or set(targets)-set(addresses):
+            raise ValueError(('export manifest',set(targets)-set(addresses)))
+        if recheck:
+            addresses = sorted(set(addresses)-set(residual()))
+            targets = sorted(set(CONTEXT))
+            if set(targets)-set(addresses):
+                raise ValueError(('context roots',set(targets)-set(addresses)))
     seed = directory/'roots.tsv'
     seed.write_text(''.join(f'0x{a}\tfunction\tcheck_{a}\n' for a in addresses),
                     encoding='utf8', newline='\n')
@@ -124,12 +169,16 @@ def run(directory, package, remaining=False, recheck=False, upstream=False):
             call('binary_overview')
             for i, a in enumerate(targets):
                 call('procedure_assembly', procedure='0x'+a)
-                if upstream or a in FOCUS:
+                if activation:
+                    call('procedure_callees', procedure='0x'+a)
+                if activation or upstream or a in FOCUS:
                     call('procedure_callers', procedure='0x'+a)
                     call('xrefs', address='0x'+a)
                 if i % 50 == 0:
                     print('functions', i+1, flush=True)
             data_targets = [] if remaining or recheck else (DATA3 if upstream else TABLES)
+            if activation:
+                data_targets = residual()+MORE_FIELDS if recheck else FIELDS
             for a in data_targets:
                 call('xrefs', address='0x'+a)
         finally:
@@ -255,6 +304,54 @@ def summarize_upstream(sources, output):
         f.write(gzip.compress(json.dumps(report,sort_keys=True,separators=(',',':')).encode(),mtime=0))
 
 
+
+def summarize_activation(sources, output):
+    """Two seed populations. Save input digests, caller sets and instruction boundaries."""
+    if len(sources)!=2 or hashlib.sha256(TARGET.read_bytes()).hexdigest()!=SHA:
+        raise ValueError('Expected original image and two seed manifests')
+    cohort = set(residual())
+    exports = {p.stem for p in (ROOT/'analysis/decomp_all').glob('*.c')}
+    prior = json.loads(gzip.decompress((ROOT/'analysis/game-mechanisms-rea-v3.json.gz').read_bytes()))
+    runs = []
+    for idx,folder in enumerate(sources):
+        seed = (folder/'roots.tsv').read_bytes()
+        raw = gzip.decompress((folder/'responses.gz').read_bytes())
+        roots = {s.split('\t')[0][2:] for s in seed.decode().splitlines()}
+        fn = set(CONTEXT) if idx else cohort|set(ACTIVE)
+        expected = fn | (cohort|set(MORE_FIELDS) if idx else set(FIELDS))
+        if roots!=(exports-cohort if idx else exports):
+            raise ValueError('Unexpected activation seed list')
+        xrefs,callers,callees,body,bounds = {},{},{},{},{}
+        for line in raw.splitlines():
+            method,addr,v = json.loads(line)
+            name = addr[2:].upper()
+            if method=='procedure_assembly':
+                if not v.startswith(addr+':'):
+                    raise ValueError(('entry',name))
+                digest = hashlib.sha256(v.encode()).hexdigest()
+                pcs = [int(l.split(':')[0],16) for l in v.splitlines()]
+                if name.lower() in cohort:
+                    if [len(pcs),digest]!=prior['entries'][name][:2]:
+                        raise ValueError(('v3 body mismatch',name))
+                    bounds[name] = [b-a for a,b in zip(pcs,pcs[1:])]
+                else:
+                    body[name] = [len(pcs),digest]
+            else:
+                if not isinstance(v,list):
+                    raise ValueError((method,name))
+                {'xrefs':xrefs,'procedure_callers':callers,'procedure_callees':callees}[method][name] = v
+        if not (set(xrefs)=={n.upper() for n in expected} and
+                set(callers)==set(callees)==(set(body)|set(bounds))=={n.upper() for n in fn}):
+            raise ValueError('Missing REA responses')
+        runs.append(dict(seeds=len(roots),manifest=hashlib.sha256(seed).hexdigest(),
+                         results=hashlib.sha256(raw).hexdigest(),xrefs=xrefs,callers=callers,
+                         callees=callees,context=body,pc_deltas=bounds))
+    result = dict(image=SHA,engine=prior['engine'],runs=runs)
+    print('activation',[(r['seeds'],len(r['callers']),len(r['xrefs'])) for r in runs])
+    with output.open('xb') as f:
+        f.write(gzip.compress(json.dumps(result,sort_keys=True,separators=(',',':')).encode(),mtime=0))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
@@ -263,8 +360,13 @@ if __name__ == '__main__':
     parser.add_argument('--recheck', action='store_true', help='recheck six uncertain entry boundaries')
     parser.add_argument('--summarize', nargs='+', type=Path, metavar='DIR')
     parser.add_argument('--upstream', action='store_true', help='repeat caller and xref queries on the v2 residual cohort')
+    parser.add_argument('--activation', action='store_true', help='recheck v3 residual with all exports seeded')
     opts = parser.parse_args()
-    if opts.summarize:
+    if sum((opts.activation,opts.remaining,opts.upstream))>1:
+        parser.error('Choose one seed population')
+    if opts.summarize and opts.activation:
+        summarize_activation(opts.summarize, opts.output)
+    elif opts.summarize:
         (summarize_upstream if opts.upstream else summarize)(opts.summarize, opts.output)
     else:
-        run(opts.output.resolve(), opts.package.resolve(), opts.remaining, opts.recheck, opts.upstream)
+        run(opts.output.resolve(), opts.package.resolve(), opts.remaining, opts.recheck, opts.upstream, opts.activation)

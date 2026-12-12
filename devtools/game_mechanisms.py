@@ -406,7 +406,7 @@ def review():
                 require(a not in ports, a)
                 ports[a] = status
     for label, path in re.findall(r'\[([^\]\n]+)\]\(([^)]+)\)', source):
-        if path in {OUT.name+'#'+k for k in ('upstream','candidates','variants')}:
+        if path in {OUT.name+'#'+k for k in ('upstream','candidates','variants','activation','residual','paths','reload','fixed','loaders','values')}:
             require("'#"+path.partition('#')[2]+"'" in PAGE, path)
             continue
         base, _, num = path.partition('#L')
@@ -424,7 +424,7 @@ def review():
         require(observed == ports, 'review changed pilot first')
     require(len(rows) == len({r[0] for r in rows}) == 130 and len(ports) == 34, 'review count')
     require(Counter(r[4] for r in rows) == Counter(
-        {'样本吻合':14,'明确缺失':3,'默认缺失':8,'已见差异':8,'局部接入':90,'待核':3,'常规未开':4}),
+        {'样本吻合':14,'明确缺失':3,'默认缺失':8,'已见差异':8,'局部接入':90,'常规未开':7}),
         'reconcile summary with review')
     print('review', len(rows), Counter(r[4] for r in rows), 'links', sum(len(r[-1]) for r in rows))
     return rows, ports
@@ -467,11 +467,14 @@ def tables():
     if __package__:
         from .mechanism_review import extend
         from .mechanism_upstream import third_review
+        from .mechanism_activation import fourth_review
     else:
         from mechanism_review import extend
         from mechanism_upstream import third_review
+        from mechanism_activation import fourth_review
     extend(ROOT, DATA, IMAGE, commands, segments, db)
-    return third_review(ROOT, DATA, IMAGE, commands, segments, db)
+    third_review(ROOT, DATA, IMAGE, commands, segments, db)
+    return fourth_review(ROOT, DATA, IMAGE, commands, segments, db)
 
 
 PAGE = r"""<!doctype html>
@@ -506,6 +509,8 @@ td:first-child{font:600 14px/1.7 ui-monospace,Consolas,monospace;white-space:now
 .origins{min-width:1720px}.origins td{max-width:195px}.origins td:nth-child(6){min-width:274px;max-width:350px}
 .origins td:nth-child(3){min-width:100px}.origins td a{margin-right:6px}.origins button{padding:4px 7px}
 .wide{min-width:1280px}.wide td{max-width:420px}.wide td:last-child{min-width:220px}.wide td a{margin-right:6px}
+.residual{min-width:1630px}.residual td{max-width:195px}.residual td:nth-child(5){min-width:265px}
+.residual td a{margin-right:6px}.wide td button,.residual td button{padding:4px 7px}
 .rules{min-width:1140px;table-layout:fixed}
 .rules th:nth-child(1){width:70px}.rules th:nth-child(2){width:10%}.rules th:nth-child(3){width:11%}
 .rules th:nth-child(4){width:67px}.rules th:nth-child(5){width:100px}.rules th:nth-child(8){width:17%}
@@ -517,8 +522,8 @@ td:first-child{font:600 14px/1.7 ui-monospace,Consolas,monospace;white-space:now
 button:disabled{color:#81918f;background:#eee;cursor:default}footer{color:#576d6e;font-size:13px}
 @media(max-width:780px){header>div{display:block}.kpi button{min-width:105px;padding:4px 8px}.kpi b{font-size:18px}main{padding:13px}.frame{max-height:68vh}nav button{padding:5px 7px}}
 </style></head>
-<body><header><div><section><small>CROSS HERMIT　 /　 2026.12.12　 /　 03</small>
-<h1>全游戏机制清单</h1><p>六项复核中还有三项涉及异常脚本。「840函数」可按用途和上游证据筛选。</p></section>
+<body><header><div><section><small>CROSS HERMIT　 /　 2026.12.12　 /　 04</small>
+<h1>全游戏机制清单</h1><p>三项异常脚本未见常规入口。七个候选中，两项寻路规则在其他地址生效。459 个函数可逐项查证。</p></section>
 <a href="game_mechanisms.md">范围、统计口径与复算 ↗</a></div></header>
 <main><section class="kpi" aria-label="按重制判定筛选"></section><nav aria-label="索引"></nav>
 <div class="controls"><input type="search" id="search" aria-label="搜索当前表"><span id="filters" style="display:contents"></span>
@@ -538,6 +543,7 @@ const badge=t=>el('span',t,'badge '+colors[t]);
 const count=50,nav=[],cards=[],query=$('#search');
 let tab=0,page=0,sort=-1,sign=1,selects=[],columns=[];
 for(const title of Object.keys(colors)){
+  if(!db[0][2].some(r=>r[4]===title))continue;
   let b=button('',()=>openTable(0,tab===0&&selects[0].value===title?'':title));
   b.append(badge(title),el('b',String(db[0][2].filter(r=>r[4]===title).length)));
   $('.kpi').append(b);cards.push([b,title])
@@ -545,13 +551,13 @@ for(const title of Object.keys(colors)){
 db.forEach(([title,_,rows],i)=>{
   let b=button(title,()=>openTable(i));b.append(el('span',String(rows.length)));nav.push(b);$('nav').append(b)
 });
-$('nav').prepend(...[26,27,28,29,30,31,32,0,10].map(i=>nav[i]));
+$('nav').prepend(...[33,34,35,39,38,40,36,37,0,26,27,28,29,30,31,32,10].map(i=>nav[i]));
 function restart(){page=0;draw()}
 function openTable(i,first=''){
   tab=i;$('.frame').scrollLeft=0;query.value='';sort=-1;sign=1;nav.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
   const [title,names,rows,filters,note]=db[i];columns=names.split(' ');
   query.placeholder='搜索'+title+'，可输入多个关键词';$('#note').textContent=note;
-  $('table').className=[0,10,26].includes(i)?'rules':i===27?'origins':[14,19,20,21,22,23,25,28,29,31].includes(i)?'wide':'';$('#filters').replaceChildren();
+  $('table').className=[0,10,26,33].includes(i)?'rules':i===27?'origins':i===35?'residual':[14,19,20,21,22,23,25,28,29,31,34,37,38,39].includes(i)?'wide':'';$('#filters').replaceChildren();
   selects=filters.map((k,j)=>{
     let s=el('select');s.setAttribute('aria-label',columns[k]);
     for(let val of ['*',...Array.from(new Set(rows.map(r=>r[k]))).sort()]){
@@ -563,14 +569,16 @@ function openTable(i,first=''){
 function findAddress(i,name){openTable(i);query.value='='+name;restart()}
 function cell(row,k){
   const box=el('td'),v=row[k];
-  if([0,10,26].includes(tab)&&k===7){v.forEach(([label,p])=>box.append(link(label,p)))}
-  else if([0,10,26].includes(tab)&&k===4)box.append(badge(v));
-  else if([8,9,19,20,21,24,25,27,28].includes(tab)&&k===0&&v)box.append(link(v,'../analysis/decomp_all/'+v.toLowerCase()+'.c'+([9,19].includes(tab)?'#L'+row[1]:'')));
-  else if((tab===3&&k===3||tab===4&&k>0||tab===5&&k===3||tab===12&&k===3||tab===14&&k===9||tab===18&&k>=3||tab===23&&k===0)&&namesOfFunctions.has(v))
+  if([0,10,26,33].includes(tab)&&k===7){v.forEach(([label,p])=>box.append(link(label,p)))}
+  else if([0,10,26,33].includes(tab)&&k===4)box.append(badge(v));
+  else if([8,9,19,20,21,24,25,27,28,34,35,36,37,40].includes(tab)&&k===0&&v)box.append(link(v,'../analysis/decomp_all/'+v.toLowerCase()+'.c'+([9,19].includes(tab)?'#L'+row[1]:'')));
+  else if((tab===3&&k===3||tab===4&&k>0||tab===5&&k===3||tab===12&&k===3||tab===14&&k===9||tab===18&&k>=3||tab===23&&k===0||tab===34&&k===3)&&namesOfFunctions.has(v))
     box.append(link(v,'../analysis/decomp_all/'+v.toLowerCase()+'.c'));
+  else if(tab===34&&k===2||tab===27&&k===4&&v==='未见外部引用')box.append(button(v,()=>findAddress(35,row[0])));
+  else if(tab===35&&k>=10&&v)box.append(button(String(v),()=>findAddress(36,row[0])));
   else if(tab===27&&k===14&&v)box.append(button(String(v),()=>findAddress(28,row[0])));
   else if(tab===20&&k===1&&v==='待找上游')box.append(button('查第三版',()=>findAddress(27,row[0])));
-  else if((tab===19&&k===5||tab===20&&(k===5||k===6)||tab===22&&k===2||tab===27&&k===7)&&v){
+  else if((tab===19&&k===5||tab===20&&(k===5||k===6)||tab===22&&k===2||tab===27&&k===7||tab===35&&(k===8||k===9))&&v){
     for(let name of v.split(' '))box.append(namesOfFunctions.has(name)?link(name,'../analysis/decomp_all/'+name.toLowerCase()+'.c'):name)
   }
   else box.textContent=v===''?'—':v;
@@ -580,7 +588,7 @@ function draw(){
   cards.forEach(([b,t])=>b.setAttribute('aria-pressed',tab===0&&selects[0].value===t));
   const [, ,all,filters]=db[tab],terms=query.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
   let rows=all.filter(r=>filters.every((k,j)=>selects[j].value==='*'||selects[j].value===String(r[k])) &&
-    terms.every(t=>[27,28].includes(tab)&&t.startsWith('=')?r[0].toLowerCase()===t.slice(1):r.join(' ').toLowerCase().includes(t)));
+    terms.every(t=>[27,28,34,35,36,37].includes(tab)&&t.startsWith('=')?r[0].toLowerCase()===t.slice(1):r.join(' ').toLowerCase().includes(t)));
   if(sort>=0)rows.sort((a,b)=>sign*(typeof a[sort]==='number'&&typeof b[sort]==='number'?
       a[sort]-b[sort]:String(a[sort]).localeCompare(String(b[sort]),'zh-CN',{numeric:true})));
   const hdr=el('tr');
@@ -604,7 +612,14 @@ function start(){
   if(location.hash==='#candidates')openTable(27,'规则候选');
   else if(location.hash==='#upstream')openTable(27);
   else if(location.hash==='#variants')openTable(29);
-  else openTable(26)
+  else if(location.hash==='#activation')openTable(34);
+  else if(location.hash==='#residual')openTable(35);
+  else if(location.hash==='#paths')openTable(39);
+  else if(location.hash==='#reload')openTable(38);
+  else if(location.hash==='#fixed')openTable(37);
+  else if(location.hash==='#loaders')openTable(40);
+  else if(location.hash==='#values')openTable(36);
+  else openTable(33)
 }
 window.addEventListener('hashchange',start);start();
 </script></body></html>
